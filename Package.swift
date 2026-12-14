@@ -2,15 +2,15 @@
 import PackageDescription
 
 let package = Package(
-    name: "KotoVN",
+    name: "Kotonou",
     platforms: [
         .macOS(.v14),
         .iOS(.v17)
     ],
     products: [
         .library(
-            name: "KotoVNKit",
-            targets: ["KotoVNKit"]
+            name: "KotonouKit",
+            targets: ["KotonouKit"]
         )
     ],
     dependencies: [
@@ -18,14 +18,14 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "KotoVNKit",
+            name: "KotonouKit",
             dependencies: [
                 .product(name: "GRDB", package: "GRDB.swift")
             ],
-            path: "KotoVN",
+            path: "Kotonou",
             exclude: [
                 "Info.plist",
-                "KotoVN.entitlements",
+                "Kotonou.entitlements",
                 "Resources/Assets.xcassets"
             ],
             resources: [
@@ -33,9 +33,9 @@ let package = Package(
             ]
         ),
         .testTarget(
-            name: "KotoVNTests",
-            dependencies: ["KotoVNKit"],
-            path: "Tests/KotoVNTests"
+            name: "KotonouTests",
+            dependencies: ["KotonouKit"],
+            path: "Tests/KotonouTests"
         )
     ]
 )

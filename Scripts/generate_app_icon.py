@@ -2,7 +2,7 @@
 """
 generate_app_icon.py
 Generates a 1024x1024 Liquid Glass multiplatform AppIcon (`語` + vermilion accent)
-and populates `KotoVN/Resources/Assets.xcassets/AppIcon.appiconset/`.
+and populates `Kotonou/Resources/Assets.xcassets/AppIcon.appiconset/`.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = SCRIPT_DIR.parent
-ASSETS_DIR = PROJECT_ROOT / "KotoVN" / "Resources" / "Assets.xcassets"
+ASSETS_DIR = PROJECT_ROOT / "Kotonou" / "Resources" / "Assets.xcassets"
 ICONSET_DIR = ASSETS_DIR / "AppIcon.appiconset"
 
 SWIFT_ICON_RENDERER = r"""

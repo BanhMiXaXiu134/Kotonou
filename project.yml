@@ -1,6 +1,6 @@
-name: KotoVN
+name: Kotonou
 options:
-  bundleIdPrefix: com.personal.kotovn
+  bundleIdPrefix: com.personal.kotonou
   deploymentTarget:
     iOS: "17.0"
     macOS: "14.0"
@@ -12,23 +12,24 @@ packages:
     from: 7.0.0
 
 targets:
-  KotoVN:
+  Kotonou:
     type: application
     platform: [iOS, macOS]
     sources:
-      - path: KotoVN
+      - path: Kotonou
         excludes:
           - Resources/**
           - Info.plist
-          - KotoVN.entitlements
-      - path: KotoVN/Resources/dictionary.sqlite
+          - Kotonou.entitlements
+      - path: Kotonou/Resources/dictionary.sqlite
         buildPhase: resources
-      - path: KotoVN/Resources/Assets.xcassets
+      - path: Kotonou/Resources/Assets.xcassets
         buildPhase: resources
     settings:
       base:
-        PRODUCT_NAME: KotoVN
-        PRODUCT_BUNDLE_IDENTIFIER: com.personal.kotovn.app
+        PRODUCT_NAME: Kotonou
+        PRODUCT_BUNDLE_IDENTIFIER: com.personal.kotonou.app
+        INFOPLIST_KEY_CFBundleDisplayName: Kotonou
         SWIFT_VERSION: "6.0"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_USER_SCRIPT_SANDBOXING: YES
@@ -37,7 +38,7 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         # Personal Team compatible: disable macOS App Sandbox for Carbon global hotkey,
         # keep iOS entitlements empty so free Apple ID signing succeeds without paid capabilities.
-        CODE_SIGN_ENTITLEMENTS[sdk=macosx*]: KotoVN/KotoVN.entitlements
+        CODE_SIGN_ENTITLEMENTS[sdk=macosx*]: Kotonou/Kotonou.entitlements
         CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]: ""
         CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]: ""
       configs:
@@ -45,87 +46,99 @@ targets:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
         release:
           SWIFT_COMPILATION_MODE: wholemodule
+          SWIFT_OPTIMIZATION_LEVEL: -Osize
+          DEAD_CODE_STRIPPING: YES
+          STRIP_INSTALLED_PRODUCT: YES
+          ASSETCATALOG_COMPILER_OPTIMIZATION: space
+          ENABLE_TESTABILITY: NO
     info:
-      path: KotoVN/Info.plist
+      path: Kotonou/Info.plist
       properties:
-        CFBundleDisplayName: KotoVN
+        CFBundleDisplayName: Kotonou
         UILaunchScreen: {}
-        NSCameraUsageDescription: "KotoVN sử dụng camera để quét và tra cứu chữ tiếng Nhật (OCR)."
-        NSPhotoLibraryUsageDescription: "KotoVN cần quyền truy cập ảnh để nhận diện chữ tiếng Nhật (OCR)."
-        NSMicrophoneUsageDescription: "KotoVN sử dụng micro để tìm kiếm từ vựng tiếng Nhật bằng giọng nói."
-        NSSpeechRecognitionUsageDescription: "KotoVN sử dụng nhận diện giọng nói để chuyển lời nói tiếng Nhật thành từ khoá tra cứu."
+        NSCameraUsageDescription: "Kotonou sử dụng camera để quét và tra cứu chữ tiếng Nhật (OCR)."
+        NSPhotoLibraryUsageDescription: "Kotonou cần quyền truy cập ảnh để nhận diện chữ tiếng Nhật (OCR)."
+        NSMicrophoneUsageDescription: "Kotonou sử dụng micro để tìm kiếm từ vựng tiếng Nhật bằng giọng nói."
+        NSSpeechRecognitionUsageDescription: "Kotonou sử dụng nhận diện giọng nói để chuyển lời nói tiếng Nhật thành từ khoá tra cứu."
         CFBundleURLTypes:
           - CFBundleURLSchemes:
-              - kotovn
+              - kotonou
     entitlements:
-      path: KotoVN/KotoVN.entitlements
+      path: Kotonou/Kotonou.entitlements
       properties:
         com.apple.security.app-sandbox: false
         com.apple.security.network.client: true
     dependencies:
       - package: GRDB
         product: GRDB
-      - target: KotoVNWidgets_${platform}
+      - target: KotonouWidgets_${platform}
         embed: true
 
-  KotoVNWidgets:
+  KotonouWidgets:
     type: app-extension
     platform: [iOS, macOS]
     sources:
-      - path: KotoVNWidgets
+      - path: KotonouWidgets
         excludes:
           - Resources/**
           - Info.plist
-          - KotoVNWidgets.entitlements
-      - path: KotoVN/Core/Services/WidgetSummaryStore.swift
-      - path: KotoVNWidgets/Resources/widget_kanji.json
+          - KotonouWidgets.entitlements
+      - path: Kotonou/Core/Services/WidgetSummaryStore.swift
+      - path: KotonouWidgets/Resources/widget_kanji.json
         buildPhase: resources
     settings:
       base:
-        PRODUCT_NAME: KotoVNWidgets
-        PRODUCT_BUNDLE_IDENTIFIER: com.personal.kotovn.app.widgets
+        PRODUCT_NAME: KotonouWidgets
+        PRODUCT_BUNDLE_IDENTIFIER: com.personal.kotonou.app.widgets
         SWIFT_VERSION: "6.0"
         SKIP_INSTALL: YES
-        CODE_SIGN_ENTITLEMENTS[sdk=macosx*]: KotoVNWidgets/KotoVNWidgets.entitlements
+        CODE_SIGN_ENTITLEMENTS[sdk=macosx*]: KotonouWidgets/KotonouWidgets.entitlements
         CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]: ""
         CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]: ""
+      configs:
+        release:
+          SWIFT_COMPILATION_MODE: wholemodule
+          SWIFT_OPTIMIZATION_LEVEL: -Osize
+          DEAD_CODE_STRIPPING: YES
+          STRIP_INSTALLED_PRODUCT: YES
+          ENABLE_TESTABILITY: NO
     info:
-      path: KotoVNWidgets/Info.plist
+      path: KotonouWidgets/Info.plist
       properties:
-        CFBundleDisplayName: KotoVN Widgets
+        CFBundleDisplayName: Kotonou Widgets
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     entitlements:
-      path: KotoVNWidgets/KotoVNWidgets.entitlements
+      path: KotonouWidgets/KotonouWidgets.entitlements
       properties:
         com.apple.security.app-sandbox: true
 
-  KotoVNTests:
+  KotonouTests:
     type: bundle.unit-test
     platform: [iOS, macOS]
     sources:
-      - path: Tests/KotoVNTests
+      - path: Tests/KotonouTests
     dependencies:
-      - target: KotoVN_${platform}
+      - target: Kotonou_${platform}
     settings:
       base:
         SWIFT_VERSION: "6.0"
 
 schemes:
-  KotoVN_macOS:
+  Kotonou_macOS:
     build:
       targets:
-        KotoVN_macOS: all
-        KotoVNTests_macOS: [test]
+        Kotonou_macOS: all
+        KotonouTests_macOS: [test]
     test:
       targets:
-        - KotoVNTests_macOS
+        - KotonouTests_macOS
 
-  KotoVN_iOS:
+  Kotonou_iOS:
     build:
       targets:
-        KotoVN_iOS: all
-        KotoVNTests_iOS: [test]
+        Kotonou_iOS: all
+        KotonouTests_iOS: [test]
     test:
       targets:
-        - KotoVNTests_iOS
+        - KotonouTests_iOS

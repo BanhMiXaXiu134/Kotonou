@@ -1,0 +1,1699 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		00BB0B529E90B17D0FBAAC79 /* DictionaryDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0468280222E38E76426AFA15 /* DictionaryDatabase.swift */; };
+		01182AF3B79F7A852F45EBBC /* ExampleSentence.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDAF3CA6B88E64D1FCEB2021 /* ExampleSentence.swift */; };
+		01A9D4ACF979FDA0DAFBA122 /* SavedItemsSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFDA134F3604D83E8AAC35FD /* SavedItemsSheetView.swift */; };
+		02A6B62AFA672D48121D13B8 /* SavedItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABEA4B07F7262F09B1AA412F /* SavedItem.swift */; };
+		048C0178755893362479D038 /* GrammarEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25396EAE89ED3B9E1774B2DA /* GrammarEntry.swift */; };
+		05A1F95A239840E9D7B01306 /* SRSAlgorithm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B9A626A1DE72C3EDE8B090A /* SRSAlgorithm.swift */; };
+		067A8AF79FCD357540DCF33C /* DictionaryDatabase+Grammar.swift in Sources */ = {isa = PBXBuildFile; fileRef = F27782D02727F7D4B38EE27F /* DictionaryDatabase+Grammar.swift */; };
+		085D6CC4BF5F2C22E938325A /* UserDataTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBAAD550F5EF93500F599219 /* UserDataTests.swift */; };
+		091C28EBAA5768B2129A67BE /* RomajiConverter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A13CFC3C4CC4AA110A8069A /* RomajiConverter.swift */; };
+		09CDD90F00D11643A4C8CCCA /* CommunityMeaningsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3B27FC680202B34C3AB187E /* CommunityMeaningsSection.swift */; };
+		0A2A867775D9DECE6114D34D /* GrammarEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25396EAE89ED3B9E1774B2DA /* GrammarEntry.swift */; };
+		0A72ABA96FADE5BA4027869B /* DailyKanjiQuizGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7273C277B2CA33EAF3CDBE73 /* DailyKanjiQuizGenerator.swift */; };
+		1064505B90D1CE5E851F3484 /* TranslationCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CEF9A5B10A1AA19D233C58D /* TranslationCoordinator.swift */; };
+		11DA11F28DF9859EBB0FA8A2 /* LiquidGlassStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77D7696944FE4B996D8B25CE /* LiquidGlassStyle.swift */; };
+		132B223205C9B14AA17D94D0 /* VocabEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF8A2D51821749DC2458AA92 /* VocabEntry.swift */; };
+		15954AAB8A2FEC14A47E908C /* Notebook.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63DFC1222078C30D4846B576 /* Notebook.swift */; };
+		165BAC4EE223AD4A1A6AAEDC /* OCRReviewOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 582C7CF77802D4A1481667C2 /* OCRReviewOverlayView.swift */; };
+		19263F26CFC7D4D8B0841E37 /* KotonouApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2F81586AAB197FA347DCA66 /* KotonouApp.swift */; };
+		1A12A1451BF07930E3D87E30 /* CameraSessionController.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFDC78F9052372BB441F0E15 /* CameraSessionController.swift */; };
+		1B7E76DFBCF4B74141E448C8 /* DictionaryDatabase+Vocab.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0C21CBEC79ED644C65B0FB3 /* DictionaryDatabase+Vocab.swift */; };
+		1D0F6CAA3CAE7D7624E7348D /* StudyStampStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84D080416B4799361FCC440E /* StudyStampStore.swift */; };
+		1E01845D2C72F46EEF99CA7C /* UserDataTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBAAD550F5EF93500F599219 /* UserDataTests.swift */; };
+		1F1E4487A77D63E0D78A2517 /* WidgetSummaryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59BB82D0F2F5BC00D13EB55E /* WidgetSummaryStore.swift */; };
+		1FCFAF2FF34232B182BE6A56 /* GrammarDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D8A42D15AD67EAC507FF350 /* GrammarDetailView.swift */; };
+		20B17AB5B8BA4F63373393B6 /* SearchHistoryStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58467187E9AEB534D483A0DD /* SearchHistoryStoreTests.swift */; };
+		23276329D891A42DADB14D86 /* VoiceInputService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62754108F303D3D284ECECFE /* VoiceInputService.swift */; };
+		2413FDC6C1F45866A9921F6F /* DesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3517FF7AF16CA4EB0F21711 /* DesignTokens.swift */; };
+		241642A72A6BB667EFDE0C12 /* HandwritingCanvasView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41775883E6843694C25F5F1F /* HandwritingCanvasView.swift */; };
+		243937A10EA9FE9F9B00BC82 /* SearchResultsListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D67CB303DD41C4E88E34782 /* SearchResultsListView.swift */; };
+		2787743648F3A7183C936D41 /* DictionaryDatabase+Search.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51FEBD946D2831FA259F19EA /* DictionaryDatabase+Search.swift */; };
+		282CDD7BBBED26EC6E7CA0ED /* SupabaseConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46BCC86F65890C16A1DCCFAF /* SupabaseConfig.swift */; };
+		28B29A5F8677ECD1F3E94D33 /* KanjiOfTheDayWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9949DF1FCF8A64B09746337 /* KanjiOfTheDayWidget.swift */; };
+		291CA682893357180AD4FE7D /* DictionaryDatabase+Grammar.swift in Sources */ = {isa = PBXBuildFile; fileRef = F27782D02727F7D4B38EE27F /* DictionaryDatabase+Grammar.swift */; };
+		2958F7833892A772D8FF3DC1 /* MotionTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4C38D3BE3BE939613B02573 /* MotionTokens.swift */; };
+		296B53304D72DC3977658C85 /* MacSidebarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9210E2D0CF52825E6E02D22B /* MacSidebarView.swift */; };
+		29A63A1248FCB6D10B8DBEF6 /* StudyStampStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84D080416B4799361FCC440E /* StudyStampStore.swift */; };
+		2A63ADD4A92AB728DC20831E /* QuickLookupPopoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27835E1E505586D30416769C /* QuickLookupPopoverView.swift */; };
+		2BC642513C1B58896124E3CB /* ConjugationEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54FE2F32CB21105A499B4E30 /* ConjugationEngine.swift */; };
+		2E101949E7B4FDA0BE4BEA8C /* SRSStudyPulseWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06589AF84575A91140658DC9 /* SRSStudyPulseWidget.swift */; };
+		2F3590DA59BBDAF6D98D51FB /* widget_kanji.json in Resources */ = {isa = PBXBuildFile; fileRef = D96EFF70CD0E26166301ABE4 /* widget_kanji.json */; };
+		2F8A6EA764FD0A6BF83B653F /* MotionTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4C38D3BE3BE939613B02573 /* MotionTokens.swift */; };
+		2F9F2B61B4D8E6E750FE391A /* WidgetSummaryStore+SwiftData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 451C44999C87DF581CAE8CEA /* WidgetSummaryStore+SwiftData.swift */; };
+		300AED64C5AD6171A88E737D /* WidgetSummaryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59BB82D0F2F5BC00D13EB55E /* WidgetSummaryStore.swift */; };
+		328685895467F8D0BB925CD2 /* AppDependencies.swift in Sources */ = {isa = PBXBuildFile; fileRef = E189F960CA7825877DC68C7E /* AppDependencies.swift */; };
+		32C8259A4FDE676519AB05C5 /* CommunityMeaningCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = C87802AFD043BF524279D23E /* CommunityMeaningCache.swift */; };
+		32E320B5C04190BD10DD894B /* OCRService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D715936A2E01A02A109EEB4C /* OCRService.swift */; };
+		3528813B4AD9EB2D513E2B81 /* SavedItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABEA4B07F7262F09B1AA412F /* SavedItem.swift */; };
+		3544CE77B70E2A82A40A3208 /* OCRReviewOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 582C7CF77802D4A1481667C2 /* OCRReviewOverlayView.swift */; };
+		3562C4213F74E0CBD040659A /* OCRScannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59AF1E0AC8B877C866159A85 /* OCRScannerView.swift */; };
+		35E4B0587C42BE7C82FA1F46 /* KanjiStrokeValidator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C727D8365E5C005CA4E4F06 /* KanjiStrokeValidator.swift */; };
+		36140AB7D0C06384EB0AE000 /* WidgetSummaryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59BB82D0F2F5BC00D13EB55E /* WidgetSummaryStore.swift */; };
+		365527ECB28582C45ABDE087 /* CommunityMeaningCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = C87802AFD043BF524279D23E /* CommunityMeaningCache.swift */; };
+		36C9188398E582826DFF2C0C /* MeaningTransferService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B98B66F294B565FEE3F54922 /* MeaningTransferService.swift */; };
+		3873F23568458AB3DFFA966A /* ModelContainer+CloudKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5267F117029AD807DEB1B02 /* ModelContainer+CloudKit.swift */; };
+		392FF66EE37009A6E7D34B88 /* GrammarTranslationServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8ECCAA692F97D971FCD6B5CA /* GrammarTranslationServiceTests.swift */; };
+		3A1D49673E035E06BD4A59DC /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A62040E61FF140B2F9FED3CD /* Assets.xcassets */; };
+		3B6FDF5990D9442E96802E5A /* SearchBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4732E51A6EEFAA7BEE6250CF /* SearchBarView.swift */; };
+		3E0745BC7E006BB0A1971E42 /* BootSplashView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 912321E2D63B64C5E7889F9E /* BootSplashView.swift */; };
+		3E3AE0A85006E61CD856A35A /* DictionaryDatabase+Kanji.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8D74F56C2A5347A185149B5 /* DictionaryDatabase+Kanji.swift */; };
+		3E8467C2D8011CCA9253028F /* HandwritingPreprocessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A115C1EFE9E4069DB36F81F8 /* HandwritingPreprocessor.swift */; };
+		3FA4D828292D6D1BBB556C40 /* ModelContainer+CloudKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5267F117029AD807DEB1B02 /* ModelContainer+CloudKit.swift */; };
+		46E2FB08900237AFC6CA6807 /* KanaStrokeData.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDFC3415E3DC139B7DCDB590 /* KanaStrokeData.swift */; };
+		494B90DD9567C81A94980BAD /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0AAB7CEC79BA447F5C6A57B /* SettingsView.swift */; };
+		4A30328A94A52668457DB3CD /* WidgetSummaryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59BB82D0F2F5BC00D13EB55E /* WidgetSummaryStore.swift */; };
+		4BDB4364CE148C694CD72357 /* CameraSessionController.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFDC78F9052372BB441F0E15 /* CameraSessionController.swift */; };
+		4D679FB0462C1D8D768E67D6 /* KanjiHandwritingRecognizerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DDD6B2838BC851448475796 /* KanjiHandwritingRecognizerTests.swift */; };
+		4F0683A7E34360983BE1FA2A /* POSTagTranslator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A7DE40811FCDF68F672D621 /* POSTagTranslator.swift */; };
+		4F2AF878EA966D79725C417E /* AppNavigationRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9ECEC04B8A9A49DAF8E4F074 /* AppNavigationRouter.swift */; };
+		4F99D88E6AA8A063F96DBA34 /* SearchViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E8C9528E2B814210120DBE9 /* SearchViewModel.swift */; };
+		4FBD5381A7651D56EE0F2CE7 /* VocabEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF8A2D51821749DC2458AA92 /* VocabEntry.swift */; };
+		509CE6A7118D44545EA75191 /* DictionaryDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0468280222E38E76426AFA15 /* DictionaryDatabase.swift */; };
+		51695C53F2660C5D8E4DEED6 /* HandwritingTemplateStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E37C4AF1D9C5D98AF8D81F12 /* HandwritingTemplateStore.swift */; };
+		52D62508D62FE9DB6C94DD94 /* KotonouApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2F81586AAB197FA347DCA66 /* KotonouApp.swift */; };
+		53687967AFDA948B8898B511 /* POSTagTranslator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A7DE40811FCDF68F672D621 /* POSTagTranslator.swift */; };
+		53FC6EEFD6888F2D358A0343 /* GrammarDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D8A42D15AD67EAC507FF350 /* GrammarDetailView.swift */; };
+		5477359D936C8827AEB75FFA /* SearchViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E8C9528E2B814210120DBE9 /* SearchViewModel.swift */; };
+		55C32912B2703C9C8B893E2F /* InlineAudioButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBB67DFB8F40D93D76E38018 /* InlineAudioButton.swift */; };
+		58A8A0703C6CF57A04F9E5CA /* DictionaryDatabase+Kanji.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8D74F56C2A5347A185149B5 /* DictionaryDatabase+Kanji.swift */; };
+		5A38942B44F8D21C81C7999A /* AmbientCanvasView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52833BB6DB174C3A914668B3 /* AmbientCanvasView.swift */; };
+		5E786E230FA247348A28085C /* HandwritingScorer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E6DDC5A8BDE446803CFFCC6 /* HandwritingScorer.swift */; };
+		5EEA1B41943F806341E973C4 /* DictionaryDatabaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 851AB50BA8A56A0DC6CEFDA1 /* DictionaryDatabaseTests.swift */; };
+		634ABFACE580ED2A01ED5858 /* AppDependencies.swift in Sources */ = {isa = PBXBuildFile; fileRef = E189F960CA7825877DC68C7E /* AppDependencies.swift */; };
+		6410045DF2891478599C66EB /* ExampleSentence.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDAF3CA6B88E64D1FCEB2021 /* ExampleSentence.swift */; };
+		6473E0293D28A48748E13100 /* StudyStampCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECD4AC3733FD9EE10BC19834 /* StudyStampCardView.swift */; };
+		64783900A30B83C2153BA7FC /* HandwritingDockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 138CE15262F79CFFE10624E6 /* HandwritingDockView.swift */; };
+		672A4C08552899AB00BD5434 /* TranslationHistorySection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 359F75B36083E77B169E60C3 /* TranslationHistorySection.swift */; };
+		69B282B1D72AD3A42D5B4B00 /* AmbientCanvasView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52833BB6DB174C3A914668B3 /* AmbientCanvasView.swift */; };
+		69BF90B5A36D649D04D75A97 /* WidgetKanjiReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAB3D468D611101B935B7462 /* WidgetKanjiReader.swift */; };
+		6ABB6070F81BAE7843419822 /* KanjiHandwritingRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D624DC3DB47E7CC75102612 /* KanjiHandwritingRecognizer.swift */; };
+		6B06DA65FC0805441B3EE3B8 /* SpeechService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2135656C29958501060BC19C /* SpeechService.swift */; };
+		6B5CABD657FD2F73C7B57F4F /* RomajiConverter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A13CFC3C4CC4AA110A8069A /* RomajiConverter.swift */; };
+		6B911A9CE8EF6F7B3D8F0BA1 /* DesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3517FF7AF16CA4EB0F21711 /* DesignTokens.swift */; };
+		6C476A1A24D18D8C5EAA1AAE /* VoiceInputService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62754108F303D3D284ECECFE /* VoiceInputService.swift */; };
+		6E535CF04D082488F53612E0 /* SupabaseSyncServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B3C9371510220584ADBA328 /* SupabaseSyncServiceTests.swift */; };
+		6E695DBF15760BF4BB6E0B26 /* BookmarkButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB245A5CE15C7A0DF09A31B6 /* BookmarkButton.swift */; };
+		704CDC46F8CD3865886A609E /* HotKeyManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8B151B5AA7726FBAFDBEA55 /* HotKeyManager.swift */; };
+		70A74246BB8247737CE38A50 /* SVGPathParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DF230AF62A9292CB6B1C5CA /* SVGPathParser.swift */; };
+		7222DC4525B24B581832F181 /* SupabaseSyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1536E6C41A143525F82DFBA /* SupabaseSyncService.swift */; };
+		73D3EEDE481E2E41763A3227 /* SearchHistoryStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58467187E9AEB534D483A0DD /* SearchHistoryStoreTests.swift */; };
+		756229FC252F929702863984 /* SearchResult.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70BACD3CECE1E66CE72592B6 /* SearchResult.swift */; };
+		79A87476E90A179BE195DD6C /* FuriganaText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E346AD5C3B0F47A388EB95A /* FuriganaText.swift */; };
+		7E74A386916D298D257A17F0 /* DictionaryDatabase+Search.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51FEBD946D2831FA259F19EA /* DictionaryDatabase+Search.swift */; };
+		816F3C313EE3BAF425E57BCF /* KanjiHandwritingRecognizerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DDD6B2838BC851448475796 /* KanjiHandwritingRecognizerTests.swift */; };
+		85A3F41520F003E4955F70EF /* FlowLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = F114EBF915B9FFB7BEEAB045 /* FlowLayout.swift */; };
+		886ACA4485AC8778D1446E95 /* HandwritingScorer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E6DDC5A8BDE446803CFFCC6 /* HandwritingScorer.swift */; };
+		88F248083DBA4C3682A9ECFA /* AppNavigationRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9ECEC04B8A9A49DAF8E4F074 /* AppNavigationRouter.swift */; };
+		8A4901ABA4762A9E7D0F9BE4 /* DailyKanjiQuizCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FA7AF2CF64389F05C850C24 /* DailyKanjiQuizCard.swift */; };
+		8AD2A2E858FB9E8A4467CD5A /* KanjiDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1102326BCF84D674C0A6849 /* KanjiDetailView.swift */; };
+		8E6EEAC7B037FDFD1416EC1F /* Notebook.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63DFC1222078C30D4846B576 /* Notebook.swift */; };
+		900B0A256E05BE647B3AFDAA /* ConjugationEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54FE2F32CB21105A499B4E30 /* ConjugationEngine.swift */; };
+		90BC9A236D3DD2C948B4CAB1 /* HandwritingCanvasView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41775883E6843694C25F5F1F /* HandwritingCanvasView.swift */; };
+		90D3FE787E230D49BAB59E79 /* VoiceInputSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3F5318866A008563A021C34 /* VoiceInputSheetView.swift */; };
+		926BA0A001D580BBBC770532 /* JLPTExplorerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA31B37BB07EC0089EC5D6C7 /* JLPTExplorerView.swift */; };
+		92886DCE9602741BE6B2C2E0 /* UserEntryNote.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE8D64E05FF23C5861AA2021 /* UserEntryNote.swift */; };
+		9291F2D162634BD4DB922116 /* SpeechService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2135656C29958501060BC19C /* SpeechService.swift */; };
+		9310B206176D912CA70A02C2 /* TranslateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78651F30D925571B846F5419 /* TranslateView.swift */; };
+		9312B421B6C0C1C0D440D6CD /* DictionaryDatabaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 851AB50BA8A56A0DC6CEFDA1 /* DictionaryDatabaseTests.swift */; };
+		93210D6C2F453BC184B2728F /* KanjiStrokeAnimationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFD66FCA11B37EDCB31C2404 /* KanjiStrokeAnimationView.swift */; };
+		9347DA950E797A9F26EB3CD1 /* SRSAlgorithmTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AE2F9E0CAA1D328574713E9 /* SRSAlgorithmTests.swift */; };
+		9386E4156C3CB71F75EE4C27 /* TranslationCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CEF9A5B10A1AA19D233C58D /* TranslationCoordinator.swift */; };
+		948F637A4132C5FB2B01CC1D /* MacSidebarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9210E2D0CF52825E6E02D22B /* MacSidebarView.swift */; };
+		98C728B24BDD5BDE69105211 /* GrammarTranslationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1449F014A4104CE40C38A36 /* GrammarTranslationService.swift */; };
+		993CC4ABD27A66E24D8E5A90 /* KanjiOfTheDayWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9949DF1FCF8A64B09746337 /* KanjiOfTheDayWidget.swift */; };
+		9BC9C7678238D05377CE3FA7 /* KanjiStrokeValidator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C727D8365E5C005CA4E4F06 /* KanjiStrokeValidator.swift */; };
+		9CB577B83F59BCA51EA1896E /* KanjiDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1102326BCF84D674C0A6849 /* KanjiDetailView.swift */; };
+		9D5F38933FC33C0108A94DA7 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09EBFBEEC9C61914B5DB60A8 /* RootView.swift */; };
+		9E29DC2D036207DB653FC420 /* HandwritingPreprocessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A115C1EFE9E4069DB36F81F8 /* HandwritingPreprocessor.swift */; };
+		9E77595E44E1CE2363A4B637 /* KotonouWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0756C598F73307F5B14612F2 /* KotonouWidgetsBundle.swift */; };
+		9F38A9C9113522C817151C2C /* SentenceTokenizerService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 335DD7A4D258E507862A20D5 /* SentenceTokenizerService.swift */; };
+		9F3D78D21810C86176BD5158 /* SearchResult.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70BACD3CECE1E66CE72592B6 /* SearchResult.swift */; };
+		9FEC949A3B71444EC5C28864 /* KanjiHandwritingRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D624DC3DB47E7CC75102612 /* KanjiHandwritingRecognizer.swift */; };
+		A2D84161BF060E2CFEEA24C5 /* QuickLookupPopoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27835E1E505586D30416769C /* QuickLookupPopoverView.swift */; };
+		A3AF8E68C24B7E2D018968FD /* WidgetSummaryStore+SwiftData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 451C44999C87DF581CAE8CEA /* WidgetSummaryStore+SwiftData.swift */; };
+		A5D31D1C679C9B46C8FE9250 /* KotonouWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C52A1C32D1DD9EF3171FBE81 /* KotonouWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A6A8FD3522B3F80112673B3E /* SRSAlgorithm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B9A626A1DE72C3EDE8B090A /* SRSAlgorithm.swift */; };
+		A83869883649D8986865749F /* TranslateViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D45298BB9B7270328C836191 /* TranslateViewModel.swift */; };
+		AA526D4EBC93E43E0FBB14F8 /* TranslationHistorySection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 359F75B36083E77B169E60C3 /* TranslationHistorySection.swift */; };
+		AB38B509B7CD6EBECF484BB8 /* SavedItemsSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFDA134F3604D83E8AAC35FD /* SavedItemsSheetView.swift */; };
+		AB583B1F2EE5B366837391E8 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09EBFBEEC9C61914B5DB60A8 /* RootView.swift */; };
+		AB8635654267BB1170B109BA /* SentenceTokenizerService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 335DD7A4D258E507862A20D5 /* SentenceTokenizerService.swift */; };
+		AC155C8DE2CB4E01D248B904 /* FlowLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = F114EBF915B9FFB7BEEAB045 /* FlowLayout.swift */; };
+		AC8D3ABBCF46766B35E664F0 /* KanjiTracingDojoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10C5D89E0AAC301112F6990 /* KanjiTracingDojoView.swift */; };
+		AE3C298FB2448186941341BB /* KanjiTracingDojoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10C5D89E0AAC301112F6990 /* KanjiTracingDojoView.swift */; };
+		AE52940BD225D187E49A7C44 /* TranslateViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D45298BB9B7270328C836191 /* TranslateViewModel.swift */; };
+		AF6AF82F51EFE76B9B253DFD /* KotonouBrandMark.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4042DF055DAE3C9537C46CB8 /* KotonouBrandMark.swift */; };
+		B3803182E3B285043A3FF685 /* HomeDashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 411925DACA228945FC6BB23A /* HomeDashboardView.swift */; };
+		B475633218C7C7078A264364 /* StudyFeaturesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73611BA053665DCED1BC4092 /* StudyFeaturesTests.swift */; };
+		B5CB2190E5298CFE26A3086E /* KotonouWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 4E77B2DD4C503B5869190CCA /* KotonouWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		B6666C0E31FE3BCE677482A4 /* FuriganaText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E346AD5C3B0F47A388EB95A /* FuriganaText.swift */; };
+		B6C7F8D9AAAF67E001643B10 /* SupabaseSyncServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B3C9371510220584ADBA328 /* SupabaseSyncServiceTests.swift */; };
+		B6D7E846A3280FE89154CB85 /* VietnameseNormalizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0044A7B437D4A0F66E52BAD9 /* VietnameseNormalizer.swift */; };
+		B7CDA814427DA63EC4088083 /* HomeDashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 411925DACA228945FC6BB23A /* HomeDashboardView.swift */; };
+		B864BB4D9B0A927C245D1CCB /* InlineAudioButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBB67DFB8F40D93D76E38018 /* InlineAudioButton.swift */; };
+		B8A18E3AE13469FF427BE37F /* TranslationHistoryItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = F07F2F6A33DCEB3838884359 /* TranslationHistoryItem.swift */; };
+		BB479472846320CA341A3BFC /* GrammarTranslationServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8ECCAA692F97D971FCD6B5CA /* GrammarTranslationServiceTests.swift */; };
+		BC8057F0986A3CACF5641D8F /* HandwritingTemplateStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E37C4AF1D9C5D98AF8D81F12 /* HandwritingTemplateStore.swift */; };
+		BD369068CBFC0BDEDA444989 /* SearchHistoryItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = F717FA56B696194323EAEE74 /* SearchHistoryItem.swift */; };
+		BDBE1CD1F7ED1B6EACCB4A41 /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = 93667B59E277A951C291AC4D /* GRDB */; };
+		BDDA1AE7D356BE96ECFE9A6C /* DailyKanjiQuizGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7273C277B2CA33EAF3CDBE73 /* DailyKanjiQuizGenerator.swift */; };
+		BFB90DD3E2297B760F14F3DF /* HapticService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B309926D88472423E481B2FD /* HapticService.swift */; };
+		C125A705A0DBCE2355EF6812 /* KanjiEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0C98F32D86FFDCCD8D97B30 /* KanjiEntry.swift */; };
+		C6406457984813FC73BECACE /* HapticService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B309926D88472423E481B2FD /* HapticService.swift */; };
+		C8712863DF63D09ED3A8A824 /* MacMenuBarLookupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00CD5430EC668809B207072A /* MacMenuBarLookupView.swift */; };
+		C96B846B0E015D9A747F7C2A /* VietnameseNormalizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0044A7B437D4A0F66E52BAD9 /* VietnameseNormalizer.swift */; };
+		CB1165F27C3863CF330B0179 /* SearchHistoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53006D83E367F322624A5D06 /* SearchHistoryStore.swift */; };
+		CBBAB03B848FFF7C4A820D6A /* TranslationHistoryItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = F07F2F6A33DCEB3838884359 /* TranslationHistoryItem.swift */; };
+		CC89361E19A9AA592C29AEA8 /* BootSplashView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 912321E2D63B64C5E7889F9E /* BootSplashView.swift */; };
+		CC90B8FA8ED621F5F2B12293 /* HandwritingDockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 138CE15262F79CFFE10624E6 /* HandwritingDockView.swift */; };
+		CE2287D62CF4092240FB5CAA /* CommunityMeaningsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3B27FC680202B34C3AB187E /* CommunityMeaningsSection.swift */; };
+		CFBDD03BDEE5995D5B8A9032 /* SRSAlgorithmTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AE2F9E0CAA1D328574713E9 /* SRSAlgorithmTests.swift */; };
+		D30D0774B3F7C06B44AD32D4 /* InteractiveJapaneseText.swift in Sources */ = {isa = PBXBuildFile; fileRef = E55886BA5158500E58E61237 /* InteractiveJapaneseText.swift */; };
+		D49A7E2BEED15F1BFF08FD7B /* SearchResultsListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D67CB303DD41C4E88E34782 /* SearchResultsListView.swift */; };
+		D4A9C73006F43AD603DC192F /* KotonouWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0756C598F73307F5B14612F2 /* KotonouWidgetsBundle.swift */; };
+		D5E9EA44E9DD4D4CEFAA9E3A /* VocabDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F65557EC101A8C2D5DD75B89 /* VocabDetailView.swift */; };
+		D629F518C0C0E80DB2269C87 /* MacMenuBarLookupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00CD5430EC668809B207072A /* MacMenuBarLookupView.swift */; };
+		D668C3159BE4B9028EBF5C86 /* JLPTExplorerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA31B37BB07EC0089EC5D6C7 /* JLPTExplorerView.swift */; };
+		D6B9E8B392CCD4C557A7F45D /* SupabaseSyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1536E6C41A143525F82DFBA /* SupabaseSyncService.swift */; };
+		D911B5F77FE5E3293BE68E85 /* InteractiveJapaneseText.swift in Sources */ = {isa = PBXBuildFile; fileRef = E55886BA5158500E58E61237 /* InteractiveJapaneseText.swift */; };
+		DB83C29E57E0BC516681A7B5 /* StudyStampCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECD4AC3733FD9EE10BC19834 /* StudyStampCardView.swift */; };
+		DB8693CF039F9F887AC459B8 /* OCRService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D715936A2E01A02A109EEB4C /* OCRService.swift */; };
+		DB94871A582EC759092B14EA /* widget_kanji.json in Resources */ = {isa = PBXBuildFile; fileRef = D96EFF70CD0E26166301ABE4 /* widget_kanji.json */; };
+		DF779ADAB1E914DCB6447820 /* StudyFeaturesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73611BA053665DCED1BC4092 /* StudyFeaturesTests.swift */; };
+		E3C1FB8D91FB1771151ECB01 /* DictionaryDatabase+Vocab.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0C21CBEC79ED644C65B0FB3 /* DictionaryDatabase+Vocab.swift */; };
+		E4839825DFA18713DC0882DB /* SearchHistoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53006D83E367F322624A5D06 /* SearchHistoryStore.swift */; };
+		E53EFFA900CF66A7FF8CBF65 /* SearchHistoryItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = F717FA56B696194323EAEE74 /* SearchHistoryItem.swift */; };
+		E5F53B8D7EA9AF0DD9FC100C /* LiquidGlassStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77D7696944FE4B996D8B25CE /* LiquidGlassStyle.swift */; };
+		E6DA8E96B2B86638DA94ED1E /* VoiceInputSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3F5318866A008563A021C34 /* VoiceInputSheetView.swift */; };
+		E7A3FF90BF849C74FDCFBA84 /* SearchBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4732E51A6EEFAA7BEE6250CF /* SearchBarView.swift */; };
+		E8FF419638771B7A5D2FD5CF /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0AAB7CEC79BA447F5C6A57B /* SettingsView.swift */; };
+		ECF14E118086EF16DA900620 /* VocabDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F65557EC101A8C2D5DD75B89 /* VocabDetailView.swift */; };
+		ED67363063F42C07068568BD /* SRSStudyPulseWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06589AF84575A91140658DC9 /* SRSStudyPulseWidget.swift */; };
+		EE3EFF8FA827B2B916AF9DC3 /* KanaStrokeData.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDFC3415E3DC139B7DCDB590 /* KanaStrokeData.swift */; };
+		EE61AE712FA5A42A33065228 /* SupabaseConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46BCC86F65890C16A1DCCFAF /* SupabaseConfig.swift */; };
+		EEA0E30FAB3508194A2BE6D7 /* KanjiEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0C98F32D86FFDCCD8D97B30 /* KanjiEntry.swift */; };
+		F0ACC3DD136472BFEC443BC4 /* BookmarkButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB245A5CE15C7A0DF09A31B6 /* BookmarkButton.swift */; };
+		F1480C7FB74A37D27A1DEED1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A62040E61FF140B2F9FED3CD /* Assets.xcassets */; };
+		F21F3047D94522E56707C2E5 /* KotonouBrandMark.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4042DF055DAE3C9537C46CB8 /* KotonouBrandMark.swift */; };
+		F243FF14EF747ECC8B3479D9 /* SVGPathParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DF230AF62A9292CB6B1C5CA /* SVGPathParser.swift */; };
+		F2F8A483E88E83E9D8FE8F63 /* GrammarTranslationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1449F014A4104CE40C38A36 /* GrammarTranslationService.swift */; };
+		F3368644B6E3246505AE7150 /* WidgetKanjiReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAB3D468D611101B935B7462 /* WidgetKanjiReader.swift */; };
+		F46BBD7EEE948DD0C896FECC /* TranslateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78651F30D925571B846F5419 /* TranslateView.swift */; };
+		F4A260538349A0525D62D61D /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = 36AB708806B99E87730C859D /* GRDB */; };
+		F5BC9AEFE37A2592DE3F98E4 /* MeaningTransferService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B98B66F294B565FEE3F54922 /* MeaningTransferService.swift */; };
+		F6D5839BFA52FF5BB45BA01C /* UserEntryNote.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE8D64E05FF23C5861AA2021 /* UserEntryNote.swift */; };
+		F9ACAF19ABD878708FF7C836 /* HotKeyManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8B151B5AA7726FBAFDBEA55 /* HotKeyManager.swift */; };
+		FA4327B95E0EBFB58993E474 /* KanjiStrokeAnimationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFD66FCA11B37EDCB31C2404 /* KanjiStrokeAnimationView.swift */; };
+		FB57DBB0C84FCFC349D3D511 /* dictionary.sqlite in Resources */ = {isa = PBXBuildFile; fileRef = 5868DEF80DC4A4609DA8C70D /* dictionary.sqlite */; };
+		FE156DA67FCF1CE8E4DAC417 /* DailyKanjiQuizCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FA7AF2CF64389F05C850C24 /* DailyKanjiQuizCard.swift */; };
+		FF21050CFAAAE6CD3190771E /* OCRScannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59AF1E0AC8B877C866159A85 /* OCRScannerView.swift */; };
+		FF8C80F3E96E68C2BE9B2536 /* dictionary.sqlite in Resources */ = {isa = PBXBuildFile; fileRef = 5868DEF80DC4A4609DA8C70D /* dictionary.sqlite */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		94D801C9ADCEB93D435C7D7E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 6734D2816B7834164E828ABC /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0E8AC14292767CD04CD66FF9;
+			remoteInfo = KotonouWidgets_macOS;
+		};
+		BFC62FA528D03C300F8CCE2A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 6734D2816B7834164E828ABC /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F9FE12F51BF8595B726C214E;
+			remoteInfo = Kotonou_iOS;
+		};
+		E84FE586A11017C74D7DA633 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 6734D2816B7834164E828ABC /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A6E5BEF9F9E9B0B515EF14DF;
+			remoteInfo = Kotonou_macOS;
+		};
+		EFEB7A819226AF46B0429479 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 6734D2816B7834164E828ABC /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AE604F39C6B2BC66D89E2BA9;
+			remoteInfo = KotonouWidgets_iOS;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		59FAE9110E6503656BE2AE76 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B5CB2190E5298CFE26A3086E /* KotonouWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D343B0264F4AB2824763E6A3 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A5D31D1C679C9B46C8FE9250 /* KotonouWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		0044A7B437D4A0F66E52BAD9 /* VietnameseNormalizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VietnameseNormalizer.swift; sourceTree = "<group>"; };
+		00CD5430EC668809B207072A /* MacMenuBarLookupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacMenuBarLookupView.swift; sourceTree = "<group>"; };
+		0468280222E38E76426AFA15 /* DictionaryDatabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictionaryDatabase.swift; sourceTree = "<group>"; };
+		06589AF84575A91140658DC9 /* SRSStudyPulseWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SRSStudyPulseWidget.swift; sourceTree = "<group>"; };
+		0756C598F73307F5B14612F2 /* KotonouWidgetsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KotonouWidgetsBundle.swift; sourceTree = "<group>"; };
+		09EBFBEEC9C61914B5DB60A8 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		0B3C9371510220584ADBA328 /* SupabaseSyncServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseSyncServiceTests.swift; sourceTree = "<group>"; };
+		0DF230AF62A9292CB6B1C5CA /* SVGPathParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SVGPathParser.swift; sourceTree = "<group>"; };
+		138CE15262F79CFFE10624E6 /* HandwritingDockView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandwritingDockView.swift; sourceTree = "<group>"; };
+		2135656C29958501060BC19C /* SpeechService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechService.swift; sourceTree = "<group>"; };
+		25396EAE89ED3B9E1774B2DA /* GrammarEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrammarEntry.swift; sourceTree = "<group>"; };
+		27835E1E505586D30416769C /* QuickLookupPopoverView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickLookupPopoverView.swift; sourceTree = "<group>"; };
+		2A7DE40811FCDF68F672D621 /* POSTagTranslator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = POSTagTranslator.swift; sourceTree = "<group>"; };
+		335DD7A4D258E507862A20D5 /* SentenceTokenizerService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SentenceTokenizerService.swift; sourceTree = "<group>"; };
+		359F75B36083E77B169E60C3 /* TranslationHistorySection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationHistorySection.swift; sourceTree = "<group>"; };
+		3B9A626A1DE72C3EDE8B090A /* SRSAlgorithm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SRSAlgorithm.swift; sourceTree = "<group>"; };
+		3E6DDC5A8BDE446803CFFCC6 /* HandwritingScorer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandwritingScorer.swift; sourceTree = "<group>"; };
+		4042DF055DAE3C9537C46CB8 /* KotonouBrandMark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KotonouBrandMark.swift; sourceTree = "<group>"; };
+		411925DACA228945FC6BB23A /* HomeDashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeDashboardView.swift; sourceTree = "<group>"; };
+		41775883E6843694C25F5F1F /* HandwritingCanvasView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandwritingCanvasView.swift; sourceTree = "<group>"; };
+		451C44999C87DF581CAE8CEA /* WidgetSummaryStore+SwiftData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WidgetSummaryStore+SwiftData.swift"; sourceTree = "<group>"; };
+		46BCC86F65890C16A1DCCFAF /* SupabaseConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseConfig.swift; sourceTree = "<group>"; };
+		4732E51A6EEFAA7BEE6250CF /* SearchBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchBarView.swift; sourceTree = "<group>"; };
+		474BA4383DCD3784BFCA004C /* KotonouTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = KotonouTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		4E77B2DD4C503B5869190CCA /* KotonouWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = KotonouWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		51FEBD946D2831FA259F19EA /* DictionaryDatabase+Search.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DictionaryDatabase+Search.swift"; sourceTree = "<group>"; };
+		52833BB6DB174C3A914668B3 /* AmbientCanvasView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmbientCanvasView.swift; sourceTree = "<group>"; };
+		53006D83E367F322624A5D06 /* SearchHistoryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchHistoryStore.swift; sourceTree = "<group>"; };
+		54FE2F32CB21105A499B4E30 /* ConjugationEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConjugationEngine.swift; sourceTree = "<group>"; };
+		582C7CF77802D4A1481667C2 /* OCRReviewOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRReviewOverlayView.swift; sourceTree = "<group>"; };
+		58467187E9AEB534D483A0DD /* SearchHistoryStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchHistoryStoreTests.swift; sourceTree = "<group>"; };
+		5868DEF80DC4A4609DA8C70D /* dictionary.sqlite */ = {isa = PBXFileReference; lastKnownFileType = file; path = dictionary.sqlite; sourceTree = "<group>"; };
+		59AF1E0AC8B877C866159A85 /* OCRScannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRScannerView.swift; sourceTree = "<group>"; };
+		59BB82D0F2F5BC00D13EB55E /* WidgetSummaryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSummaryStore.swift; sourceTree = "<group>"; };
+		5CEF9A5B10A1AA19D233C58D /* TranslationCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationCoordinator.swift; sourceTree = "<group>"; };
+		5DDD6B2838BC851448475796 /* KanjiHandwritingRecognizerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KanjiHandwritingRecognizerTests.swift; sourceTree = "<group>"; };
+		62754108F303D3D284ECECFE /* VoiceInputService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceInputService.swift; sourceTree = "<group>"; };
+		63DFC1222078C30D4846B576 /* Notebook.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notebook.swift; sourceTree = "<group>"; };
+		6A13CFC3C4CC4AA110A8069A /* RomajiConverter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RomajiConverter.swift; sourceTree = "<group>"; };
+		6D67CB303DD41C4E88E34782 /* SearchResultsListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchResultsListView.swift; sourceTree = "<group>"; };
+		6E346AD5C3B0F47A388EB95A /* FuriganaText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FuriganaText.swift; sourceTree = "<group>"; };
+		70BACD3CECE1E66CE72592B6 /* SearchResult.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchResult.swift; sourceTree = "<group>"; };
+		7273C277B2CA33EAF3CDBE73 /* DailyKanjiQuizGenerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyKanjiQuizGenerator.swift; sourceTree = "<group>"; };
+		73611BA053665DCED1BC4092 /* StudyFeaturesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyFeaturesTests.swift; sourceTree = "<group>"; };
+		77D7696944FE4B996D8B25CE /* LiquidGlassStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiquidGlassStyle.swift; sourceTree = "<group>"; };
+		78651F30D925571B846F5419 /* TranslateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslateView.swift; sourceTree = "<group>"; };
+		7AE2F9E0CAA1D328574713E9 /* SRSAlgorithmTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SRSAlgorithmTests.swift; sourceTree = "<group>"; };
+		7E8C9528E2B814210120DBE9 /* SearchViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchViewModel.swift; sourceTree = "<group>"; };
+		805B4315173A48F180D2B69F /* KotonouTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KotonouTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		84D080416B4799361FCC440E /* StudyStampStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyStampStore.swift; sourceTree = "<group>"; };
+		851AB50BA8A56A0DC6CEFDA1 /* DictionaryDatabaseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictionaryDatabaseTests.swift; sourceTree = "<group>"; };
+		8D624DC3DB47E7CC75102612 /* KanjiHandwritingRecognizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KanjiHandwritingRecognizer.swift; sourceTree = "<group>"; };
+		8D8A42D15AD67EAC507FF350 /* GrammarDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrammarDetailView.swift; sourceTree = "<group>"; };
+		8ECCAA692F97D971FCD6B5CA /* GrammarTranslationServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrammarTranslationServiceTests.swift; sourceTree = "<group>"; };
+		912321E2D63B64C5E7889F9E /* BootSplashView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BootSplashView.swift; sourceTree = "<group>"; };
+		9210E2D0CF52825E6E02D22B /* MacSidebarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacSidebarView.swift; sourceTree = "<group>"; };
+		9C727D8365E5C005CA4E4F06 /* KanjiStrokeValidator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KanjiStrokeValidator.swift; sourceTree = "<group>"; };
+		9ECEC04B8A9A49DAF8E4F074 /* AppNavigationRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppNavigationRouter.swift; sourceTree = "<group>"; };
+		9FA7AF2CF64389F05C850C24 /* DailyKanjiQuizCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyKanjiQuizCard.swift; sourceTree = "<group>"; };
+		A115C1EFE9E4069DB36F81F8 /* HandwritingPreprocessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandwritingPreprocessor.swift; sourceTree = "<group>"; };
+		A42C1B2324DFEC6D29B46761 /* Kotonou.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Kotonou.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A62040E61FF140B2F9FED3CD /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A8D74F56C2A5347A185149B5 /* DictionaryDatabase+Kanji.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DictionaryDatabase+Kanji.swift"; sourceTree = "<group>"; };
+		A9949DF1FCF8A64B09746337 /* KanjiOfTheDayWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KanjiOfTheDayWidget.swift; sourceTree = "<group>"; };
+		AB245A5CE15C7A0DF09A31B6 /* BookmarkButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookmarkButton.swift; sourceTree = "<group>"; };
+		ABEA4B07F7262F09B1AA412F /* SavedItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedItem.swift; sourceTree = "<group>"; };
+		AF8A2D51821749DC2458AA92 /* VocabEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VocabEntry.swift; sourceTree = "<group>"; };
+		B309926D88472423E481B2FD /* HapticService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HapticService.swift; sourceTree = "<group>"; };
+		B98B66F294B565FEE3F54922 /* MeaningTransferService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeaningTransferService.swift; sourceTree = "<group>"; };
+		BFD66FCA11B37EDCB31C2404 /* KanjiStrokeAnimationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KanjiStrokeAnimationView.swift; sourceTree = "<group>"; };
+		C0C98F32D86FFDCCD8D97B30 /* KanjiEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KanjiEntry.swift; sourceTree = "<group>"; };
+		C10C5D89E0AAC301112F6990 /* KanjiTracingDojoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KanjiTracingDojoView.swift; sourceTree = "<group>"; };
+		C1102326BCF84D674C0A6849 /* KanjiDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KanjiDetailView.swift; sourceTree = "<group>"; };
+		C2F81586AAB197FA347DCA66 /* KotonouApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KotonouApp.swift; sourceTree = "<group>"; };
+		C4C38D3BE3BE939613B02573 /* MotionTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionTokens.swift; sourceTree = "<group>"; };
+		C52A1C32D1DD9EF3171FBE81 /* KotonouWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = KotonouWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		C87802AFD043BF524279D23E /* CommunityMeaningCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommunityMeaningCache.swift; sourceTree = "<group>"; };
+		C8B151B5AA7726FBAFDBEA55 /* HotKeyManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotKeyManager.swift; sourceTree = "<group>"; };
+		D3B27FC680202B34C3AB187E /* CommunityMeaningsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommunityMeaningsSection.swift; sourceTree = "<group>"; };
+		D45298BB9B7270328C836191 /* TranslateViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslateViewModel.swift; sourceTree = "<group>"; };
+		D5267F117029AD807DEB1B02 /* ModelContainer+CloudKit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ModelContainer+CloudKit.swift"; sourceTree = "<group>"; };
+		D6FD5DF38B86627CB3E90035 /* Kotonou.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Kotonou.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D715936A2E01A02A109EEB4C /* OCRService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRService.swift; sourceTree = "<group>"; };
+		D96EFF70CD0E26166301ABE4 /* widget_kanji.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = widget_kanji.json; sourceTree = "<group>"; };
+		DAB3D468D611101B935B7462 /* WidgetKanjiReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetKanjiReader.swift; sourceTree = "<group>"; };
+		DBB67DFB8F40D93D76E38018 /* InlineAudioButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InlineAudioButton.swift; sourceTree = "<group>"; };
+		DE8D64E05FF23C5861AA2021 /* UserEntryNote.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserEntryNote.swift; sourceTree = "<group>"; };
+		DFDA134F3604D83E8AAC35FD /* SavedItemsSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedItemsSheetView.swift; sourceTree = "<group>"; };
+		E189F960CA7825877DC68C7E /* AppDependencies.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDependencies.swift; sourceTree = "<group>"; };
+		E37C4AF1D9C5D98AF8D81F12 /* HandwritingTemplateStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandwritingTemplateStore.swift; sourceTree = "<group>"; };
+		E3F5318866A008563A021C34 /* VoiceInputSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceInputSheetView.swift; sourceTree = "<group>"; };
+		E55886BA5158500E58E61237 /* InteractiveJapaneseText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InteractiveJapaneseText.swift; sourceTree = "<group>"; };
+		ECD4AC3733FD9EE10BC19834 /* StudyStampCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyStampCardView.swift; sourceTree = "<group>"; };
+		EDAF3CA6B88E64D1FCEB2021 /* ExampleSentence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExampleSentence.swift; sourceTree = "<group>"; };
+		EDFC3415E3DC139B7DCDB590 /* KanaStrokeData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KanaStrokeData.swift; sourceTree = "<group>"; };
+		EFDC78F9052372BB441F0E15 /* CameraSessionController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraSessionController.swift; sourceTree = "<group>"; };
+		F07F2F6A33DCEB3838884359 /* TranslationHistoryItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationHistoryItem.swift; sourceTree = "<group>"; };
+		F0AAB7CEC79BA447F5C6A57B /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		F0C21CBEC79ED644C65B0FB3 /* DictionaryDatabase+Vocab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DictionaryDatabase+Vocab.swift"; sourceTree = "<group>"; };
+		F114EBF915B9FFB7BEEAB045 /* FlowLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowLayout.swift; sourceTree = "<group>"; };
+		F1449F014A4104CE40C38A36 /* GrammarTranslationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrammarTranslationService.swift; sourceTree = "<group>"; };
+		F1536E6C41A143525F82DFBA /* SupabaseSyncService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseSyncService.swift; sourceTree = "<group>"; };
+		F27782D02727F7D4B38EE27F /* DictionaryDatabase+Grammar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DictionaryDatabase+Grammar.swift"; sourceTree = "<group>"; };
+		F3517FF7AF16CA4EB0F21711 /* DesignTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignTokens.swift; sourceTree = "<group>"; };
+		F65557EC101A8C2D5DD75B89 /* VocabDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VocabDetailView.swift; sourceTree = "<group>"; };
+		F717FA56B696194323EAEE74 /* SearchHistoryItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchHistoryItem.swift; sourceTree = "<group>"; };
+		FA31B37BB07EC0089EC5D6C7 /* JLPTExplorerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JLPTExplorerView.swift; sourceTree = "<group>"; };
+		FBAAD550F5EF93500F599219 /* UserDataTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserDataTests.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		0672F2CE752FD05422E58CC3 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F4A260538349A0525D62D61D /* GRDB in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2608954FFED7EEF073679600 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BDBE1CD1F7ED1B6EACCB4A41 /* GRDB in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		020ED247BE7243BC5696DAD0 /* Home */ = {
+			isa = PBXGroup;
+			children = (
+				9FA7AF2CF64389F05C850C24 /* DailyKanjiQuizCard.swift */,
+				411925DACA228945FC6BB23A /* HomeDashboardView.swift */,
+				ECD4AC3733FD9EE10BC19834 /* StudyStampCardView.swift */,
+			);
+			path = Home;
+			sourceTree = "<group>";
+		};
+		0BAB23245B00D4E672AEA256 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				D96EFF70CD0E26166301ABE4 /* widget_kanji.json */,
+			);
+			name = Resources;
+			path = KotonouWidgets/Resources;
+			sourceTree = "<group>";
+		};
+		0EF35436803F3578B60C9658 /* Navigation */ = {
+			isa = PBXGroup;
+			children = (
+				9ECEC04B8A9A49DAF8E4F074 /* AppNavigationRouter.swift */,
+				00CD5430EC668809B207072A /* MacMenuBarLookupView.swift */,
+				9210E2D0CF52825E6E02D22B /* MacSidebarView.swift */,
+				09EBFBEEC9C61914B5DB60A8 /* RootView.swift */,
+			);
+			path = Navigation;
+			sourceTree = "<group>";
+		};
+		2CE32D55642669E2A5165E67 /* Search */ = {
+			isa = PBXGroup;
+			children = (
+				4732E51A6EEFAA7BEE6250CF /* SearchBarView.swift */,
+				6D67CB303DD41C4E88E34782 /* SearchResultsListView.swift */,
+				7E8C9528E2B814210120DBE9 /* SearchViewModel.swift */,
+			);
+			path = Search;
+			sourceTree = "<group>";
+		};
+		310E410280454C95208FCF14 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				D6FD5DF38B86627CB3E90035 /* Kotonou.app */,
+				A42C1B2324DFEC6D29B46761 /* Kotonou.app */,
+				474BA4383DCD3784BFCA004C /* KotonouTests.xctest */,
+				805B4315173A48F180D2B69F /* KotonouTests.xctest */,
+				4E77B2DD4C503B5869190CCA /* KotonouWidgets.appex */,
+				C52A1C32D1DD9EF3171FBE81 /* KotonouWidgets.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		381950B770BDCD91083D4A4C /* KotonouWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				A9949DF1FCF8A64B09746337 /* KanjiOfTheDayWidget.swift */,
+				0756C598F73307F5B14612F2 /* KotonouWidgetsBundle.swift */,
+				06589AF84575A91140658DC9 /* SRSStudyPulseWidget.swift */,
+				DAB3D468D611101B935B7462 /* WidgetKanjiReader.swift */,
+			);
+			path = KotonouWidgets;
+			sourceTree = "<group>";
+		};
+		388F996287B79DB58EFB1472 /* Translate */ = {
+			isa = PBXGroup;
+			children = (
+				78651F30D925571B846F5419 /* TranslateView.swift */,
+				D45298BB9B7270328C836191 /* TranslateViewModel.swift */,
+				359F75B36083E77B169E60C3 /* TranslationHistorySection.swift */,
+			);
+			path = Translate;
+			sourceTree = "<group>";
+		};
+		38D2136D20DB8DA315F90F4B /* JLPT */ = {
+			isa = PBXGroup;
+			children = (
+				FA31B37BB07EC0089EC5D6C7 /* JLPTExplorerView.swift */,
+			);
+			path = JLPT;
+			sourceTree = "<group>";
+		};
+		3C8A13A77E43AB951A0B3908 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				54FE2F32CB21105A499B4E30 /* ConjugationEngine.swift */,
+				7273C277B2CA33EAF3CDBE73 /* DailyKanjiQuizGenerator.swift */,
+				F1449F014A4104CE40C38A36 /* GrammarTranslationService.swift */,
+				B309926D88472423E481B2FD /* HapticService.swift */,
+				C8B151B5AA7726FBAFDBEA55 /* HotKeyManager.swift */,
+				B98B66F294B565FEE3F54922 /* MeaningTransferService.swift */,
+				D715936A2E01A02A109EEB4C /* OCRService.swift */,
+				2A7DE40811FCDF68F672D621 /* POSTagTranslator.swift */,
+				6A13CFC3C4CC4AA110A8069A /* RomajiConverter.swift */,
+				335DD7A4D258E507862A20D5 /* SentenceTokenizerService.swift */,
+				2135656C29958501060BC19C /* SpeechService.swift */,
+				3B9A626A1DE72C3EDE8B090A /* SRSAlgorithm.swift */,
+				46BCC86F65890C16A1DCCFAF /* SupabaseConfig.swift */,
+				F1536E6C41A143525F82DFBA /* SupabaseSyncService.swift */,
+				5CEF9A5B10A1AA19D233C58D /* TranslationCoordinator.swift */,
+				0044A7B437D4A0F66E52BAD9 /* VietnameseNormalizer.swift */,
+				62754108F303D3D284ECECFE /* VoiceInputService.swift */,
+				59BB82D0F2F5BC00D13EB55E /* WidgetSummaryStore.swift */,
+				560E102D8B0E83BEA98B7623 /* Handwriting */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		4A0727DC0A04D315C7BA5B0B /* KotonouTests */ = {
+			isa = PBXGroup;
+			children = (
+				851AB50BA8A56A0DC6CEFDA1 /* DictionaryDatabaseTests.swift */,
+				8ECCAA692F97D971FCD6B5CA /* GrammarTranslationServiceTests.swift */,
+				5DDD6B2838BC851448475796 /* KanjiHandwritingRecognizerTests.swift */,
+				58467187E9AEB534D483A0DD /* SearchHistoryStoreTests.swift */,
+				7AE2F9E0CAA1D328574713E9 /* SRSAlgorithmTests.swift */,
+				73611BA053665DCED1BC4092 /* StudyFeaturesTests.swift */,
+				0B3C9371510220584ADBA328 /* SupabaseSyncServiceTests.swift */,
+				FBAAD550F5EF93500F599219 /* UserDataTests.swift */,
+			);
+			name = KotonouTests;
+			path = Tests/KotonouTests;
+			sourceTree = "<group>";
+		};
+		53C29522FE3D13DAC26C38F0 /* UserData */ = {
+			isa = PBXGroup;
+			children = (
+				C87802AFD043BF524279D23E /* CommunityMeaningCache.swift */,
+				D5267F117029AD807DEB1B02 /* ModelContainer+CloudKit.swift */,
+				63DFC1222078C30D4846B576 /* Notebook.swift */,
+				ABEA4B07F7262F09B1AA412F /* SavedItem.swift */,
+				F717FA56B696194323EAEE74 /* SearchHistoryItem.swift */,
+				53006D83E367F322624A5D06 /* SearchHistoryStore.swift */,
+				84D080416B4799361FCC440E /* StudyStampStore.swift */,
+				F07F2F6A33DCEB3838884359 /* TranslationHistoryItem.swift */,
+				DE8D64E05FF23C5861AA2021 /* UserEntryNote.swift */,
+				451C44999C87DF581CAE8CEA /* WidgetSummaryStore+SwiftData.swift */,
+			);
+			path = UserData;
+			sourceTree = "<group>";
+		};
+		5515166B1C9E568CC54DC683 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				F0AAB7CEC79BA447F5C6A57B /* SettingsView.swift */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+		560E102D8B0E83BEA98B7623 /* Handwriting */ = {
+			isa = PBXGroup;
+			children = (
+				A115C1EFE9E4069DB36F81F8 /* HandwritingPreprocessor.swift */,
+				3E6DDC5A8BDE446803CFFCC6 /* HandwritingScorer.swift */,
+				E37C4AF1D9C5D98AF8D81F12 /* HandwritingTemplateStore.swift */,
+				EDFC3415E3DC139B7DCDB590 /* KanaStrokeData.swift */,
+				8D624DC3DB47E7CC75102612 /* KanjiHandwritingRecognizer.swift */,
+				9C727D8365E5C005CA4E4F06 /* KanjiStrokeValidator.swift */,
+				0DF230AF62A9292CB6B1C5CA /* SVGPathParser.swift */,
+			);
+			path = Handwriting;
+			sourceTree = "<group>";
+		};
+		6B65ED1467E455774B388808 /* Database */ = {
+			isa = PBXGroup;
+			children = (
+				0468280222E38E76426AFA15 /* DictionaryDatabase.swift */,
+				F27782D02727F7D4B38EE27F /* DictionaryDatabase+Grammar.swift */,
+				A8D74F56C2A5347A185149B5 /* DictionaryDatabase+Kanji.swift */,
+				51FEBD946D2831FA259F19EA /* DictionaryDatabase+Search.swift */,
+				F0C21CBEC79ED644C65B0FB3 /* DictionaryDatabase+Vocab.swift */,
+				D6554E18CC6F491D01BDB94A /* Models */,
+			);
+			path = Database;
+			sourceTree = "<group>";
+		};
+		7C288C097E458FF39E27FCB0 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				E189F960CA7825877DC68C7E /* AppDependencies.swift */,
+				C2F81586AAB197FA347DCA66 /* KotonouApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		80D2A2625AB2121D09573843 /* Notebooks */ = {
+			isa = PBXGroup;
+			children = (
+				DFDA134F3604D83E8AAC35FD /* SavedItemsSheetView.swift */,
+			);
+			path = Notebooks;
+			sourceTree = "<group>";
+		};
+		894CC41650BA8C0828025EC9 = {
+			isa = PBXGroup;
+			children = (
+				D16F52C04D2862DE1272F3C5 /* Kotonou */,
+				4A0727DC0A04D315C7BA5B0B /* KotonouTests */,
+				381950B770BDCD91083D4A4C /* KotonouWidgets */,
+				98D41BF69AF3973400D67E04 /* Resources */,
+				0BAB23245B00D4E672AEA256 /* Resources */,
+				310E410280454C95208FCF14 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		90A87EA2A52A4A95F5B2DF0D /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				6B65ED1467E455774B388808 /* Database */,
+				3C8A13A77E43AB951A0B3908 /* Services */,
+				B598D5254A25120A92C38DBA /* UI */,
+				53C29522FE3D13DAC26C38F0 /* UserData */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		98D41BF69AF3973400D67E04 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				A62040E61FF140B2F9FED3CD /* Assets.xcassets */,
+				5868DEF80DC4A4609DA8C70D /* dictionary.sqlite */,
+			);
+			name = Resources;
+			path = Kotonou/Resources;
+			sourceTree = "<group>";
+		};
+		9C0F84B6039439D20D2233B2 /* EntryDetail */ = {
+			isa = PBXGroup;
+			children = (
+				D3B27FC680202B34C3AB187E /* CommunityMeaningsSection.swift */,
+				6E346AD5C3B0F47A388EB95A /* FuriganaText.swift */,
+				8D8A42D15AD67EAC507FF350 /* GrammarDetailView.swift */,
+				E55886BA5158500E58E61237 /* InteractiveJapaneseText.swift */,
+				C1102326BCF84D674C0A6849 /* KanjiDetailView.swift */,
+				BFD66FCA11B37EDCB31C2404 /* KanjiStrokeAnimationView.swift */,
+				C10C5D89E0AAC301112F6990 /* KanjiTracingDojoView.swift */,
+				27835E1E505586D30416769C /* QuickLookupPopoverView.swift */,
+				F65557EC101A8C2D5DD75B89 /* VocabDetailView.swift */,
+			);
+			path = EntryDetail;
+			sourceTree = "<group>";
+		};
+		B3CA9F706A21619DD8522881 /* Handwriting */ = {
+			isa = PBXGroup;
+			children = (
+				138CE15262F79CFFE10624E6 /* HandwritingDockView.swift */,
+			);
+			path = Handwriting;
+			sourceTree = "<group>";
+		};
+		B598D5254A25120A92C38DBA /* UI */ = {
+			isa = PBXGroup;
+			children = (
+				52833BB6DB174C3A914668B3 /* AmbientCanvasView.swift */,
+				AB245A5CE15C7A0DF09A31B6 /* BookmarkButton.swift */,
+				912321E2D63B64C5E7889F9E /* BootSplashView.swift */,
+				F3517FF7AF16CA4EB0F21711 /* DesignTokens.swift */,
+				F114EBF915B9FFB7BEEAB045 /* FlowLayout.swift */,
+				DBB67DFB8F40D93D76E38018 /* InlineAudioButton.swift */,
+				4042DF055DAE3C9537C46CB8 /* KotonouBrandMark.swift */,
+				77D7696944FE4B996D8B25CE /* LiquidGlassStyle.swift */,
+				C4C38D3BE3BE939613B02573 /* MotionTokens.swift */,
+			);
+			path = UI;
+			sourceTree = "<group>";
+		};
+		C92363F0867C37A98A08FDA6 /* Camera */ = {
+			isa = PBXGroup;
+			children = (
+				EFDC78F9052372BB441F0E15 /* CameraSessionController.swift */,
+				582C7CF77802D4A1481667C2 /* OCRReviewOverlayView.swift */,
+				59AF1E0AC8B877C866159A85 /* OCRScannerView.swift */,
+			);
+			path = Camera;
+			sourceTree = "<group>";
+		};
+		D16F52C04D2862DE1272F3C5 /* Kotonou */ = {
+			isa = PBXGroup;
+			children = (
+				7C288C097E458FF39E27FCB0 /* App */,
+				90A87EA2A52A4A95F5B2DF0D /* Core */,
+				FA28358987B05334AE3AB4D4 /* Features */,
+				0EF35436803F3578B60C9658 /* Navigation */,
+			);
+			path = Kotonou;
+			sourceTree = "<group>";
+		};
+		D6554E18CC6F491D01BDB94A /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				EDAF3CA6B88E64D1FCEB2021 /* ExampleSentence.swift */,
+				25396EAE89ED3B9E1774B2DA /* GrammarEntry.swift */,
+				C0C98F32D86FFDCCD8D97B30 /* KanjiEntry.swift */,
+				70BACD3CECE1E66CE72592B6 /* SearchResult.swift */,
+				AF8A2D51821749DC2458AA92 /* VocabEntry.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		EC9242B3D7049D7135852279 /* InputTools */ = {
+			isa = PBXGroup;
+			children = (
+				41775883E6843694C25F5F1F /* HandwritingCanvasView.swift */,
+				E3F5318866A008563A021C34 /* VoiceInputSheetView.swift */,
+				C92363F0867C37A98A08FDA6 /* Camera */,
+				B3CA9F706A21619DD8522881 /* Handwriting */,
+			);
+			path = InputTools;
+			sourceTree = "<group>";
+		};
+		FA28358987B05334AE3AB4D4 /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				9C0F84B6039439D20D2233B2 /* EntryDetail */,
+				020ED247BE7243BC5696DAD0 /* Home */,
+				EC9242B3D7049D7135852279 /* InputTools */,
+				38D2136D20DB8DA315F90F4B /* JLPT */,
+				80D2A2625AB2121D09573843 /* Notebooks */,
+				2CE32D55642669E2A5165E67 /* Search */,
+				5515166B1C9E568CC54DC683 /* Settings */,
+				388F996287B79DB58EFB1472 /* Translate */,
+			);
+			path = Features;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		0E8AC14292767CD04CD66FF9 /* KotonouWidgets_macOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1F014515250D39AAE2FCDCF4 /* Build configuration list for PBXNativeTarget "KotonouWidgets_macOS" */;
+			buildPhases = (
+				641D537C23AC61FD6D3ED726 /* Sources */,
+				412C8F7013523B09D74D8354 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = KotonouWidgets_macOS;
+			packageProductDependencies = (
+			);
+			productName = KotonouWidgets_macOS;
+			productReference = C52A1C32D1DD9EF3171FBE81 /* KotonouWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		11EF0D3EA6028B5306EBAB03 /* KotonouTests_iOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 40AEAAD326EAA1590D7F176B /* Build configuration list for PBXNativeTarget "KotonouTests_iOS" */;
+			buildPhases = (
+				29CEF7D12906A93FD7418B09 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				592EBA829E3CFEC630D0D13C /* PBXTargetDependency */,
+			);
+			name = KotonouTests_iOS;
+			packageProductDependencies = (
+			);
+			productName = KotonouTests_iOS;
+			productReference = 474BA4383DCD3784BFCA004C /* KotonouTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		9B5CE53697F199898BF9DEFC /* KotonouTests_macOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F1D4A6391F7A36717D098C2D /* Build configuration list for PBXNativeTarget "KotonouTests_macOS" */;
+			buildPhases = (
+				78D7F8A381D5D9784E49B574 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				F67B859A79D636105BC10C24 /* PBXTargetDependency */,
+			);
+			name = KotonouTests_macOS;
+			packageProductDependencies = (
+			);
+			productName = KotonouTests_macOS;
+			productReference = 805B4315173A48F180D2B69F /* KotonouTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		A6E5BEF9F9E9B0B515EF14DF /* Kotonou_macOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0F23CFD4FE6E7F4C7C114458 /* Build configuration list for PBXNativeTarget "Kotonou_macOS" */;
+			buildPhases = (
+				1BA2816E6A46F15678318D00 /* Sources */,
+				B3025B069339435D42B0B30E /* Resources */,
+				0672F2CE752FD05422E58CC3 /* Frameworks */,
+				D343B0264F4AB2824763E6A3 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				E3DC6AE489D4DAD55A8D2079 /* PBXTargetDependency */,
+			);
+			name = Kotonou_macOS;
+			packageProductDependencies = (
+				36AB708806B99E87730C859D /* GRDB */,
+			);
+			productName = Kotonou_macOS;
+			productReference = A42C1B2324DFEC6D29B46761 /* Kotonou.app */;
+			productType = "com.apple.product-type.application";
+		};
+		AE604F39C6B2BC66D89E2BA9 /* KotonouWidgets_iOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 43E6B0DD529DE49BEE444172 /* Build configuration list for PBXNativeTarget "KotonouWidgets_iOS" */;
+			buildPhases = (
+				15565D1B7BFBF54BF01E6A4C /* Sources */,
+				3BFB7B33EFC315FB6C969E4C /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = KotonouWidgets_iOS;
+			packageProductDependencies = (
+			);
+			productName = KotonouWidgets_iOS;
+			productReference = 4E77B2DD4C503B5869190CCA /* KotonouWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		F9FE12F51BF8595B726C214E /* Kotonou_iOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CDD4755796805DD7FCCE9861 /* Build configuration list for PBXNativeTarget "Kotonou_iOS" */;
+			buildPhases = (
+				E070497C39AD30F806DBC8E3 /* Sources */,
+				633651EFA4DDCF5F197129AF /* Resources */,
+				2608954FFED7EEF073679600 /* Frameworks */,
+				59FAE9110E6503656BE2AE76 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C648E3DF8E27208BC8FB62AD /* PBXTargetDependency */,
+			);
+			name = Kotonou_iOS;
+			packageProductDependencies = (
+				93667B59E277A951C291AC4D /* GRDB */,
+			);
+			productName = Kotonou_iOS;
+			productReference = D6FD5DF38B86627CB3E90035 /* Kotonou.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		6734D2816B7834164E828ABC /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = BDE71C83A3CC831B304DA3B1 /* Build configuration list for PBXProject "Kotonou" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 894CC41650BA8C0828025EC9;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				A24898FFFA27B8DF5B9DE46E /* XCRemoteSwiftPackageReference "GRDB.swift" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 310E410280454C95208FCF14 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				F9FE12F51BF8595B726C214E /* Kotonou_iOS */,
+				A6E5BEF9F9E9B0B515EF14DF /* Kotonou_macOS */,
+				AE604F39C6B2BC66D89E2BA9 /* KotonouWidgets_iOS */,
+				0E8AC14292767CD04CD66FF9 /* KotonouWidgets_macOS */,
+				11EF0D3EA6028B5306EBAB03 /* KotonouTests_iOS */,
+				9B5CE53697F199898BF9DEFC /* KotonouTests_macOS */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		3BFB7B33EFC315FB6C969E4C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2F3590DA59BBDAF6D98D51FB /* widget_kanji.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		412C8F7013523B09D74D8354 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DB94871A582EC759092B14EA /* widget_kanji.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		633651EFA4DDCF5F197129AF /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F1480C7FB74A37D27A1DEED1 /* Assets.xcassets in Resources */,
+				FB57DBB0C84FCFC349D3D511 /* dictionary.sqlite in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B3025B069339435D42B0B30E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3A1D49673E035E06BD4A59DC /* Assets.xcassets in Resources */,
+				FF8C80F3E96E68C2BE9B2536 /* dictionary.sqlite in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		15565D1B7BFBF54BF01E6A4C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				993CC4ABD27A66E24D8E5A90 /* KanjiOfTheDayWidget.swift in Sources */,
+				9E77595E44E1CE2363A4B637 /* KotonouWidgetsBundle.swift in Sources */,
+				2E101949E7B4FDA0BE4BEA8C /* SRSStudyPulseWidget.swift in Sources */,
+				69BF90B5A36D649D04D75A97 /* WidgetKanjiReader.swift in Sources */,
+				1F1E4487A77D63E0D78A2517 /* WidgetSummaryStore.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1BA2816E6A46F15678318D00 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				69B282B1D72AD3A42D5B4B00 /* AmbientCanvasView.swift in Sources */,
+				328685895467F8D0BB925CD2 /* AppDependencies.swift in Sources */,
+				88F248083DBA4C3682A9ECFA /* AppNavigationRouter.swift in Sources */,
+				6E695DBF15760BF4BB6E0B26 /* BookmarkButton.swift in Sources */,
+				3E0745BC7E006BB0A1971E42 /* BootSplashView.swift in Sources */,
+				4BDB4364CE148C694CD72357 /* CameraSessionController.swift in Sources */,
+				32C8259A4FDE676519AB05C5 /* CommunityMeaningCache.swift in Sources */,
+				09CDD90F00D11643A4C8CCCA /* CommunityMeaningsSection.swift in Sources */,
+				900B0A256E05BE647B3AFDAA /* ConjugationEngine.swift in Sources */,
+				8A4901ABA4762A9E7D0F9BE4 /* DailyKanjiQuizCard.swift in Sources */,
+				0A72ABA96FADE5BA4027869B /* DailyKanjiQuizGenerator.swift in Sources */,
+				2413FDC6C1F45866A9921F6F /* DesignTokens.swift in Sources */,
+				291CA682893357180AD4FE7D /* DictionaryDatabase+Grammar.swift in Sources */,
+				3E3AE0A85006E61CD856A35A /* DictionaryDatabase+Kanji.swift in Sources */,
+				2787743648F3A7183C936D41 /* DictionaryDatabase+Search.swift in Sources */,
+				1B7E76DFBCF4B74141E448C8 /* DictionaryDatabase+Vocab.swift in Sources */,
+				509CE6A7118D44545EA75191 /* DictionaryDatabase.swift in Sources */,
+				01182AF3B79F7A852F45EBBC /* ExampleSentence.swift in Sources */,
+				85A3F41520F003E4955F70EF /* FlowLayout.swift in Sources */,
+				B6666C0E31FE3BCE677482A4 /* FuriganaText.swift in Sources */,
+				1FCFAF2FF34232B182BE6A56 /* GrammarDetailView.swift in Sources */,
+				0A2A867775D9DECE6114D34D /* GrammarEntry.swift in Sources */,
+				98C728B24BDD5BDE69105211 /* GrammarTranslationService.swift in Sources */,
+				241642A72A6BB667EFDE0C12 /* HandwritingCanvasView.swift in Sources */,
+				64783900A30B83C2153BA7FC /* HandwritingDockView.swift in Sources */,
+				9E29DC2D036207DB653FC420 /* HandwritingPreprocessor.swift in Sources */,
+				886ACA4485AC8778D1446E95 /* HandwritingScorer.swift in Sources */,
+				BC8057F0986A3CACF5641D8F /* HandwritingTemplateStore.swift in Sources */,
+				BFB90DD3E2297B760F14F3DF /* HapticService.swift in Sources */,
+				B3803182E3B285043A3FF685 /* HomeDashboardView.swift in Sources */,
+				F9ACAF19ABD878708FF7C836 /* HotKeyManager.swift in Sources */,
+				B864BB4D9B0A927C245D1CCB /* InlineAudioButton.swift in Sources */,
+				D30D0774B3F7C06B44AD32D4 /* InteractiveJapaneseText.swift in Sources */,
+				926BA0A001D580BBBC770532 /* JLPTExplorerView.swift in Sources */,
+				EE3EFF8FA827B2B916AF9DC3 /* KanaStrokeData.swift in Sources */,
+				8AD2A2E858FB9E8A4467CD5A /* KanjiDetailView.swift in Sources */,
+				C125A705A0DBCE2355EF6812 /* KanjiEntry.swift in Sources */,
+				6ABB6070F81BAE7843419822 /* KanjiHandwritingRecognizer.swift in Sources */,
+				93210D6C2F453BC184B2728F /* KanjiStrokeAnimationView.swift in Sources */,
+				35E4B0587C42BE7C82FA1F46 /* KanjiStrokeValidator.swift in Sources */,
+				AE3C298FB2448186941341BB /* KanjiTracingDojoView.swift in Sources */,
+				19263F26CFC7D4D8B0841E37 /* KotonouApp.swift in Sources */,
+				F21F3047D94522E56707C2E5 /* KotonouBrandMark.swift in Sources */,
+				E5F53B8D7EA9AF0DD9FC100C /* LiquidGlassStyle.swift in Sources */,
+				D629F518C0C0E80DB2269C87 /* MacMenuBarLookupView.swift in Sources */,
+				296B53304D72DC3977658C85 /* MacSidebarView.swift in Sources */,
+				36C9188398E582826DFF2C0C /* MeaningTransferService.swift in Sources */,
+				3FA4D828292D6D1BBB556C40 /* ModelContainer+CloudKit.swift in Sources */,
+				2958F7833892A772D8FF3DC1 /* MotionTokens.swift in Sources */,
+				8E6EEAC7B037FDFD1416EC1F /* Notebook.swift in Sources */,
+				165BAC4EE223AD4A1A6AAEDC /* OCRReviewOverlayView.swift in Sources */,
+				3562C4213F74E0CBD040659A /* OCRScannerView.swift in Sources */,
+				32E320B5C04190BD10DD894B /* OCRService.swift in Sources */,
+				4F0683A7E34360983BE1FA2A /* POSTagTranslator.swift in Sources */,
+				A2D84161BF060E2CFEEA24C5 /* QuickLookupPopoverView.swift in Sources */,
+				6B5CABD657FD2F73C7B57F4F /* RomajiConverter.swift in Sources */,
+				AB583B1F2EE5B366837391E8 /* RootView.swift in Sources */,
+				A6A8FD3522B3F80112673B3E /* SRSAlgorithm.swift in Sources */,
+				70A74246BB8247737CE38A50 /* SVGPathParser.swift in Sources */,
+				02A6B62AFA672D48121D13B8 /* SavedItem.swift in Sources */,
+				01A9D4ACF979FDA0DAFBA122 /* SavedItemsSheetView.swift in Sources */,
+				E7A3FF90BF849C74FDCFBA84 /* SearchBarView.swift in Sources */,
+				E53EFFA900CF66A7FF8CBF65 /* SearchHistoryItem.swift in Sources */,
+				CB1165F27C3863CF330B0179 /* SearchHistoryStore.swift in Sources */,
+				756229FC252F929702863984 /* SearchResult.swift in Sources */,
+				243937A10EA9FE9F9B00BC82 /* SearchResultsListView.swift in Sources */,
+				4F99D88E6AA8A063F96DBA34 /* SearchViewModel.swift in Sources */,
+				9F38A9C9113522C817151C2C /* SentenceTokenizerService.swift in Sources */,
+				E8FF419638771B7A5D2FD5CF /* SettingsView.swift in Sources */,
+				9291F2D162634BD4DB922116 /* SpeechService.swift in Sources */,
+				DB83C29E57E0BC516681A7B5 /* StudyStampCardView.swift in Sources */,
+				29A63A1248FCB6D10B8DBEF6 /* StudyStampStore.swift in Sources */,
+				EE61AE712FA5A42A33065228 /* SupabaseConfig.swift in Sources */,
+				D6B9E8B392CCD4C557A7F45D /* SupabaseSyncService.swift in Sources */,
+				F46BBD7EEE948DD0C896FECC /* TranslateView.swift in Sources */,
+				AE52940BD225D187E49A7C44 /* TranslateViewModel.swift in Sources */,
+				1064505B90D1CE5E851F3484 /* TranslationCoordinator.swift in Sources */,
+				CBBAB03B848FFF7C4A820D6A /* TranslationHistoryItem.swift in Sources */,
+				672A4C08552899AB00BD5434 /* TranslationHistorySection.swift in Sources */,
+				F6D5839BFA52FF5BB45BA01C /* UserEntryNote.swift in Sources */,
+				C96B846B0E015D9A747F7C2A /* VietnameseNormalizer.swift in Sources */,
+				D5E9EA44E9DD4D4CEFAA9E3A /* VocabDetailView.swift in Sources */,
+				132B223205C9B14AA17D94D0 /* VocabEntry.swift in Sources */,
+				23276329D891A42DADB14D86 /* VoiceInputService.swift in Sources */,
+				E6DA8E96B2B86638DA94ED1E /* VoiceInputSheetView.swift in Sources */,
+				2F9F2B61B4D8E6E750FE391A /* WidgetSummaryStore+SwiftData.swift in Sources */,
+				4A30328A94A52668457DB3CD /* WidgetSummaryStore.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		29CEF7D12906A93FD7418B09 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9312B421B6C0C1C0D440D6CD /* DictionaryDatabaseTests.swift in Sources */,
+				392FF66EE37009A6E7D34B88 /* GrammarTranslationServiceTests.swift in Sources */,
+				4D679FB0462C1D8D768E67D6 /* KanjiHandwritingRecognizerTests.swift in Sources */,
+				9347DA950E797A9F26EB3CD1 /* SRSAlgorithmTests.swift in Sources */,
+				73D3EEDE481E2E41763A3227 /* SearchHistoryStoreTests.swift in Sources */,
+				B475633218C7C7078A264364 /* StudyFeaturesTests.swift in Sources */,
+				B6C7F8D9AAAF67E001643B10 /* SupabaseSyncServiceTests.swift in Sources */,
+				1E01845D2C72F46EEF99CA7C /* UserDataTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		641D537C23AC61FD6D3ED726 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				28B29A5F8677ECD1F3E94D33 /* KanjiOfTheDayWidget.swift in Sources */,
+				D4A9C73006F43AD603DC192F /* KotonouWidgetsBundle.swift in Sources */,
+				ED67363063F42C07068568BD /* SRSStudyPulseWidget.swift in Sources */,
+				F3368644B6E3246505AE7150 /* WidgetKanjiReader.swift in Sources */,
+				36140AB7D0C06384EB0AE000 /* WidgetSummaryStore.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		78D7F8A381D5D9784E49B574 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5EEA1B41943F806341E973C4 /* DictionaryDatabaseTests.swift in Sources */,
+				BB479472846320CA341A3BFC /* GrammarTranslationServiceTests.swift in Sources */,
+				816F3C313EE3BAF425E57BCF /* KanjiHandwritingRecognizerTests.swift in Sources */,
+				CFBDD03BDEE5995D5B8A9032 /* SRSAlgorithmTests.swift in Sources */,
+				20B17AB5B8BA4F63373393B6 /* SearchHistoryStoreTests.swift in Sources */,
+				DF779ADAB1E914DCB6447820 /* StudyFeaturesTests.swift in Sources */,
+				6E535CF04D082488F53612E0 /* SupabaseSyncServiceTests.swift in Sources */,
+				085D6CC4BF5F2C22E938325A /* UserDataTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E070497C39AD30F806DBC8E3 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5A38942B44F8D21C81C7999A /* AmbientCanvasView.swift in Sources */,
+				634ABFACE580ED2A01ED5858 /* AppDependencies.swift in Sources */,
+				4F2AF878EA966D79725C417E /* AppNavigationRouter.swift in Sources */,
+				F0ACC3DD136472BFEC443BC4 /* BookmarkButton.swift in Sources */,
+				CC89361E19A9AA592C29AEA8 /* BootSplashView.swift in Sources */,
+				1A12A1451BF07930E3D87E30 /* CameraSessionController.swift in Sources */,
+				365527ECB28582C45ABDE087 /* CommunityMeaningCache.swift in Sources */,
+				CE2287D62CF4092240FB5CAA /* CommunityMeaningsSection.swift in Sources */,
+				2BC642513C1B58896124E3CB /* ConjugationEngine.swift in Sources */,
+				FE156DA67FCF1CE8E4DAC417 /* DailyKanjiQuizCard.swift in Sources */,
+				BDDA1AE7D356BE96ECFE9A6C /* DailyKanjiQuizGenerator.swift in Sources */,
+				6B911A9CE8EF6F7B3D8F0BA1 /* DesignTokens.swift in Sources */,
+				067A8AF79FCD357540DCF33C /* DictionaryDatabase+Grammar.swift in Sources */,
+				58A8A0703C6CF57A04F9E5CA /* DictionaryDatabase+Kanji.swift in Sources */,
+				7E74A386916D298D257A17F0 /* DictionaryDatabase+Search.swift in Sources */,
+				E3C1FB8D91FB1771151ECB01 /* DictionaryDatabase+Vocab.swift in Sources */,
+				00BB0B529E90B17D0FBAAC79 /* DictionaryDatabase.swift in Sources */,
+				6410045DF2891478599C66EB /* ExampleSentence.swift in Sources */,
+				AC155C8DE2CB4E01D248B904 /* FlowLayout.swift in Sources */,
+				79A87476E90A179BE195DD6C /* FuriganaText.swift in Sources */,
+				53FC6EEFD6888F2D358A0343 /* GrammarDetailView.swift in Sources */,
+				048C0178755893362479D038 /* GrammarEntry.swift in Sources */,
+				F2F8A483E88E83E9D8FE8F63 /* GrammarTranslationService.swift in Sources */,
+				90BC9A236D3DD2C948B4CAB1 /* HandwritingCanvasView.swift in Sources */,
+				CC90B8FA8ED621F5F2B12293 /* HandwritingDockView.swift in Sources */,
+				3E8467C2D8011CCA9253028F /* HandwritingPreprocessor.swift in Sources */,
+				5E786E230FA247348A28085C /* HandwritingScorer.swift in Sources */,
+				51695C53F2660C5D8E4DEED6 /* HandwritingTemplateStore.swift in Sources */,
+				C6406457984813FC73BECACE /* HapticService.swift in Sources */,
+				B7CDA814427DA63EC4088083 /* HomeDashboardView.swift in Sources */,
+				704CDC46F8CD3865886A609E /* HotKeyManager.swift in Sources */,
+				55C32912B2703C9C8B893E2F /* InlineAudioButton.swift in Sources */,
+				D911B5F77FE5E3293BE68E85 /* InteractiveJapaneseText.swift in Sources */,
+				D668C3159BE4B9028EBF5C86 /* JLPTExplorerView.swift in Sources */,
+				46E2FB08900237AFC6CA6807 /* KanaStrokeData.swift in Sources */,
+				9CB577B83F59BCA51EA1896E /* KanjiDetailView.swift in Sources */,
+				EEA0E30FAB3508194A2BE6D7 /* KanjiEntry.swift in Sources */,
+				9FEC949A3B71444EC5C28864 /* KanjiHandwritingRecognizer.swift in Sources */,
+				FA4327B95E0EBFB58993E474 /* KanjiStrokeAnimationView.swift in Sources */,
+				9BC9C7678238D05377CE3FA7 /* KanjiStrokeValidator.swift in Sources */,
+				AC8D3ABBCF46766B35E664F0 /* KanjiTracingDojoView.swift in Sources */,
+				52D62508D62FE9DB6C94DD94 /* KotonouApp.swift in Sources */,
+				AF6AF82F51EFE76B9B253DFD /* KotonouBrandMark.swift in Sources */,
+				11DA11F28DF9859EBB0FA8A2 /* LiquidGlassStyle.swift in Sources */,
+				C8712863DF63D09ED3A8A824 /* MacMenuBarLookupView.swift in Sources */,
+				948F637A4132C5FB2B01CC1D /* MacSidebarView.swift in Sources */,
+				F5BC9AEFE37A2592DE3F98E4 /* MeaningTransferService.swift in Sources */,
+				3873F23568458AB3DFFA966A /* ModelContainer+CloudKit.swift in Sources */,
+				2F8A6EA764FD0A6BF83B653F /* MotionTokens.swift in Sources */,
+				15954AAB8A2FEC14A47E908C /* Notebook.swift in Sources */,
+				3544CE77B70E2A82A40A3208 /* OCRReviewOverlayView.swift in Sources */,
+				FF21050CFAAAE6CD3190771E /* OCRScannerView.swift in Sources */,
+				DB8693CF039F9F887AC459B8 /* OCRService.swift in Sources */,
+				53687967AFDA948B8898B511 /* POSTagTranslator.swift in Sources */,
+				2A63ADD4A92AB728DC20831E /* QuickLookupPopoverView.swift in Sources */,
+				091C28EBAA5768B2129A67BE /* RomajiConverter.swift in Sources */,
+				9D5F38933FC33C0108A94DA7 /* RootView.swift in Sources */,
+				05A1F95A239840E9D7B01306 /* SRSAlgorithm.swift in Sources */,
+				F243FF14EF747ECC8B3479D9 /* SVGPathParser.swift in Sources */,
+				3528813B4AD9EB2D513E2B81 /* SavedItem.swift in Sources */,
+				AB38B509B7CD6EBECF484BB8 /* SavedItemsSheetView.swift in Sources */,
+				3B6FDF5990D9442E96802E5A /* SearchBarView.swift in Sources */,
+				BD369068CBFC0BDEDA444989 /* SearchHistoryItem.swift in Sources */,
+				E4839825DFA18713DC0882DB /* SearchHistoryStore.swift in Sources */,
+				9F3D78D21810C86176BD5158 /* SearchResult.swift in Sources */,
+				D49A7E2BEED15F1BFF08FD7B /* SearchResultsListView.swift in Sources */,
+				5477359D936C8827AEB75FFA /* SearchViewModel.swift in Sources */,
+				AB8635654267BB1170B109BA /* SentenceTokenizerService.swift in Sources */,
+				494B90DD9567C81A94980BAD /* SettingsView.swift in Sources */,
+				6B06DA65FC0805441B3EE3B8 /* SpeechService.swift in Sources */,
+				6473E0293D28A48748E13100 /* StudyStampCardView.swift in Sources */,
+				1D0F6CAA3CAE7D7624E7348D /* StudyStampStore.swift in Sources */,
+				282CDD7BBBED26EC6E7CA0ED /* SupabaseConfig.swift in Sources */,
+				7222DC4525B24B581832F181 /* SupabaseSyncService.swift in Sources */,
+				9310B206176D912CA70A02C2 /* TranslateView.swift in Sources */,
+				A83869883649D8986865749F /* TranslateViewModel.swift in Sources */,
+				9386E4156C3CB71F75EE4C27 /* TranslationCoordinator.swift in Sources */,
+				B8A18E3AE13469FF427BE37F /* TranslationHistoryItem.swift in Sources */,
+				AA526D4EBC93E43E0FBB14F8 /* TranslationHistorySection.swift in Sources */,
+				92886DCE9602741BE6B2C2E0 /* UserEntryNote.swift in Sources */,
+				B6D7E846A3280FE89154CB85 /* VietnameseNormalizer.swift in Sources */,
+				ECF14E118086EF16DA900620 /* VocabDetailView.swift in Sources */,
+				4FBD5381A7651D56EE0F2CE7 /* VocabEntry.swift in Sources */,
+				6C476A1A24D18D8C5EAA1AAE /* VoiceInputService.swift in Sources */,
+				90D3FE787E230D49BAB59E79 /* VoiceInputSheetView.swift in Sources */,
+				A3AF8E68C24B7E2D018968FD /* WidgetSummaryStore+SwiftData.swift in Sources */,
+				300AED64C5AD6171A88E737D /* WidgetSummaryStore.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		592EBA829E3CFEC630D0D13C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F9FE12F51BF8595B726C214E /* Kotonou_iOS */;
+			targetProxy = BFC62FA528D03C300F8CCE2A /* PBXContainerItemProxy */;
+		};
+		C648E3DF8E27208BC8FB62AD /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AE604F39C6B2BC66D89E2BA9 /* KotonouWidgets_iOS */;
+			targetProxy = EFEB7A819226AF46B0429479 /* PBXContainerItemProxy */;
+		};
+		E3DC6AE489D4DAD55A8D2079 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0E8AC14292767CD04CD66FF9 /* KotonouWidgets_macOS */;
+			targetProxy = 94D801C9ADCEB93D435C7D7E /* PBXContainerItemProxy */;
+		};
+		F67B859A79D636105BC10C24 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A6E5BEF9F9E9B0B515EF14DF /* Kotonou_macOS */;
+			targetProxy = E84FE586A11017C74D7DA633 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		23495CEA4EC1F92A9FBE9792 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_OPTIMIZATION = space;
+				CODE_SIGN_ENTITLEMENTS = Kotonou/Kotonou.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = "";
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "";
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = Kotonou/Kotonou.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				DEAD_CODE_STRIPPING = YES;
+				ENABLE_TESTABILITY = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				INFOPLIST_FILE = Kotonou/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Kotonou;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.personal.kotonou.app;
+				PRODUCT_NAME = Kotonou;
+				SDKROOT = iphoneos;
+				STRIP_INSTALLED_PRODUCT = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-Osize";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		2A498B50318513FB4FF48301 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = KotonouWidgets/KotonouWidgets.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = "";
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "";
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = KotonouWidgets/KotonouWidgets.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEAD_CODE_STRIPPING = YES;
+				ENABLE_TESTABILITY = NO;
+				INFOPLIST_FILE = KotonouWidgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.personal.kotonou.app.widgets;
+				PRODUCT_NAME = KotonouWidgets;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				STRIP_INSTALLED_PRODUCT = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-Osize";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		357532766C03A4E92C53530B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		3710354DD671C464CA36ADF7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Kotonou/Kotonou.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = "";
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "";
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = Kotonou/Kotonou.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				INFOPLIST_FILE = Kotonou/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Kotonou;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.personal.kotonou.app;
+				PRODUCT_NAME = Kotonou;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		40BF98C0CC0E4C1285953177 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = KotonouWidgets/KotonouWidgets.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = "";
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "";
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = KotonouWidgets/KotonouWidgets.entitlements;
+				INFOPLIST_FILE = KotonouWidgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.personal.kotonou.app.widgets;
+				PRODUCT_NAME = KotonouWidgets;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		5044B981AEC4520A4D52D450 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Kotonou/Kotonou.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = "";
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "";
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = Kotonou/Kotonou.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				INFOPLIST_FILE = Kotonou/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Kotonou;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.personal.kotonou.app;
+				PRODUCT_NAME = Kotonou;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		51764DE9DEAE5B026BA3AF15 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "com.personal.kotonou.KotonouTests-macOS";
+				PRODUCT_NAME = KotonouTests;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 6.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Kotonou.app/Contents/MacOS/Kotonou";
+			};
+			name = Debug;
+		};
+		5D7434D88748B722B1C13837 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "com.personal.kotonou.KotonouTests-macOS";
+				PRODUCT_NAME = KotonouTests;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 6.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Kotonou.app/Contents/MacOS/Kotonou";
+			};
+			name = Release;
+		};
+		66F78165330DED853B18EDB8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "com.personal.kotonou.KotonouTests-iOS";
+				PRODUCT_NAME = KotonouTests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Kotonou.app/Kotonou";
+			};
+			name = Release;
+		};
+		86F45954DDD97B1AF8FD9012 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		A3C86BF5BFF03BC59693CEF0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_OPTIMIZATION = space;
+				CODE_SIGN_ENTITLEMENTS = Kotonou/Kotonou.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = "";
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "";
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = Kotonou/Kotonou.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEAD_CODE_STRIPPING = YES;
+				ENABLE_TESTABILITY = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				INFOPLIST_FILE = Kotonou/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Kotonou;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.personal.kotonou.app;
+				PRODUCT_NAME = Kotonou;
+				SDKROOT = macosx;
+				STRIP_INSTALLED_PRODUCT = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-Osize";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		AA529D2006464421164E4AAF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = KotonouWidgets/KotonouWidgets.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = "";
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "";
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = KotonouWidgets/KotonouWidgets.entitlements;
+				DEAD_CODE_STRIPPING = YES;
+				ENABLE_TESTABILITY = NO;
+				INFOPLIST_FILE = KotonouWidgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.personal.kotonou.app.widgets;
+				PRODUCT_NAME = KotonouWidgets;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				STRIP_INSTALLED_PRODUCT = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-Osize";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		B3A702885D54E46A5D03FA87 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = KotonouWidgets/KotonouWidgets.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = "";
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "";
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = KotonouWidgets/KotonouWidgets.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = KotonouWidgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.personal.kotonou.app.widgets;
+				PRODUCT_NAME = KotonouWidgets;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		E5282A1B4C4D7D66DC6E85DA /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "com.personal.kotonou.KotonouTests-iOS";
+				PRODUCT_NAME = KotonouTests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Kotonou.app/Kotonou";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		0F23CFD4FE6E7F4C7C114458 /* Build configuration list for PBXNativeTarget "Kotonou_macOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5044B981AEC4520A4D52D450 /* Debug */,
+				A3C86BF5BFF03BC59693CEF0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		1F014515250D39AAE2FCDCF4 /* Build configuration list for PBXNativeTarget "KotonouWidgets_macOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B3A702885D54E46A5D03FA87 /* Debug */,
+				2A498B50318513FB4FF48301 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		40AEAAD326EAA1590D7F176B /* Build configuration list for PBXNativeTarget "KotonouTests_iOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E5282A1B4C4D7D66DC6E85DA /* Debug */,
+				66F78165330DED853B18EDB8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		43E6B0DD529DE49BEE444172 /* Build configuration list for PBXNativeTarget "KotonouWidgets_iOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				40BF98C0CC0E4C1285953177 /* Debug */,
+				AA529D2006464421164E4AAF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		BDE71C83A3CC831B304DA3B1 /* Build configuration list for PBXProject "Kotonou" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				86F45954DDD97B1AF8FD9012 /* Debug */,
+				357532766C03A4E92C53530B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		CDD4755796805DD7FCCE9861 /* Build configuration list for PBXNativeTarget "Kotonou_iOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3710354DD671C464CA36ADF7 /* Debug */,
+				23495CEA4EC1F92A9FBE9792 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		F1D4A6391F7A36717D098C2D /* Build configuration list for PBXNativeTarget "KotonouTests_macOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				51764DE9DEAE5B026BA3AF15 /* Debug */,
+				5D7434D88748B722B1C13837 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		A24898FFFA27B8DF5B9DE46E /* XCRemoteSwiftPackageReference "GRDB.swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/groue/GRDB.swift.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 7.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		36AB708806B99E87730C859D /* GRDB */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A24898FFFA27B8DF5B9DE46E /* XCRemoteSwiftPackageReference "GRDB.swift" */;
+			productName = GRDB;
+		};
+		93667B59E277A951C291AC4D /* GRDB */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A24898FFFA27B8DF5B9DE46E /* XCRemoteSwiftPackageReference "GRDB.swift" */;
+			productName = GRDB;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 6734D2816B7834164E828ABC /* Project object */;
+}

@@ -33,7 +33,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = SCRIPT_DIR.parent
 DEFAULT_RAW_DIR = PROJECT_ROOT / "Database" / "raw"
 
-USER_AGENT = "KotoVN-DatasetFetcher/2.0 (+personal-offline-dictionary)"
+USER_AGENT = "Kotonou-DatasetFetcher/2.0 (+personal-offline-dictionary)"
 
 DATASET_URLS = {
     "jmdict": [
