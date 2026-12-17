@@ -111,7 +111,7 @@ public struct BookmarkButton: View {
         .buttonStyle(.plain)
         .accessibilityLabel(isSaved ? "Đã lưu vào sổ tay" : "Lưu vào sổ tay")
         .alert("Tạo sổ tay mới", isPresented: $isShowingNewNotebookAlert) {
-            TextField("Tên sổ tay (vd: JLPT N3)", text: $newNotebookName)
+            TextField("Tên sổ tay (vd: Giao tiếp hằng ngày)", text: $newNotebookName)
             Button("Huỷ", role: .cancel) {}
             Button("Tạo & Lưu") {
                 let trimmed = newNotebookName.trimmingCharacters(in: .whitespacesAndNewlines)

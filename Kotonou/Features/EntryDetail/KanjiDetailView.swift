@@ -62,14 +62,14 @@ public struct KanjiDetailView: View {
             .animation(reduceMotion ? nil : Motion.gentle, value: entry.id)
             .padding(.horizontal, 18)
             .padding(.top, 16)
-            .padding(.bottom, 28)
+            .padding(.bottom, 36)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollContentBackground(.hidden)
         .adaptiveSoftScrollEdgeEffect()
         .background(AmbientCanvasView())
         .sheet(isPresented: $isShowingTracingDojo) {
-            KanjiTracingDojoView(entry: entry)
+            KanjiWritingPracticeView(entry: entry)
         }
         .safeAreaInset(edge: .bottom) {
             floatingActionBar
@@ -89,9 +89,6 @@ public struct KanjiDetailView: View {
     @ViewBuilder
     private var heroHeaderSection: some View {
         ZStack(alignment: .topTrailing) {
-            SeigaihaPatternView(opacity: 0.04)
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-
             Text(entry.literal)
                 .font(KotoTheme.minchoFont(size: 160, weight: .bold))
                 .foregroundStyle(KotoTheme.aizomeIndigo.opacity(0.045))
@@ -111,6 +108,10 @@ public struct KanjiDetailView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
+        }
+        .background {
+            SeigaihaPatternView(opacity: 0.04)
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
     }
 

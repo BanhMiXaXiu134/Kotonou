@@ -17,7 +17,7 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.0</string>
+	<string>1.1</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -28,7 +28,7 @@
 		</dict>
 	</array>
 	<key>CFBundleVersion</key>
-	<string>1</string>
+	<string>2</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Kotonou sử dụng camera để quét và tra cứu chữ tiếng Nhật (OCR).</string>
 	<key>NSMicrophoneUsageDescription</key>
@@ -38,6 +38,9 @@
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Kotonou sử dụng nhận diện giọng nói để chuyển lời nói tiếng Nhật thành từ khoá tra cứu.</string>
 	<key>UILaunchScreen</key>
-	<dict/>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+	</dict>
 </dict>
 </plist>

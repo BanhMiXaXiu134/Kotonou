@@ -1,5 +1,7 @@
 import Foundation
 import Observation
+import OSLog
+import SwiftData
 
 public enum HistoryEntryKind: String, Codable, Sendable, CaseIterable, Identifiable {
     case vocab
@@ -127,6 +129,7 @@ public enum HistoryCategoryFilter: String, CaseIterable, Identifiable, Sendable 
     case vocab = "Từ vựng"
     case kanji = "Hán tự"
     case grammar = "Ngữ pháp"
+    case pinned = "Đã ghim"
 
     public var id: String { rawValue }
 }
@@ -135,9 +138,85 @@ public enum HistoryDateBucket: String, CaseIterable, Identifiable, Sendable {
     case pinned = "Đã ghim"
     case today = "Hôm nay"
     case yesterday = "Hôm qua"
+    case thisWeek = "Tuần này"
     case earlier = "Trước đó"
 
     public var id: String { rawValue }
+}
+
+public enum HistorySortOrder: String, CaseIterable, Identifiable, Sendable {
+    case newest = "Mới nhất"
+    case oldest = "Cũ nhất"
+    case mostLookedUp = "Tra nhiều nhất"
+
+    public var id: String { rawValue }
+}
+
+/// Serializes JSON reads and coalesced atomic writes for `SearchHistoryStore` off `@MainActor`.
+private actor HistoryDiskActor {
+    private let storageURL: URL
+    private let logger = Logger(subsystem: "com.kotonou.app", category: "SearchHistory")
+
+    private var pendingSnapshot: [SearchHistoryEntry]?
+    private var writeLoopTask: Task<Void, Never>?
+
+    init(storageURL: URL) {
+        self.storageURL = storageURL
+    }
+
+    func load() -> [SearchHistoryEntry] {
+        guard FileManager.default.fileExists(atPath: storageURL.path) else {
+            logger.info("No existing search history file at \(self.storageURL.path, privacy: .public); starting empty")
+            return []
+        }
+        do {
+            let data = try Data(contentsOf: storageURL)
+            let decoder = JSONDecoder()
+            decoder.dateDecodingStrategy = .iso8601
+            let decoded = try decoder.decode([SearchHistoryEntry].self, from: data)
+            logger.info("Loaded \(decoded.count) search history entries from \(self.storageURL.path, privacy: .public)")
+            return decoded
+        } catch {
+            logger.error("Failed to load search history from \(self.storageURL.path, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            return []
+        }
+    }
+
+    func enqueueSave(_ entries: [SearchHistoryEntry]) {
+        pendingSnapshot = entries
+        guard writeLoopTask == nil else { return }
+        writeLoopTask = Task {
+            await self.drainWrites()
+        }
+    }
+
+    func flush() async {
+        while let task = writeLoopTask {
+            await task.value
+        }
+    }
+
+    private func drainWrites() async {
+        while let snapshot = pendingSnapshot {
+            pendingSnapshot = nil
+            writeSnapshot(snapshot)
+        }
+        writeLoopTask = nil
+    }
+
+    private func writeSnapshot(_ snapshot: [SearchHistoryEntry]) {
+        let dir = storageURL.deletingLastPathComponent()
+        do {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let encoder = JSONEncoder()
+            encoder.dateEncodingStrategy = .iso8601
+            encoder.outputFormatting = [.sortedKeys]
+            let data = try encoder.encode(snapshot)
+            try data.write(to: storageURL, options: .atomic)
+        } catch {
+            logger.error("Failed to persist search history to \(self.storageURL.path, privacy: .public): \(error.localizedDescription, privacy: .public)")
+        }
+    }
 }
 
 /// Persistent categorized search & lookup history store backed by
@@ -145,14 +224,19 @@ public enum HistoryDateBucket: String, CaseIterable, Identifiable, Sendable {
 @MainActor
 @Observable
 public final class SearchHistoryStore {
-    public static let maxEntries: Int = 100
+    public nonisolated static let maxEntries: Int = 100
     private static let legacyMigrationDoneKey = "kotonou_history_v2_migrated"
 
-    public private(set) var entries: [SearchHistoryEntry] = []
+    private static let logger = Logger(subsystem: "com.kotonou.app", category: "SearchHistory")
 
-    private let storageURL: URL
+    public private(set) var entries: [SearchHistoryEntry] = []
+    public private(set) var isLoaded: Bool = false
+
+    private let diskActor: HistoryDiskActor
     private let isDefaultStore: Bool
     private var hasAttemptedLegacyMigration = false
+    private var loadTask: Task<Void, Never>?
+    private var saveTask: Task<Void, Never>?
 
     public static var defaultStorageURL: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
@@ -163,14 +247,57 @@ public final class SearchHistoryStore {
     }
 
     public init(storageURL: URL? = nil) {
+        let resolvedURL: URL
         if let storageURL {
-            self.storageURL = storageURL
+            resolvedURL = storageURL
             self.isDefaultStore = false
         } else {
-            self.storageURL = Self.defaultStorageURL
+            resolvedURL = Self.defaultStorageURL
             self.isDefaultStore = true
         }
-        loadFromDisk()
+        self.diskActor = HistoryDiskActor(storageURL: resolvedURL)
+    }
+
+    // MARK: - Async Lifecycle
+
+    public func loadFromDiskAsync() async {
+        if isLoaded { return }
+        if let existingTask = loadTask {
+            await existingTask.value
+            return
+        }
+
+        let task = Task { [weak self] in
+            guard let self else { return }
+            let loaded = await self.diskActor.load()
+            if self.entries.isEmpty {
+                self.entries = loaded
+            } else {
+                var mergedByID = Dictionary(uniqueKeysWithValues: loaded.map { ($0.id, $0) })
+                for current in self.entries {
+                    if let disk = mergedByID[current.id] {
+                        var combined = current.lastViewedAt >= disk.lastViewedAt ? current : disk
+                        combined.firstTrackedAt = min(current.firstTrackedAt, disk.firstTrackedAt)
+                        combined.lookupCount = max(current.lookupCount, disk.lookupCount)
+                        combined.isPinned = current.isPinned || disk.isPinned
+                        mergedByID[current.id] = combined
+                    } else {
+                        mergedByID[current.id] = current
+                    }
+                }
+                self.entries = Array(mergedByID.values)
+            }
+            self.sortAndTrim()
+            self.isLoaded = true
+            self.loadTask = nil
+        }
+        loadTask = task
+        await task.value
+    }
+
+    public func flushPendingWrites() async {
+        await saveTask?.value
+        await diskActor.flush()
     }
 
     // MARK: - Recording
@@ -270,50 +397,120 @@ public final class SearchHistoryStore {
         guard let idx = entries.firstIndex(where: { $0.id == id }) else { return }
         entries[idx].isPinned.toggle()
         sortAndTrim()
-        saveToDisk()
+        scheduleSaveToDisk()
     }
 
     public func delete(id: String) {
         let before = entries.count
         entries.removeAll { $0.id == id }
         guard entries.count != before else { return }
-        saveToDisk()
+        scheduleSaveToDisk()
+    }
+
+    public func clearUnpinned() {
+        let before = entries.count
+        entries.removeAll { !$0.isPinned }
+        guard entries.count != before else { return }
+        scheduleSaveToDisk()
     }
 
     public func clearAll() {
+        guard !entries.isEmpty else { return }
         entries.removeAll()
-        saveToDisk()
+        scheduleSaveToDisk()
     }
 
     // MARK: - Queries & Grouping
 
-    public func filteredEntries(category: HistoryCategoryFilter) -> [SearchHistoryEntry] {
+    public func filteredEntries(
+        category: HistoryCategoryFilter,
+        searchText: String = "",
+        sortOrder: HistorySortOrder = .newest
+    ) -> [SearchHistoryEntry] {
+        let categoryFiltered: [SearchHistoryEntry]
         switch category {
         case .all:
-            return entries
+            categoryFiltered = entries
         case .vocab:
-            return entries.filter { $0.kind == .vocab }
+            categoryFiltered = entries.filter { $0.kind == .vocab }
         case .kanji:
-            return entries.filter { $0.kind == .kanji }
+            categoryFiltered = entries.filter { $0.kind == .kanji }
         case .grammar:
-            return entries.filter { $0.kind == .grammar }
+            categoryFiltered = entries.filter { $0.kind == .grammar }
+        case .pinned:
+            categoryFiltered = entries.filter(\.isPinned)
         }
+
+        let trimmedSearch = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let keywordFiltered: [SearchHistoryEntry]
+        if trimmedSearch.isEmpty {
+            keywordFiltered = categoryFiltered
+        } else {
+            let loweredQuery = trimmedSearch.lowercased()
+            let normalizedASCIIQuery = VietnameseNormalizer.normalize(trimmedSearch)
+            let kanaQuery = RomajiConverter.isPureASCII(trimmedSearch)
+                ? RomajiConverter.toHiragana(trimmedSearch).lowercased()
+                : nil
+            let normalizedKataToHira = RomajiConverter.katakanaToHiragana(loweredQuery)
+
+            keywordFiltered = categoryFiltered.filter { entry in
+                if entry.title.lowercased().contains(loweredQuery) { return true }
+                if let reading = entry.reading {
+                    let readingLower = reading.lowercased()
+                    if readingLower.contains(loweredQuery) || readingLower.contains(normalizedKataToHira) {
+                        return true
+                    }
+                    if let kanaQuery, !kanaQuery.isEmpty,
+                       RomajiConverter.katakanaToHiragana(readingLower).contains(kanaQuery) {
+                        return true
+                    }
+                }
+                if let kanaQuery, !kanaQuery.isEmpty,
+                   RomajiConverter.katakanaToHiragana(entry.title.lowercased()).contains(kanaQuery) {
+                    return true
+                }
+                if let hv = entry.hanViet, !hv.isEmpty {
+                    if hv.lowercased().contains(loweredQuery) { return true }
+                    if !normalizedASCIIQuery.isEmpty && VietnameseNormalizer.normalize(hv).contains(normalizedASCIIQuery) {
+                        return true
+                    }
+                }
+                if let meaning = entry.meaning, !meaning.isEmpty {
+                    if meaning.lowercased().contains(loweredQuery) { return true }
+                    if !normalizedASCIIQuery.isEmpty && VietnameseNormalizer.normalize(meaning).contains(normalizedASCIIQuery) {
+                        return true
+                    }
+                }
+                return false
+            }
+        }
+
+        return keywordFiltered.sorted(by: sortComparator(for: sortOrder))
     }
 
     public func groupedSections(
         category: HistoryCategoryFilter,
+        searchText: String = "",
+        sortOrder: HistorySortOrder = .newest,
         now: Date = Date()
     ) -> [(bucket: HistoryDateBucket, entries: [SearchHistoryEntry])] {
-        let filtered = filteredEntries(category: category)
+        let filtered = filteredEntries(category: category, searchText: searchText, sortOrder: sortOrder)
         guard !filtered.isEmpty else { return [] }
+
+        if category == .pinned {
+            return [(.pinned, filtered)]
+        }
 
         var pinned: [SearchHistoryEntry] = []
         var today: [SearchHistoryEntry] = []
         var yesterday: [SearchHistoryEntry] = []
+        var thisWeek: [SearchHistoryEntry] = []
         var earlier: [SearchHistoryEntry] = []
 
         let calendar = Calendar.current
-        let yesterdayDate = calendar.date(byAdding: .day, value: -1, to: now)
+        let startOfToday = calendar.startOfDay(for: now)
+        let yesterdayDate = calendar.date(byAdding: .day, value: -1, to: startOfToday)
+        let weekStartDate = calendar.date(byAdding: .day, value: -6, to: startOfToday)
 
         for item in filtered {
             if item.isPinned {
@@ -322,41 +519,119 @@ public final class SearchHistoryStore {
                 today.append(item)
             } else if let yDate = yesterdayDate, calendar.isDate(item.lastViewedAt, inSameDayAs: yDate) {
                 yesterday.append(item)
+            } else if let weekStart = weekStartDate, item.lastViewedAt >= weekStart {
+                thisWeek.append(item)
             } else {
                 earlier.append(item)
             }
         }
 
-        let byRecency: (SearchHistoryEntry, SearchHistoryEntry) -> Bool = { $0.lastViewedAt > $1.lastViewedAt }
+        let comparator = sortComparator(for: sortOrder)
         var sections: [(bucket: HistoryDateBucket, entries: [SearchHistoryEntry])] = []
-        if !pinned.isEmpty { sections.append((.pinned, pinned.sorted(by: byRecency))) }
-        if !today.isEmpty { sections.append((.today, today.sorted(by: byRecency))) }
-        if !yesterday.isEmpty { sections.append((.yesterday, yesterday.sorted(by: byRecency))) }
-        if !earlier.isEmpty { sections.append((.earlier, earlier.sorted(by: byRecency))) }
+        if !pinned.isEmpty { sections.append((.pinned, pinned.sorted(by: comparator))) }
+        if !today.isEmpty { sections.append((.today, today.sorted(by: comparator))) }
+        if !yesterday.isEmpty { sections.append((.yesterday, yesterday.sorted(by: comparator))) }
+        if !thisWeek.isEmpty { sections.append((.thisWeek, thisWeek.sorted(by: comparator))) }
+        if !earlier.isEmpty { sections.append((.earlier, earlier.sorted(by: comparator))) }
         return sections
+    }
+
+    private func sortComparator(for order: HistorySortOrder) -> (SearchHistoryEntry, SearchHistoryEntry) -> Bool {
+        switch order {
+        case .newest:
+            return { $0.lastViewedAt > $1.lastViewedAt }
+        case .oldest:
+            return { $0.lastViewedAt < $1.lastViewedAt }
+        case .mostLookedUp:
+            return { lhs, rhs in
+                if lhs.lookupCount != rhs.lookupCount {
+                    return lhs.lookupCount > rhs.lookupCount
+                }
+                return lhs.lastViewedAt > rhs.lastViewedAt
+            }
+        }
     }
 
     // MARK: - Legacy Migration
 
-    public func migrateLegacyQueriesIfNeeded(_ queries: [String], database: DictionaryDatabase?) async {
-        guard isDefaultStore, !hasAttemptedLegacyMigration else { return }
+    @MainActor
+    public func migrateLegacyQueriesIfNeeded(
+        modelContext: ModelContext,
+        database: DictionaryDatabase?,
+        defaults: UserDefaults = .standard,
+        forceCheckWhenEmpty: Bool = true
+    ) async {
+        await loadFromDiskAsync()
+
+        let alreadyDone = defaults.bool(forKey: Self.legacyMigrationDoneKey)
+        let shouldAttempt = !alreadyDone || (forceCheckWhenEmpty && entries.isEmpty)
+        guard !hasAttemptedLegacyMigration, shouldAttempt else { return }
         hasAttemptedLegacyMigration = true
-        guard !UserDefaults.standard.bool(forKey: Self.legacyMigrationDoneKey) else { return }
+        defer {
+            defaults.set(true, forKey: Self.legacyMigrationDoneKey)
+        }
+
+        let descriptor = FetchDescriptor<SearchHistoryItem>(
+            sortBy: [SortDescriptor(\.timestamp, order: .reverse)]
+        )
+        let legacyItems = (try? modelContext.fetch(descriptor)) ?? []
+        Self.logger.info("Legacy SwiftData SearchHistoryItem check: found \(legacyItems.count) rows (current JSON entries: \(self.entries.count))")
+        guard !legacyItems.isEmpty else { return }
+
+        var uniqueItems: [(query: String, timestamp: Date)] = []
+        var seen = Set<String>()
+        for item in legacyItems {
+            let cleaned = item.query.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !cleaned.isEmpty, seen.insert(cleaned).inserted else { continue }
+            uniqueItems.append((cleaned, item.timestamp))
+        }
+
+        await migrateUniqueQueryPairs(uniqueItems, database: database)
+    }
+
+    public func migrateLegacyQueriesIfNeeded(_ queries: [String], database: DictionaryDatabase?) async {
+        await loadFromDiskAsync()
+
+        let alreadyDone = UserDefaults.standard.bool(forKey: Self.legacyMigrationDoneKey)
+        let shouldAttempt = !alreadyDone || entries.isEmpty
+        guard isDefaultStore, !hasAttemptedLegacyMigration, shouldAttempt else { return }
+        hasAttemptedLegacyMigration = true
         defer {
             UserDefaults.standard.set(true, forKey: Self.legacyMigrationDoneKey)
         }
 
-        let cleaned = Array(Set(queries.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }))
-        guard !cleaned.isEmpty, let database else { return }
+        var seen = Set<String>()
+        let now = Date()
+        let pairs: [(query: String, timestamp: Date)] = queries.enumerated().compactMap { idx, raw in
+            let cleaned = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !cleaned.isEmpty, seen.insert(cleaned).inserted else { return nil }
+            return (cleaned, now.addingTimeInterval(-Double(idx) * 30.0))
+        }
+        await migrateUniqueQueryPairs(pairs, database: database)
+    }
 
-        if let previews = try? await database.fetchRichHistoryPreviews(for: Array(cleaned.prefix(40))) {
-            let now = Date()
-            for (idx, q) in cleaned.prefix(40).enumerated() {
-                guard let preview = previews[q], let selection = preview.selection else { continue }
-                let stamped = now.addingTimeInterval(-Double(idx) * 30.0)
-                recordSelection(selection, at: stamped)
+    private func migrateUniqueQueryPairs(
+        _ items: [(query: String, timestamp: Date)],
+        database: DictionaryDatabase?
+    ) async {
+        let batch = Array(items.prefix(Self.maxEntries))
+        guard !batch.isEmpty else { return }
+
+        let queries = batch.map(\.query)
+        let previews = (try? await database?.fetchRichHistoryPreviews(for: queries)) ?? [:]
+
+        var recoveredCount = 0
+        // Iterate oldest -> newest so newest entries land at the top cleanly.
+        for item in batch.reversed() {
+            if let preview = previews[item.query], let selection = preview.selection {
+                recordSelection(selection, at: item.timestamp)
+                recoveredCount += 1
+            } else {
+                recordSubmittedQuery(item.query, resultCount: 1, at: item.timestamp)
+                recoveredCount += 1
             }
         }
+        Self.logger.info("Recovered \(recoveredCount) legacy SearchHistoryItem entries into SearchHistoryStore")
     }
 
     // MARK: - Persistence
@@ -373,7 +648,7 @@ public final class SearchHistoryStore {
             entries.insert(candidate, at: 0)
         }
         sortAndTrim()
-        saveToDisk()
+        scheduleSaveToDisk()
     }
 
     private func sortAndTrim() {
@@ -393,24 +668,14 @@ public final class SearchHistoryStore {
         }
     }
 
-    private func loadFromDisk() {
-        guard let data = try? Data(contentsOf: storageURL) else { return }
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        if let decoded = try? decoder.decode([SearchHistoryEntry].self, from: data) {
-            entries = decoded
-            sortAndTrim()
+    private func scheduleSaveToDisk() {
+        if !isLoaded && entries.isEmpty {
+            return
         }
-    }
-
-    private func saveToDisk() {
-        let dir = storageURL.deletingLastPathComponent()
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        encoder.outputFormatting = [.sortedKeys]
-        if let data = try? encoder.encode(entries) {
-            try? data.write(to: storageURL, options: .atomic)
+        let snapshot = entries
+        let actor = diskActor
+        saveTask = Task {
+            await actor.enqueueSave(snapshot)
         }
     }
 }

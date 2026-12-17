@@ -4,6 +4,8 @@ import SwiftUI
 public enum Motion {
     public static let snappy = Animation.spring(duration: 0.25, bounce: 0.18)
     public static let glassMorph = Animation.snappy(duration: 0.28, extraBounce: 0.08)
+    public static let safariMorph = Animation.spring(response: 0.38, dampingFraction: 0.82, blendDuration: 0.1)
+    public static let safariSnappy = Animation.spring(response: 0.28, dampingFraction: 0.84)
     public static let nintendoSnap = Animation.spring(response: 0.23, dampingFraction: 0.68)
     public static let fluid = Animation.spring(duration: 0.38, bounce: 0.16)
     public static let gentle = Animation.spring(duration: 0.45, bounce: 0.05)
@@ -74,6 +76,7 @@ public struct SeigaihaPatternView: View {
                 }
             }
         }
+        .drawingGroup()
         .allowsHitTesting(false)
     }
 }
@@ -125,6 +128,7 @@ public struct AsanohaPatternView: View {
                 }
             }
         }
+        .drawingGroup()
         .allowsHitTesting(false)
     }
 }

@@ -62,4 +62,25 @@ struct GrammarTranslationServiceTests {
         #expect(restored.exampleViByID[7001] == "Hôm nay trời không lạnh lắm.")
         #expect(reader.preferredShortMeaning(for: entry) == "không ... lắm")
     }
+
+    @Test("CachedGrammarTranslation preserves formationVi and engineSource while decoding legacy v1 JSON")
+    func fullFormationAndBackwardCompatibleDecode() throws {
+        #expect(GrammarTranslationService.formationHasEnglishTokens("Verb-nai + なければならない") == true)
+        #expect(GrammarTranslationService.formationHasEnglishTokens("V-て + しまう") == false)
+
+        let legacyJSON = """
+        {
+          "shortMeaningVi": "lỡ làm",
+          "explanationVi": "Diễn tả sự tiếc nuối.",
+          "notesVi": "",
+          "exampleViByID": [7001, "Ví dụ cũ"],
+          "updatedAt": 0
+        }
+        """
+        let decoded = try JSONDecoder().decode(CachedGrammarTranslation.self, from: Data(legacyJSON.utf8))
+        #expect(decoded.shortMeaningVi == "lỡ làm")
+        #expect(decoded.exampleViByID[7001] == "Ví dụ cũ")
+        #expect(decoded.formationVi.isEmpty)
+        #expect(decoded.engineSource == nil)
+    }
 }

@@ -165,12 +165,9 @@ public final class DictionaryDatabase: Sendable {
         var hasKana = false
 
         for scalar in trimmed.unicodeScalars {
-            let v = scalar.value
-            if (0x4E00...0x9FFF).contains(v)
-                || (0x3400...0x4DBF).contains(v)
-                || (0xF900...0xFAFF).contains(v) {
+            if JapaneseCharacterClassifier.isKanjiScalar(scalar) {
                 hasKanji = true
-            } else if (0x3040...0x309F).contains(v) || (0x30A0...0x30FF).contains(v) {
+            } else if JapaneseCharacterClassifier.isKanaScalar(scalar) {
                 hasKana = true
             }
         }
@@ -212,29 +209,11 @@ public final class DictionaryDatabase: Sendable {
     }
 
     static func extractKanjiLiterals(_ text: String) -> [String] {
-        var seen = Set<String>()
-        var result: [String] = []
-        for ch in extractOrderedKanjiSequence(text) {
-            if seen.insert(ch).inserted {
-                result.append(ch)
-            }
-        }
-        return result
+        JapaneseCharacterClassifier.extractUniqueKanjiLiterals(text)
     }
 
     /// Extracts Kanji characters in order, expanding iteration mark `々` to the preceding Kanji.
     static func extractOrderedKanjiSequence(_ text: String) -> [String] {
-        var result: [String] = []
-        for scalar in text.unicodeScalars {
-            let v = scalar.value
-            if (0x4E00...0x9FFF).contains(v)
-                || (0x3400...0x4DBF).contains(v)
-                || (0xF900...0xFAFF).contains(v) {
-                result.append(String(scalar))
-            } else if v == 0x3005, let prev = result.last {
-                result.append(prev)
-            }
-        }
-        return result
+        JapaneseCharacterClassifier.extractOrderedKanjiSequence(text)
     }
 }

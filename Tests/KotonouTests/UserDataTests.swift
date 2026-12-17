@@ -243,4 +243,62 @@ struct UserDataTests {
         #expect(defaults.string(forKey: "kotonou.vi_translation.101") == "ăn uống")
         #expect(defaults.string(forKey: "kotonou_anonymous_device_id") == "ExistingName")
     }
+
+    @Test("Empty Kotonou_History JSON never blocks recovering populated KotoVN_History JSON even after flag is set")
+    func emptyTargetHistoryDoesNotBlockLegacyRecovery() throws {
+        let fm = FileManager.default
+        let tempRoot = fm.temporaryDirectory.appendingPathComponent("kotonou_hist_recovery_\(UUID().uuidString)", isDirectory: true)
+        let appSupport = tempRoot.appendingPathComponent("AppSupport", isDirectory: true)
+        let legacyDir = appSupport.appendingPathComponent("KotoVN_History", isDirectory: true)
+        let targetDir = appSupport.appendingPathComponent("Kotonou_History", isDirectory: true)
+        try fm.createDirectory(at: legacyDir, withIntermediateDirectories: true)
+        try fm.createDirectory(at: targetDir, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: tempRoot) }
+
+        let targetFile = targetDir.appendingPathComponent("search_history_v2.json")
+        try Data("[]".utf8).write(to: targetFile)
+
+        let legacyJSON = """
+        [
+          {
+            "id": "vocab:101",
+            "kind": "vocab",
+            "entryId": 101,
+            "title": "日本語",
+            "reading": "にほんご",
+            "hanViet": "NHẬT BẢN NGỮ",
+            "meaning": "tiếng Nhật",
+            "jlptLevel": 5,
+            "firstTrackedAt": "2026-12-10T10:00:00Z",
+            "lastViewedAt": "2026-12-14T10:00:00Z",
+            "lookupCount": 4,
+            "isPinned": true
+          }
+        ]
+        """
+        let legacyFile = legacyDir.appendingPathComponent("search_history_v2.json")
+        try Data(legacyJSON.utf8).write(to: legacyFile)
+
+        let suiteName = "kotonou.test.histrecovery.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        // Simulate flag already set by a prior boot
+        defaults.set(true, forKey: "kotonou_legacy_data_migrated_v1")
+
+        UserDataStore.migrateLegacyDataIfNeeded(
+            fileManager: fm,
+            defaults: defaults,
+            applicationSupportDirectory: appSupport,
+            cachesDirectory: tempRoot.appendingPathComponent("Caches", isDirectory: true)
+        )
+
+        let recoveredData = try Data(contentsOf: targetFile)
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let recovered = try decoder.decode([SearchHistoryEntry].self, from: recoveredData)
+        #expect(recovered.count == 1)
+        #expect(recovered.first?.title == "日本語")
+        #expect(recovered.first?.lookupCount == 4)
+        #expect(recovered.first?.isPinned == true)
+    }
 }

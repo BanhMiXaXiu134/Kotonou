@@ -14,7 +14,7 @@ public final class SearchViewModel {
         }
     }
 
-    public var directionMode: SearchDirectionMode = .jaToVi {
+    public var directionMode: SearchDirectionMode = .all {
         didSet {
             guard directionMode != oldValue else { return }
             if isQueryActive {
@@ -44,8 +44,8 @@ public final class SearchViewModel {
     public private(set) var exampleResults: [ExampleSentence] = []
     public private(set) var spotlightVocab: [VocabEntry] = []
     public private(set) var hanVietByHeadword: [String: String] = [:]
-    public private(set) var richHistoryPreviews: [String: RichSearchHistoryPreview] = [:]
     public private(set) var isSearching: Bool = false
+    public private(set) var isLoadingMoreVocab: Bool = false
     public private(set) var errorMessage: String?
 
     private let database: DictionaryDatabase?
@@ -138,22 +138,21 @@ public final class SearchViewModel {
         }
     }
 
-    public func loadRichHistoryPreviews(for queries: [String]) async {
-        guard let database else { return }
-        let trimmed = queries.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
-        guard !trimmed.isEmpty else {
-            richHistoryPreviews = [:]
-            return
-        }
-        if let fetched = try? await database.fetchRichHistoryPreviews(for: trimmed) {
-            richHistoryPreviews = fetched
-        }
-    }
-
     public func clearQuery() {
+        searchTask?.cancel()
+        searchGeneration &+= 1
         activeJLPTBrowseLevel = nil
         jlptFilter = nil
+        isLoadingMoreVocab = false
+        isSearching = false
+        errorMessage = nil
         currentVocabPageLimit = pageSize
+        vocabResults = []
+        kanjiResults = []
+        queryKanjiBreakdown = []
+        grammarResults = []
+        exampleResults = []
+        hanVietByHeadword = [:]
         query = ""
     }
 
@@ -185,13 +184,17 @@ public final class SearchViewModel {
         }
     }
 
-    public func loadMoreVocabIfNeeded(currentItem: VocabEntry) {
-        guard isQueryActive || activeJLPTBrowseLevel != nil,
-              currentVocabPageLimit < 100,
-              vocabResults.count >= currentVocabPageLimit,
-              vocabResults.last?.id == currentItem.id else {
-            return
-        }
+    public var canLoadMoreVocab: Bool {
+        (isQueryActive || activeJLPTBrowseLevel != nil)
+            && currentVocabPageLimit < 100
+            && vocabResults.count >= currentVocabPageLimit
+            && !isLoadingMoreVocab
+            && !isSearching
+    }
+
+    public func loadMoreVocab() {
+        guard canLoadMoreVocab else { return }
+        isLoadingMoreVocab = true
         currentVocabPageLimit = min(100, currentVocabPageLimit + pageSize)
         if let level = activeJLPTBrowseLevel {
             searchTask?.cancel()
@@ -203,6 +206,11 @@ public final class SearchViewModel {
         } else {
             executeImmediateSearch()
         }
+    }
+
+    public func loadMoreVocabIfNeeded(currentItem: VocabEntry) {
+        guard vocabResults.last?.id == currentItem.id else { return }
+        loadMoreVocab()
     }
 
     private func scheduleSearch() {
@@ -274,6 +282,7 @@ public final class SearchViewModel {
         defer {
             if activeGeneration == searchGeneration {
                 isSearching = false
+                isLoadingMoreVocab = false
             }
         }
 
@@ -325,6 +334,7 @@ public final class SearchViewModel {
         defer {
             if generation == searchGeneration {
                 isSearching = false
+                isLoadingMoreVocab = false
             }
         }
         do {

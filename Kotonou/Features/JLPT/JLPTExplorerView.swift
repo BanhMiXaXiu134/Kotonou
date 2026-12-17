@@ -17,7 +17,7 @@ public enum JLPTStudyFilter: String, CaseIterable, Identifiable, Sendable {
     public var id: String { rawValue }
 }
 
-/// Browsable JLPT Study Hub (`N5`–`N1`) across Vocabulary, Kanji (List & Calligraphy Grid), and Grammar.
+/// Browsable Pure Japanese Study Library (`Nhập môn`–`Văn chương`) across Grammar, Vocabulary, and Kanji.
 public struct JLPTExplorerView: View {
     public var initialLevel: Int
     public var onSelectEntry: ((DictionarySelection) -> Void)?
@@ -25,17 +25,22 @@ public struct JLPTExplorerView: View {
 
     @Environment(AppDependencies.self) private var dependencies
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage(KotoSettingsKeys.showJLPTBadges) private var showJLPTBadges: Bool = false
     @Query private var savedItems: [SavedItem]
 
     @State private var selectedLevel: Int
     @State private var selectedTab: JLPTStudyTab
     @State private var studyFilter: JLPTStudyFilter = .all
+    @State private var selectedRadical: String? = nil
     @State private var useKanjiGrid: Bool = true
-    @State private var grammarTranslator = GrammarTranslationService.shared
 
     @State private var vocabItems: [VocabEntry] = []
     @State private var kanjiItems: [KanjiEntry] = []
     @State private var grammarItems: [GrammarEntry] = []
+    @State private var cachedFilteredVocab: [VocabEntry] = []
+    @State private var cachedFilteredKanji: [KanjiEntry] = []
+    @State private var cachedFilteredGrammar: [GrammarEntry] = []
+    @State private var cachedSavedCount: Int = 0
 
     @State private var totalCounts: (vocab: Int, kanji: Int, grammar: Int) = (0, 0, 0)
     @State private var loadedLevel: Int? = nil
@@ -80,12 +85,50 @@ public struct JLPTExplorerView: View {
         cachedSavedVocabIDs = v
         cachedSavedKanjiIDs = k
         cachedSavedGrammarIDs = g
+        rebuildFilteredItems()
+    }
+
+    private func rebuildFilteredItems() {
+        switch studyFilter {
+        case .all:
+            cachedFilteredVocab = vocabItems
+            cachedFilteredKanji = kanjiItems
+            cachedFilteredGrammar = grammarItems
+        case .saved:
+            cachedFilteredVocab = vocabItems.filter { cachedSavedVocabIDs.contains($0.id) }
+            cachedFilteredKanji = kanjiItems.filter { cachedSavedKanjiIDs.contains($0.id) }
+            cachedFilteredGrammar = grammarItems.filter { cachedSavedGrammarIDs.contains($0.id) }
+        case .unlearned:
+            cachedFilteredVocab = vocabItems.filter { !cachedSavedVocabIDs.contains($0.id) }
+            cachedFilteredKanji = kanjiItems.filter { !cachedSavedKanjiIDs.contains($0.id) }
+            cachedFilteredGrammar = grammarItems.filter { !cachedSavedGrammarIDs.contains($0.id) }
+        }
+        if let rad = selectedRadical, !rad.isEmpty {
+            cachedFilteredKanji = cachedFilteredKanji.filter { $0.radicalChar == rad }
+        }
+        cachedSavedCount = vocabItems.count { cachedSavedVocabIDs.contains($0.id) }
+            + kanjiItems.count { cachedSavedKanjiIDs.contains($0.id) }
+            + grammarItems.count { cachedSavedGrammarIDs.contains($0.id) }
+    }
+
+    private var availableRadicals: [(char: String, count: Int)] {
+        var counts: [String: Int] = [:]
+        for k in kanjiItems {
+            if let rad = k.radicalChar, !rad.isEmpty {
+                counts[rad, default: 0] += 1
+            }
+        }
+        return counts
+            .map { (char: $0.key, count: $0.value) }
+            .sorted { $0.count != $1.count ? $0.count > $1.count : $0.char < $1.char }
     }
 
     private var savedCountInLoadedLevel: Int {
-        vocabItems.filter { savedVocabIDs.contains($0.id) }.count
-            + kanjiItems.filter { savedKanjiIDs.contains($0.id) }.count
-            + grammarItems.filter { savedGrammarIDs.contains($0.id) }.count
+        cachedSavedCount
+    }
+
+    private var currentTierTitle: String {
+        KotoTheme.studyTierDisplayName(for: selectedLevel, showJLPT: showJLPTBadges)
     }
 
     private var totalEntriesInLevel: Int {
@@ -124,7 +167,7 @@ public struct JLPTExplorerView: View {
             contentArea
         }
         .background(AmbientCanvasView())
-        .navigationTitle("Ngữ pháp & JLPT N\(selectedLevel)")
+        .navigationTitle("Khám phá Tiếng Nhật")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -133,6 +176,12 @@ public struct JLPTExplorerView: View {
         }
         .onChange(of: savedItems.count) { _, _ in
             rebuildSavedIDs()
+        }
+        .onChange(of: studyFilter) { _, _ in
+            rebuildFilteredItems()
+        }
+        .onChange(of: selectedRadical) { _, _ in
+            rebuildFilteredItems()
         }
         .onChange(of: initialLevel) { _, newLevel in
             selectedLevel = min(5, max(1, newLevel))
@@ -159,10 +208,13 @@ public struct JLPTExplorerView: View {
                             selectedLevel = level
                         }
                     } label: {
-                        Text("N\(level)")
-                            .font(.subheadline.weight(.heavy).monospacedDigit())
+                        Text(KotoTheme.studyTierShortLabel(for: level, showJLPT: showJLPTBadges))
+                            .font(.system(size: showJLPTBadges ? 14 : 11, weight: .heavy, design: .rounded))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                             .foregroundStyle(active ? color : KotoTheme.inkSecondary)
                             .frame(maxWidth: .infinity)
+                            .padding(.horizontal, 4)
                             .padding(.vertical, 9)
                             .background {
                                 if active {
@@ -198,7 +250,7 @@ public struct JLPTExplorerView: View {
                 .background(info.accent, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
 
             VStack(alignment: .leading, spacing: 3) {
-                Text("JLPT N\(selectedLevel) · \(info.titleVi)")
+                Text(currentTierTitle)
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(KotoTheme.inkPrimary)
 
@@ -248,7 +300,7 @@ public struct JLPTExplorerView: View {
                     }
                 }
                 .padding(3)
-                .liquidGlassPill()
+                .background(KotoTheme.editorialSubtleSurface.opacity(0.85), in: Capsule())
             }
             .animation(reduceMotion ? nil : Motion.glassMorph, value: selectedTab)
 
@@ -289,6 +341,59 @@ public struct JLPTExplorerView: View {
                     .accessibilityLabel("Đổi kiểu xem Hán tự")
                 }
             }
+
+            if selectedTab == .kanji && !availableRadicals.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        Button {
+                            HapticService.selection()
+                            selectedRadical = nil
+                        } label: {
+                            Text("Bộ thủ: Tất cả")
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(selectedRadical == nil ? .white : KotoTheme.inkSecondary)
+                                .padding(.horizontal, 9)
+                                .padding(.vertical, 4.5)
+                                .background(
+                                    selectedRadical == nil ? KotoTheme.aizomeIndigo : KotoTheme.editorialSubtleSurface,
+                                    in: Capsule()
+                                )
+                        }
+                        .buttonStyle(.plain)
+
+                        ForEach(availableRadicals.prefix(18), id: \.char) { item in
+                            let isActive = selectedRadical == item.char
+                            Button {
+                                HapticService.selection()
+                                selectedRadical = isActive ? nil : item.char
+                            } label: {
+                                HStack(spacing: 3) {
+                                    Text(item.char)
+                                        .font(KotoTheme.minchoFont(size: 13, weight: .bold))
+                                    Text("\(item.count)")
+                                        .font(.system(size: 9.5, weight: .bold, design: .rounded).monospacedDigit())
+                                        .opacity(0.8)
+                                }
+                                .foregroundStyle(isActive ? .white : KotoTheme.inkPrimary)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(
+                                    isActive ? KotoTheme.hanVietAccent : KotoTheme.editorialSurface,
+                                    in: Capsule()
+                                )
+                                .overlay(
+                                    Capsule().strokeBorder(
+                                        isActive ? Color.clear : KotoTheme.editorialSeparator,
+                                        lineWidth: 0.8
+                                    )
+                                )
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.vertical, 1)
+                }
+            }
         }
     }
 
@@ -299,7 +404,7 @@ public struct JLPTExplorerView: View {
         if isLoading {
             VStack {
                 Spacer()
-                ProgressView("Đang tải dữ liệu JLPT N\(selectedLevel)...")
+                ProgressView("Đang tải dữ liệu \(currentTierTitle)...")
                 Spacer()
             }
         } else {
@@ -318,29 +423,9 @@ public struct JLPTExplorerView: View {
         }
     }
 
-    private var filteredVocab: [VocabEntry] {
-        switch studyFilter {
-        case .all: return vocabItems
-        case .saved: return vocabItems.filter { savedVocabIDs.contains($0.id) }
-        case .unlearned: return vocabItems.filter { !savedVocabIDs.contains($0.id) }
-        }
-    }
-
-    private var filteredKanji: [KanjiEntry] {
-        switch studyFilter {
-        case .all: return kanjiItems
-        case .saved: return kanjiItems.filter { savedKanjiIDs.contains($0.id) }
-        case .unlearned: return kanjiItems.filter { !savedKanjiIDs.contains($0.id) }
-        }
-    }
-
-    private var filteredGrammar: [GrammarEntry] {
-        switch studyFilter {
-        case .all: return grammarItems
-        case .saved: return grammarItems.filter { savedGrammarIDs.contains($0.id) }
-        case .unlearned: return grammarItems.filter { !savedGrammarIDs.contains($0.id) }
-        }
-    }
+    private var filteredVocab: [VocabEntry] { cachedFilteredVocab }
+    private var filteredKanji: [KanjiEntry] { cachedFilteredKanji }
+    private var filteredGrammar: [GrammarEntry] { cachedFilteredGrammar }
 
     private var vocabListView: some View {
         Group {
@@ -363,7 +448,7 @@ public struct JLPTExplorerView: View {
                     }
 
                     if vocabItems.count < totalCounts.vocab {
-                        loadMoreRow(title: "Tải thêm từ vựng N\(selectedLevel)") {
+                        loadMoreRow(title: "Tải thêm từ vựng \(currentTierTitle)") {
                             await loadMoreVocab()
                         }
                     }
@@ -425,7 +510,7 @@ public struct JLPTExplorerView: View {
                     .padding(16)
 
                     if kanjiItems.count < totalCounts.kanji {
-                        Button("Tải thêm Hán tự N\(selectedLevel)") {
+                        Button("Tải thêm Hán tự \(currentTierTitle)") {
                             Task { await loadMoreKanji() }
                         }
                         .adaptiveGlassButtonStyle()
@@ -463,7 +548,7 @@ public struct JLPTExplorerView: View {
                     }
 
                     if kanjiItems.count < totalCounts.kanji {
-                        loadMoreRow(title: "Tải thêm Hán tự N\(selectedLevel)") {
+                        loadMoreRow(title: "Tải thêm Hán tự \(currentTierTitle)") {
                             await loadMoreKanji()
                         }
                     }
@@ -501,7 +586,7 @@ public struct JLPTExplorerView: View {
                     }
 
                     if grammarItems.count < totalCounts.grammar {
-                        loadMoreRow(title: "Tải thêm ngữ pháp N\(selectedLevel)") {
+                        loadMoreRow(title: "Tải thêm ngữ pháp \(currentTierTitle)") {
                             await loadMoreGrammar()
                         }
                     }
@@ -517,7 +602,7 @@ public struct JLPTExplorerView: View {
         ContentUnavailableView(
             "Không có mục phù hợp",
             systemImage: "tray",
-            description: Text("Thử chuyển bộ lọc sang 'Tất cả' hoặc lưu thêm mục từ N\(selectedLevel).")
+            description: Text("Thử chuyển bộ lọc sang 'Tất cả' hoặc lưu thêm mục từ \(currentTierTitle).")
         )
     }
 
@@ -557,11 +642,13 @@ public struct JLPTExplorerView: View {
             kanjiItems = try await kanjis
             grammarItems = try await grammars
             loadedLevel = lvl
+            rebuildFilteredItems()
             TranslationCoordinator.shared.prefetchGrammarLevel(grammarItems, database: db)
         } catch {
             vocabItems = []
             kanjiItems = []
             grammarItems = []
+            rebuildFilteredItems()
         }
         isLoading = false
     }
@@ -572,6 +659,7 @@ public struct JLPTExplorerView: View {
         if let more = try? await db.fetchVocab(jlptLevel: selectedLevel, limit: 80, offset: vocabItems.count) {
             let existingIDs = Set(vocabItems.map(\.id))
             vocabItems.append(contentsOf: more.filter { !existingIDs.contains($0.id) })
+            rebuildFilteredItems()
         }
         isLoadingMore = false
     }
@@ -582,6 +670,7 @@ public struct JLPTExplorerView: View {
         if let more = try? await db.fetchKanji(jlptLevel: selectedLevel, limit: 120, offset: kanjiItems.count) {
             let existingIDs = Set(kanjiItems.map(\.id))
             kanjiItems.append(contentsOf: more.filter { !existingIDs.contains($0.id) })
+            rebuildFilteredItems()
         }
         isLoadingMore = false
     }
@@ -592,6 +681,7 @@ public struct JLPTExplorerView: View {
         if let more = try? await db.fetchGrammar(jlptLevel: selectedLevel, limit: 100, offset: grammarItems.count) {
             let existingIDs = Set(grammarItems.map(\.id))
             grammarItems.append(contentsOf: more.filter { !existingIDs.contains($0.id) })
+            rebuildFilteredItems()
             TranslationCoordinator.shared.prefetchGrammarLevel(grammarItems, database: db)
         }
         isLoadingMore = false

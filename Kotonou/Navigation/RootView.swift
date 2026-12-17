@@ -9,33 +9,42 @@ public struct RootView: View {
     @Environment(SpeechService.self) private var speechService
     @Environment(\.modelContext) private var modelContext
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Query(sort: \SearchHistoryItem.timestamp, order: .reverse) private var searchHistory: [SearchHistoryItem]
+    @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(KotoSettingsKeys.showJLPTBadges) private var showJLPTBadges: Bool = false
 
     let focusSearchTrigger: Int
 
     @State private var router = AppNavigationRouter()
     @State private var viewModel: SearchViewModel?
-    @State private var showBootSplash = true
+    @State private var launchCoordinator = LaunchTransitionCoordinator()
+    @State private var isSearchActive = false
     @Namespace private var heroZoomNamespace
+    @Namespace private var launchEmblemNamespace
     @FocusState private var isSearchFocused: Bool
 
     public init(focusSearchTrigger: Int = 0) {
         self.focusSearchTrigger = focusSearchTrigger
     }
 
-    private var recentUniqueQueries: [String] {
-        var seen = Set<String>()
-        var result: [String] = []
-        for item in searchHistory where seen.insert(item.query).inserted {
-            result.append(item.query)
-        }
-        return result
-    }
-
     public var body: some View {
         ZStack {
             Group {
-                if let viewModel {
+                if case .failed(let errorMessage) = dependencies.bootState {
+                    ContentUnavailableView {
+                        Label("Không thể khởi động từ điển", systemImage: "exclamationmark.triangle.fill")
+                    } description: {
+                        Text(errorMessage)
+                    } actions: {
+                        Button("Thử lại") {
+                            Task { await runBootstrapFlow() }
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(KotoTheme.aizomeIndigo)
+                    }
+                    .padding(24)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(AmbientCanvasView())
+                } else if let viewModel {
                     platformBody(viewModel: viewModel)
                         .sheet(isPresented: $router.isShowingHandwritingSheet) {
                             HandwritingCanvasView { recognizedText in
@@ -97,36 +106,38 @@ public struct RootView: View {
                 }
             }
 
-            if showBootSplash {
-                BootSplashView {
-                    showBootSplash = false
-                }
+            if launchCoordinator.showLaunchOverlay {
+                LaunchOverlayView(
+                    coordinator: launchCoordinator,
+                    launchNamespace: launchEmblemNamespace,
+                    isHomeTargetVisible: isLaunchHomeTargetVisible
+                )
                 .zIndex(10)
             }
         }
+        .onAppear {
+            launchCoordinator.beginIfNeeded(
+                isAppReady: dependencies.isReady,
+                reduceMotion: reduceMotion || !isLaunchHomeTargetVisible
+            )
+        }
+        .onChange(of: reduceMotion) { _, newValue in
+            launchCoordinator.updateReduceMotion(newValue || !isLaunchHomeTargetVisible)
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .active {
+                let storedLevel = UserDefaults.standard.integer(forKey: "targetJLPTLevel")
+                let targetLevel = storedLevel == 0 ? 5 : storedLevel
+                Task {
+                    await dependencies.dailyKanjiStore.checkMidnightRolloverIfNeeded(
+                        database: dependencies.database,
+                        targetLevel: targetLevel
+                    )
+                }
+            }
+        }
         .task {
-            if viewModel == nil {
-                let vm = SearchViewModel(database: dependencies.database)
-                vm.loadInitialIfNeeded()
-                viewModel = vm
-            }
-            router.consumePendingSelectionIfNeeded(from: dependencies)
-            router.consumeRequestedSearchIfNeeded(from: dependencies, viewModel: viewModel) {
-                isSearchFocused = true
-            }
-            TranslationCoordinator.shared.warmUpAvailability()
-            Task(priority: .utility) {
-                try? await Task.sleep(for: .milliseconds(250))
-                guard !Task.isCancelled else { return }
-                UserDataStore.ensureDefaultNotebookIfNeeded(in: modelContext)
-                WidgetSummaryStore.syncFromContext(modelContext)
-                await dependencies.searchHistoryStore.migrateLegacyQueriesIfNeeded(
-                    recentUniqueQueries,
-                    database: dependencies.database
-                )
-                _ = await dependencies.handwritingRecognizer()
-                await dependencies.supabaseSyncService.syncDelta(context: modelContext)
-            }
+            await runBootstrapFlow()
         }
         .onChange(of: focusSearchTrigger) { _, _ in
             router.isHandwritingDockOpen = false
@@ -165,6 +176,62 @@ public struct RootView: View {
         .onChange(of: dependencies.toggleBookmarkTrigger) { _, _ in
             router.toggleBookmarkForActiveSelection(in: modelContext)
         }
+        .onChange(of: isSearchFocused) { _, _ in syncSearchActiveState() }
+        .onChange(of: viewModel?.query.isEmpty) { _, _ in syncSearchActiveState() }
+        .onChange(of: viewModel?.activeJLPTBrowseLevel) { _, _ in syncSearchActiveState() }
+        .onChange(of: router.isHandwritingDockOpen) { _, _ in syncSearchActiveState() }
+    }
+
+    private var isLaunchHomeTargetVisible: Bool {
+        #if os(iOS)
+        return router.iosTab == .discover && router.discoverPath.isEmpty
+        #else
+        return true
+        #endif
+    }
+
+    private func syncSearchActiveState() {
+        let next = isSearchFocused
+            || (viewModel?.isQueryActive == true)
+            || (viewModel?.activeJLPTBrowseLevel != nil)
+            || router.isHandwritingDockOpen
+        guard next != isSearchActive else { return }
+        withAnimation(reduceMotion ? .easeOut(duration: 0.18) : Motion.safariSnappy) {
+            isSearchActive = next
+        }
+    }
+
+    private func cancelActiveSearch(viewModel: SearchViewModel) {
+        withAnimation(reduceMotion ? .easeOut(duration: 0.18) : Motion.safariSnappy) {
+            isSearchActive = false
+            router.isHandwritingDockOpen = false
+            viewModel.clearQuery()
+        }
+        dismissSystemKeyboard()
+    }
+
+    private func runBootstrapFlow() async {
+        await dependencies.bootstrap()
+        guard !Task.isCancelled else { return }
+
+        if case .failed = dependencies.bootState {
+            launchCoordinator.complete()
+            return
+        }
+
+        guard dependencies.isReady else { return }
+
+        if viewModel == nil {
+            let vm = SearchViewModel(database: dependencies.database)
+            vm.loadInitialIfNeeded()
+            viewModel = vm
+        }
+        launchCoordinator.markAppReady()
+        router.consumePendingSelectionIfNeeded(from: dependencies)
+        router.consumeRequestedSearchIfNeeded(from: dependencies, viewModel: viewModel) {
+            isSearchFocused = true
+        }
+        await dependencies.warmUpSecondaryServices(modelContext: modelContext)
     }
 
     private func ocrScannerSheet(viewModel: SearchViewModel) -> some View {
@@ -225,6 +292,7 @@ public struct RootView: View {
                 }
                 if let resolved {
                     #if os(macOS)
+                    router.isShowingMacHistory = false
                     router.selection = resolved
                     #else
                     if inDiscoverTab {
@@ -232,7 +300,7 @@ public struct RootView: View {
                         router.discoverPath.append(resolved)
                     } else {
                         router.iosTab = .search
-                        router.navigationPath.append(resolved)
+                        router.navigationPath.append(.entry(resolved))
                     }
                     #endif
                     return
@@ -240,6 +308,7 @@ public struct RootView: View {
             }
             viewModel.query = entry.title
             #if os(macOS)
+            router.isShowingMacHistory = false
             router.macSection = .search
             #else
             router.iosTab = .search
@@ -300,6 +369,8 @@ public struct RootView: View {
             MacSidebarView(
                 router: router,
                 viewModel: viewModel,
+                launchNamespace: launchEmblemNamespace,
+                isLaunchEmblemDocked: launchCoordinator.isEmblemDocked,
                 onOpenHistoryEntry: { entry in
                     openHistoryEntry(entry, viewModel: viewModel)
                 }
@@ -372,78 +443,103 @@ public struct RootView: View {
         @Bindable var bindableVM = viewModel
         switch router.macSection {
         case .search:
-            VStack(spacing: 0) {
-                VStack(alignment: .leading, spacing: 8) {
-                    SearchBarView(
-                        query: $bindableVM.query,
-                        liveKanaPreview: viewModel.liveKanaPreview,
-                        liveRomajiPreview: viewModel.liveRomajiPreview,
-                        isSearching: viewModel.isSearching,
-                        isListeningVoice: dependencies.voiceInputService.isListening,
-                        isHandwritingActive: router.isHandwritingDockOpen,
-                        isFocused: $isSearchFocused,
-                        onSubmitSearch: {
-                            recordSubmittedQueryWhenReady(viewModel.query, viewModel: viewModel)
-                        },
-                        onApplyKanaConversion: { viewModel.applyLiveKanaConversion() },
-                        onOpenHandwriting: {
-                            if router.isHandwritingDockOpen {
-                                switchToSystemKeyboard()
-                            } else {
-                                openHandwritingDock()
-                            }
-                        },
-                        onRequestKeyboardFromHandwriting: {
-                            switchToSystemKeyboard()
-                        },
-                        onOpenOCR: { router.isShowingOCR = true },
-                        onToggleVoice: { router.isShowingVoiceInput = true }
-                    )
-
-                    SearchScopeBar(selectedTab: $bindableVM.selectedTab, viewModel: viewModel)
-                }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
-                .background(.bar)
-
-                Divider().overlay(KotoTheme.editorialSeparator)
-
-                SearchResultsListView(
-                    viewModel: viewModel,
-                    selection: $router.selection,
+            if router.isShowingMacHistory {
+                SearchHistoryScreen(
                     onOpenHistoryEntry: { entry in
                         openHistoryEntry(entry, viewModel: viewModel)
                     },
                     onSearchHistoryQuery: { query in
                         viewModel.query = query
+                        router.isShowingMacHistory = false
                     },
-                    onClearHistory: { router.clearSearchHistory(searchHistory, in: modelContext) },
-                    onSelectJLPT: { viewModel.browseJLPTLevel($0) },
-                    onOpenHandwriting: {
-                        openHandwritingDock()
-                    },
-                    onOpenOCR: { router.isShowingOCR = true },
-                    onOpenVoice: { router.isShowingVoiceInput = true },
-                    onSelectForNavigation: { item in
-                        router.selection = item
-                    }
+                    onClearHistory: { router.clearLegacySearchHistory(in: modelContext) },
+                    onDismissMac: { router.isShowingMacHistory = false }
                 )
-                .background(AmbientCanvasView())
-                .safeAreaInset(edge: .bottom) {
-                    if router.isHandwritingDockOpen {
-                        HandwritingDockView(
-                            query: $bindableVM.query,
-                            onSwitchToKeyboard: {
-                                switchToSystemKeyboard()
-                            },
-                            onFinishSearch: {
-                                withAnimation(reduceMotion ? nil : Motion.nintendoSnap) {
-                                    router.isHandwritingDockOpen = false
+            } else {
+                VStack(spacing: 0) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 8) {
+                            SearchBarView(
+                                query: $bindableVM.query,
+                                liveKanaPreview: viewModel.liveKanaPreview,
+                                liveRomajiPreview: viewModel.liveRomajiPreview,
+                                isSearching: viewModel.isSearching,
+                                isListeningVoice: dependencies.voiceInputService.isListening,
+                                isHandwritingActive: router.isHandwritingDockOpen,
+                                isFocused: $isSearchFocused,
+                                isSearchActive: $isSearchActive,
+                                promptText: viewModel.directionMode.promptHint,
+                                onSubmitSearch: {
+                                    recordSubmittedQueryWhenReady(viewModel.query, viewModel: viewModel)
+                                },
+                                onApplyKanaConversion: { viewModel.applyLiveKanaConversion() },
+                                onOpenHandwriting: {
+                                    if router.isHandwritingDockOpen {
+                                        switchToSystemKeyboard()
+                                    } else {
+                                        openHandwritingDock()
+                                    }
+                                },
+                                onRequestKeyboardFromHandwriting: {
+                                    switchToSystemKeyboard()
+                                },
+                                onOpenOCR: { router.isShowingOCR = true },
+                                onToggleVoice: { router.isShowingVoiceInput = true },
+                                onOpenHistory: { router.openFullHistory() },
+                                onCancel: {
+                                    cancelActiveSearch(viewModel: viewModel)
                                 }
-                                recordSubmittedQueryWhenReady(viewModel.query, viewModel: viewModel)
-                            }
-                        )
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                            )
+
+                            searchMenu(viewModel: viewModel)
+                        }
+
+                        SearchScopeBar(selectedTab: $bindableVM.selectedTab, viewModel: viewModel)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
+                    .background(.bar)
+
+                    Divider().overlay(KotoTheme.editorialSeparator)
+
+                    SearchResultsListView(
+                        viewModel: viewModel,
+                        selection: $router.selection,
+                        onOpenHistoryEntry: { entry in
+                            openHistoryEntry(entry, viewModel: viewModel)
+                        },
+                        onSearchHistoryQuery: { query in
+                            viewModel.query = query
+                        },
+                        onOpenFullHistory: { router.openFullHistory() },
+                        onClearHistory: { router.clearLegacySearchHistory(in: modelContext) },
+                        onSelectJLPT: { viewModel.browseJLPTLevel($0) },
+                        onOpenHandwriting: {
+                            openHandwritingDock()
+                        },
+                        onOpenOCR: { router.isShowingOCR = true },
+                        onOpenVoice: { router.isShowingVoiceInput = true },
+                        onSelectForNavigation: { item in
+                            router.selection = item
+                        }
+                    )
+                    .background(AmbientCanvasView())
+                    .safeAreaInset(edge: .bottom) {
+                        if router.isHandwritingDockOpen {
+                            HandwritingDockView(
+                                query: $bindableVM.query,
+                                onSwitchToKeyboard: {
+                                    switchToSystemKeyboard()
+                                },
+                                onFinishSearch: {
+                                    withAnimation(reduceMotion ? nil : Motion.nintendoSnap) {
+                                        router.isHandwritingDockOpen = false
+                                    }
+                                    recordSubmittedQueryWhenReady(viewModel.query, viewModel: viewModel)
+                                }
+                            )
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                        }
                     }
                 }
             }
@@ -468,6 +564,80 @@ public struct RootView: View {
     }
     #endif
 
+    @ViewBuilder
+    private func searchMenu(viewModel: SearchViewModel) -> some View {
+        Menu {
+            Button {
+                HapticService.selection()
+                router.openFullHistory()
+            } label: {
+                Label("Lịch sử tra cứu", systemImage: "clock.arrow.circlepath")
+            }
+
+            Menu {
+                ForEach(SearchDirectionMode.allCases) { mode in
+                    Button {
+                        HapticService.selection()
+                        viewModel.directionMode = mode
+                    } label: {
+                        Label(
+                            mode.rawValue,
+                            systemImage: viewModel.directionMode == mode ? "checkmark" : "arrow.left.arrow.right"
+                        )
+                    }
+                }
+            } label: {
+                Label("Chế độ tra cứu", systemImage: "arrow.left.arrow.right")
+            }
+
+            Menu {
+                Button {
+                    HapticService.selection()
+                    viewModel.jlptFilter = nil
+                } label: {
+                    Label("Tất cả cấp độ", systemImage: viewModel.jlptFilter == nil ? "checkmark" : "circle")
+                }
+                ForEach([5, 4, 3, 2, 1], id: \.self) { level in
+                    Button {
+                        HapticService.selection()
+                        viewModel.jlptFilter = level
+                    } label: {
+                        Label(
+                            KotoTheme.studyTierDisplayName(for: level, showJLPT: showJLPTBadges),
+                            systemImage: viewModel.jlptFilter == level ? "checkmark" : "circle"
+                        )
+                    }
+                }
+            } label: {
+                Label("Bộ lọc cấp độ", systemImage: "books.vertical")
+            }
+
+            Section("Công cụ nhập liệu") {
+                Button {
+                    openHandwritingDock()
+                } label: {
+                    Label("Vẽ tay Kana / Kanji", systemImage: "scribble.variable")
+                }
+                Button {
+                    router.isShowingOCR = true
+                } label: {
+                    Label("Quét Camera (OCR)", systemImage: "text.viewfinder")
+                }
+                Button {
+                    router.isShowingVoiceInput = true
+                } label: {
+                    Label("Tìm bằng giọng nói", systemImage: "mic.fill")
+                }
+            }
+        } label: {
+            Image(systemName: "ellipsis.circle")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(KotoTheme.aizomeIndigo)
+        }
+        .accessibilityLabel("Tuỳ chọn tra cứu")
+        .help("Tuỳ chọn tra cứu")
+    }
+
     // MARK: - iOS 4-Tab Architecture + Inline Wide Handwriting Dock
 
     #if os(iOS)
@@ -479,7 +649,7 @@ public struct RootView: View {
                     iosDiscoverTab(viewModel: viewModel)
                 }
 
-                Tab("Ngữ pháp", systemImage: "book.closed.fill", value: IOSTab.grammar) {
+                Tab("Khám phá", systemImage: "books.vertical.fill", value: IOSTab.grammar) {
                     iosGrammarTab()
                 }
 
@@ -509,7 +679,7 @@ public struct RootView: View {
                     .tag(IOSTab.discover)
 
                 iosGrammarTab()
-                    .tabItem { Label("Ngữ pháp", systemImage: "book.closed.fill") }
+                    .tabItem { Label("Khám phá", systemImage: "books.vertical.fill") }
                     .tag(IOSTab.grammar)
 
                 iosTranslateTab()
@@ -558,6 +728,8 @@ public struct RootView: View {
         NavigationStack(path: $router.discoverPath) {
             HomeDashboardView(
                 heroNamespace: heroZoomNamespace,
+                launchNamespace: launchEmblemNamespace,
+                isLaunchEmblemDocked: launchCoordinator.isEmblemDocked,
                 onOpenHandwriting: {
                     router.isShowingHandwritingSheet = true
                 },
@@ -576,7 +748,7 @@ public struct RootView: View {
                     router.iosTab = .search
                 },
                 onClearHistory: {
-                    router.clearSearchHistory(searchHistory, in: modelContext)
+                    router.clearLegacySearchHistory(in: modelContext)
                 },
                 onSelectJLPT: { level in
                     router.activeJLPTLevel = level
@@ -638,6 +810,8 @@ public struct RootView: View {
                         isListeningVoice: dependencies.voiceInputService.isListening,
                         isHandwritingActive: router.isHandwritingDockOpen,
                         isFocused: $isSearchFocused,
+                        isSearchActive: $isSearchActive,
+                        promptText: viewModel.directionMode.promptHint,
                         onSubmitSearch: {
                             recordSubmittedQueryWhenReady(viewModel.query, viewModel: viewModel)
                         },
@@ -653,10 +827,27 @@ public struct RootView: View {
                             switchToSystemKeyboard()
                         },
                         onOpenOCR: { router.isShowingOCR = true },
-                        onToggleVoice: { router.isShowingVoiceInput = true }
+                        onToggleVoice: { router.isShowingVoiceInput = true },
+                        onOpenHistory: { router.openFullHistory() },
+                        onCancel: {
+                            cancelActiveSearch(viewModel: viewModel)
+                        }
                     )
 
-                    SearchScopeBar(selectedTab: $bindableVM.selectedTab, viewModel: viewModel)
+                    if isSearchActive {
+                        SearchScopeBar(selectedTab: $bindableVM.selectedTab, viewModel: viewModel)
+                            .transition(
+                                reduceMotion
+                                    ? .opacity
+                                    : .asymmetric(
+                                        insertion: .opacity
+                                            .combined(with: .move(edge: .top))
+                                            .combined(with: .scale(scale: 0.96, anchor: .top)),
+                                        removal: .opacity
+                                            .combined(with: .scale(scale: 0.96, anchor: .top))
+                                    )
+                            )
+                    }
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
@@ -673,7 +864,8 @@ public struct RootView: View {
                     onSearchHistoryQuery: { query in
                         viewModel.query = query
                     },
-                    onClearHistory: { router.clearSearchHistory(searchHistory, in: modelContext) },
+                    onOpenFullHistory: { router.openFullHistory() },
+                    onClearHistory: { router.clearLegacySearchHistory(in: modelContext) },
                     onSelectJLPT: { viewModel.browseJLPTLevel($0) },
                     onOpenHandwriting: {
                         openHandwritingDock()
@@ -681,7 +873,7 @@ public struct RootView: View {
                     onOpenOCR: { router.isShowingOCR = true },
                     onOpenVoice: { router.isShowingVoiceInput = true },
                     onSelectForNavigation: { item in
-                        router.navigationPath.append(item)
+                        router.navigationPath.append(.entry(item))
                     }
                 )
             }
@@ -711,11 +903,29 @@ public struct RootView: View {
             }
             .navigationTitle("Tìm kiếm")
             .navigationBarTitleDisplayMode(.inline)
-            .navigationDestination(for: DictionarySelection.self) { item in
-                detailPane(for: item, showsInlineSideContent: true) { next in
-                    router.navigationPath.append(next)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    searchMenu(viewModel: viewModel)
                 }
-                .navigationBarTitleDisplayMode(.inline)
+            }
+            .navigationDestination(for: SearchRoute.self) { route in
+                switch route {
+                case .history:
+                    SearchHistoryScreen(
+                        onOpenHistoryEntry: { entry in
+                            openHistoryEntry(entry, viewModel: viewModel)
+                        },
+                        onSearchHistoryQuery: { query in
+                            viewModel.query = query
+                        },
+                        onClearHistory: { router.clearLegacySearchHistory(in: modelContext) }
+                    )
+                case .entry(let item):
+                    detailPane(for: item, showsInlineSideContent: true) { next in
+                        router.navigationPath.append(.entry(next))
+                    }
+                    .navigationBarTitleDisplayMode(.inline)
+                }
             }
         }
     }

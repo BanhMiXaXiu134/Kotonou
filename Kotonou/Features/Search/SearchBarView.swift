@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Floating Liquid Glass search bar with automatic Japanese/Vietnamese script detection,
-/// live Romaji-to-Kana pill, inline Clear, Handwriting, OCR, and Voice triggers.
+/// Floating Safari-style iOS 26/27 Liquid Glass search bar driven by a single shared `isSearchActive` binding
+/// and one persistent trailing Liquid Glass orb that morphs cleanly between resting (History) and active (Cancel).
 public struct SearchBarView: View {
     @Binding var query: String
     let liveKanaPreview: String?
@@ -10,14 +10,22 @@ public struct SearchBarView: View {
     let isListeningVoice: Bool
     var isHandwritingActive: Bool = false
     var isFocused: FocusState<Bool>.Binding
-    var showCancelButton: Bool = false
+    @Binding var isSearchActive: Bool
+    var promptText: String = "Tra Kanji, Kana, Romaji, Tiếng Việt..."
     var onSubmitSearch: () -> Void
     var onApplyKanaConversion: (() -> Void)? = nil
     var onOpenHandwriting: () -> Void
     var onRequestKeyboardFromHandwriting: (() -> Void)? = nil
     var onOpenOCR: () -> Void
     var onToggleVoice: () -> Void
-    var onCancel: (() -> Void)?
+    var onOpenHistory: (() -> Void)? = nil
+    var onCancel: (() -> Void)? = nil
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage(KotoSettingsKeys.showJLPTBadges) private var showJLPTBadges: Bool = false
+    @State private var hasQuery: Bool = false
+    @State private var hasRomajiPreview: Bool = false
+    @Namespace private var searchGlassNS
 
     public init(
         query: Binding<String>,
@@ -27,13 +35,15 @@ public struct SearchBarView: View {
         isListeningVoice: Bool = false,
         isHandwritingActive: Bool = false,
         isFocused: FocusState<Bool>.Binding,
-        showCancelButton: Bool = false,
+        isSearchActive: Binding<Bool>,
+        promptText: String = "Tra Kanji, Kana, Romaji, Tiếng Việt...",
         onSubmitSearch: @escaping () -> Void = {},
         onApplyKanaConversion: (() -> Void)? = nil,
         onOpenHandwriting: @escaping () -> Void = {},
         onRequestKeyboardFromHandwriting: (() -> Void)? = nil,
         onOpenOCR: @escaping () -> Void = {},
         onToggleVoice: @escaping () -> Void = {},
+        onOpenHistory: (() -> Void)? = nil,
         onCancel: (() -> Void)? = nil
     ) {
         self._query = query
@@ -43,121 +53,43 @@ public struct SearchBarView: View {
         self.isListeningVoice = isListeningVoice
         self.isHandwritingActive = isHandwritingActive
         self.isFocused = isFocused
-        self.showCancelButton = showCancelButton
+        self._isSearchActive = isSearchActive
+        self.promptText = promptText
         self.onSubmitSearch = onSubmitSearch
         self.onApplyKanaConversion = onApplyKanaConversion
         self.onOpenHandwriting = onOpenHandwriting
         self.onRequestKeyboardFromHandwriting = onRequestKeyboardFromHandwriting
         self.onOpenOCR = onOpenOCR
         self.onToggleVoice = onToggleVoice
+        self.onOpenHistory = onOpenHistory
         self.onCancel = onCancel
+    }
+
+    private var currentRomajiPair: (romaji: String, kana: String)? {
+        if let liveRomajiPreview {
+            return liveRomajiPreview
+        }
+        if let liveKanaPreview {
+            return (query, liveKanaPreview)
+        }
+        return nil
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                HStack(spacing: 8) {
-                    Image(systemName: "magnifyingglass")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(isFocused.wrappedValue ? KotoTheme.aizomeIndigo : KotoTheme.inkSecondary)
+            AdaptiveGlassContainer(spacing: 16) {
+                HStack(spacing: 10) {
+                    searchPill
+                        .adaptiveGlassEffectID("searchCapsule", in: searchGlassNS)
+                        .adaptiveGlassTransitionMatchedGeometry()
 
-                    ZStack(alignment: .leading) {
-                        TextField("Tra Kanji, Kana, Romaji, Tiếng Việt...", text: $query)
-                            .font(.body)
-                            .foregroundStyle(KotoTheme.inkPrimary)
-                            .textFieldStyle(.plain)
-                            .autocorrectionDisabled(true)
-                            #if os(iOS)
-                            .textInputAutocapitalization(.never)
-                            .submitLabel(.search)
-                            #endif
-                            .focused(isFocused)
-                            .onSubmit(onSubmitSearch)
-
-                        if isHandwritingActive, let onRequestKeyboardFromHandwriting {
-                            Color.clear
-                                .contentShape(Rectangle())
-                                .onTapGesture {
-                                    onRequestKeyboardFromHandwriting()
-                                }
-                        }
-                    }
-
-                    if isSearching {
-                        ProgressView()
-                            .controlSize(.small)
-                    }
-
-                    if !query.isEmpty {
-                        Button {
-                            HapticService.selection()
-                            query = ""
-                            if !isHandwritingActive {
-                                isFocused.wrappedValue = true
-                            }
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .font(.subheadline)
-                                .foregroundStyle(KotoTheme.inkTertiary)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Xoá tìm kiếm")
-                    }
-
-                    Rectangle()
-                        .fill(KotoTheme.editorialSeparator)
-                        .frame(width: 1, height: 18)
-
-                    HStack(spacing: 10) {
-                        Button(action: onOpenHandwriting) {
-                            Image(systemName: "scribble.variable")
-                                .font(.system(size: 15, weight: isHandwritingActive ? .bold : .medium))
-                                .foregroundStyle(isHandwritingActive ? KotoTheme.aizomeIndigo : KotoTheme.inkSecondary)
-                                .padding(4)
-                                .background(
-                                    isHandwritingActive ? KotoTheme.aizomeSoftSurface : Color.clear,
-                                    in: RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                )
-                        }
-                        .buttonStyle(.tactile)
-                        .help("Vẽ Kana / Kanji")
-                        .accessibilityLabel("Vẽ Kana / Kanji")
-
-                        Button(action: onOpenOCR) {
-                            Image(systemName: "text.viewfinder")
-                                .font(.system(size: 15, weight: .medium))
-                                .foregroundStyle(KotoTheme.inkSecondary)
-                        }
-                        .buttonStyle(.tactile)
-                        .help("Quét chữ tiếng Nhật (OCR)")
-                        .accessibilityLabel("Quét chữ tiếng Nhật OCR")
-
-                        Button(action: onToggleVoice) {
-                            Image(systemName: isListeningVoice ? "waveform" : "mic.fill")
-                                .font(.system(size: 15, weight: .medium))
-                                .foregroundStyle(isListeningVoice ? KotoTheme.hanVietAccent : KotoTheme.inkSecondary)
-                        }
-                        .buttonStyle(.tactile)
-                        .help(isListeningVoice ? "Dừng nhận giọng nói" : "Tìm bằng giọng nói")
-                        .accessibilityLabel("Tìm bằng giọng nói")
-                    }
-                }
-                .padding(.horizontal, 12)
-                .frame(height: 42)
-                .liquidGlassCapsule(interactive: false)
-
-                if showCancelButton, let onCancel {
-                    Button("Huỷ") {
-                        HapticService.selection()
-                        onCancel()
-                    }
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(KotoTheme.aizomeIndigo)
-                    .buttonStyle(.plain)
+                    trailingOrbButton
+                        .adaptiveGlassEffectID("searchTrailingOrb", in: searchGlassNS)
+                        .adaptiveGlassTransitionMatchedGeometry()
                 }
             }
 
-            if let pair = liveRomajiPreview {
+            if hasRomajiPreview, let pair = currentRomajiPair {
                 RomajiConversionPill(romaji: pair.romaji, kana: pair.kana) {
                     if let onApplyKanaConversion {
                         onApplyKanaConversion()
@@ -166,17 +98,187 @@ public struct SearchBarView: View {
                     }
                 }
                 .padding(.leading, 4)
-            } else if let liveKanaPreview {
-                RomajiConversionPill(romaji: query, kana: liveKanaPreview) {
-                    if let onApplyKanaConversion {
-                        onApplyKanaConversion()
-                    } else {
-                        query = liveKanaPreview
-                    }
-                }
-                .padding(.leading, 4)
+                .transition(
+                    reduceMotion
+                        ? .opacity
+                        : .asymmetric(
+                            insertion: .opacity
+                                .combined(with: .move(edge: .top))
+                                .combined(with: .scale(scale: 0.96, anchor: .top)),
+                            removal: .opacity
+                                .combined(with: .scale(scale: 0.96, anchor: .top))
+                        )
+                )
             }
         }
+        .onAppear {
+            hasQuery = !query.isEmpty
+            hasRomajiPreview = currentRomajiPair != nil
+        }
+        .onChange(of: query.isEmpty) { _, isEmpty in
+            withAnimation(reduceMotion ? .easeOut(duration: 0.15) : Motion.safariSnappy) {
+                hasQuery = !isEmpty
+            }
+        }
+        .onChange(of: currentRomajiPair?.kana) { _, newKana in
+            withAnimation(reduceMotion ? .easeOut(duration: 0.15) : Motion.safariSnappy) {
+                hasRomajiPreview = newKana != nil
+            }
+        }
+    }
+
+    private var searchPill: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 14, weight: isSearchActive ? .bold : .semibold))
+                .foregroundStyle(isSearchActive ? KotoTheme.aizomeIndigo : KotoTheme.inkSecondary)
+                .scaleEffect(isSearchActive && !reduceMotion ? 1.05 : 1.0)
+
+            ZStack(alignment: .leading) {
+                TextField(promptText, text: $query)
+                    .font(.body)
+                    .foregroundStyle(KotoTheme.inkPrimary)
+                    .textFieldStyle(.plain)
+                    .autocorrectionDisabled(true)
+                    #if os(iOS)
+                    .textInputAutocapitalization(.never)
+                    .submitLabel(.search)
+                    #endif
+                    .focused(isFocused)
+                    .onSubmit(onSubmitSearch)
+                    // Keep typing 100% crisp at 120Hz without per-keystroke text layout animation.
+                    .transaction { $0.animation = nil }
+
+                if isHandwritingActive, let onRequestKeyboardFromHandwriting {
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            onRequestKeyboardFromHandwriting()
+                        }
+                }
+            }
+
+            if isSearching {
+                ProgressView()
+                    .controlSize(.small)
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
+            }
+
+            if hasQuery {
+                Button {
+                    HapticService.selection()
+                    withAnimation(reduceMotion ? .easeOut(duration: 0.15) : Motion.safariSnappy) {
+                        query = ""
+                    }
+                    if !isHandwritingActive {
+                        isFocused.wrappedValue = true
+                    }
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 16))
+                        .foregroundStyle(KotoTheme.inkTertiary)
+                }
+                .buttonStyle(.tactile)
+                .accessibilityLabel("Xoá tìm kiếm")
+                .transition(.scale(scale: 0.6).combined(with: .opacity))
+            } else {
+                HStack(spacing: 10) {
+                    Rectangle()
+                        .fill(KotoTheme.editorialSeparator)
+                        .frame(width: 1, height: 18)
+
+                    Button(action: onOpenHandwriting) {
+                        Image(systemName: "scribble.variable")
+                            .font(.system(size: 15, weight: isHandwritingActive ? .bold : .medium))
+                            .foregroundStyle(isHandwritingActive ? KotoTheme.aizomeIndigo : KotoTheme.inkSecondary)
+                            .padding(4)
+                            .background(
+                                isHandwritingActive ? KotoTheme.aizomeSoftSurface : Color.clear,
+                                in: RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            )
+                    }
+                    .buttonStyle(.tactile)
+                    .help("Vẽ Kana / Kanji")
+                    .accessibilityLabel("Vẽ Kana / Kanji")
+
+                    Button(action: onOpenOCR) {
+                        Image(systemName: "text.viewfinder")
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundStyle(KotoTheme.inkSecondary)
+                    }
+                    .buttonStyle(.tactile)
+                    .help("Quét chữ tiếng Nhật (OCR)")
+                    .accessibilityLabel("Quét chữ tiếng Nhật OCR")
+
+                    Button(action: onToggleVoice) {
+                        Image(systemName: isListeningVoice ? "waveform" : "mic.fill")
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundStyle(isListeningVoice ? KotoTheme.hanVietAccent : KotoTheme.inkSecondary)
+                    }
+                    .buttonStyle(.tactile)
+                    .help(isListeningVoice ? "Dừng nhận giọng nói" : "Tìm bằng giọng nói")
+                    .accessibilityLabel("Tìm bằng giọng nói")
+                }
+                .transition(.scale(scale: 0.78).combined(with: .opacity))
+            }
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 44)
+        .liquidGlassCapsule(
+            tint: isSearchActive ? KotoTheme.aizomeIndigo.opacity(0.06) : nil,
+            interactive: false
+        )
+        .overlay(
+            Capsule()
+                .strokeBorder(
+                    isSearchActive ? KotoTheme.aizomeIndigo.opacity(0.28) : Color.clear,
+                    lineWidth: 1.0
+                )
+        )
+    }
+
+    private var trailingOrbButton: some View {
+        Button {
+            HapticService.selection()
+            if isSearchActive {
+                if let onCancel {
+                    onCancel()
+                } else {
+                    isFocused.wrappedValue = false
+                    withAnimation(reduceMotion ? .easeOut(duration: 0.16) : Motion.safariSnappy) {
+                        isSearchActive = false
+                        query = ""
+                    }
+                }
+            } else {
+                onOpenHistory?()
+            }
+        } label: {
+            Group {
+                #if compiler(>=6.2)
+                if #available(iOS 18.0, macOS 15.0, *) {
+                    Image(systemName: isSearchActive ? "xmark" : "clock.arrow.circlepath")
+                        .contentTransition(.symbolEffect(.replace.offUp.byLayer))
+                } else {
+                    Image(systemName: isSearchActive ? "xmark" : "clock.arrow.circlepath")
+                        .contentTransition(.symbolEffect(.replace))
+                }
+                #else
+                Image(systemName: isSearchActive ? "xmark" : "clock.arrow.circlepath")
+                    .contentTransition(.symbolEffect(.replace))
+                #endif
+            }
+            .font(.system(size: 14, weight: .bold))
+            .foregroundStyle(isSearchActive ? KotoTheme.inkPrimary : KotoTheme.aizomeIndigo)
+            .frame(width: 42, height: 42)
+            .liquidGlassCircle(
+                tint: isSearchActive ? nil : KotoTheme.aizomeIndigo.opacity(0.08),
+                interactive: true
+            )
+        }
+        .buttonStyle(.tactile)
+        .accessibilityLabel(isSearchActive ? "Huỷ tìm kiếm" : "Mở lịch sử tra cứu")
+        .help(isSearchActive ? "Huỷ tìm kiếm" : "Lịch sử tra cứu")
     }
 }
 
@@ -207,9 +309,9 @@ public struct RomajiConversionPill: View {
                     .font(.caption.weight(.bold))
                     .foregroundStyle(KotoTheme.aizomeIndigo)
             }
-            .padding(.horizontal, 9)
-            .padding(.vertical, 3)
-            .background(KotoTheme.aizomeSoftSurface, in: Capsule())
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .liquidGlassCapsule(tint: KotoTheme.aizomeIndigo.opacity(0.14), interactive: true)
         }
         .buttonStyle(.tactile)
         .help("Chuyển sang \(kana)")
@@ -223,6 +325,7 @@ public struct SearchScopeBar: View {
     let viewModel: SearchViewModel
     @Namespace private var scopeNamespace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage(KotoSettingsKeys.showJLPTBadges) private var showJLPTBadges: Bool = false
     @State private var hapticTick = 0
 
     public init(selectedTab: Binding<SearchFilterTab>, viewModel: SearchViewModel) {
@@ -245,7 +348,7 @@ public struct SearchScopeBar: View {
                             Button {
                                 hapticTick += 1
                                 HapticService.selection()
-                                withAnimation(reduceMotion ? nil : Motion.glassMorph) {
+                                withAnimation(reduceMotion ? .easeOut(duration: 0.15) : Motion.safariSnappy) {
                                     selectedTab = tab
                                 }
                             } label: {
@@ -279,7 +382,9 @@ public struct SearchScopeBar: View {
                                                 tint: KotoTheme.aizomeIndigo.opacity(0.18),
                                                 interactive: true
                                             )
+                                            .matchedGeometryEffect(id: "activeScopePill", in: scopeNamespace)
                                             .adaptiveGlassEffectID("activeScopePill", in: scopeNamespace)
+                                            .adaptiveGlassTransitionMatchedGeometry()
                                     }
                                 }
                                 .contentShape(Capsule())
@@ -290,6 +395,7 @@ public struct SearchScopeBar: View {
                     .padding(2)
                 }
             }
+            .animation(reduceMotion ? .easeOut(duration: 0.15) : Motion.safariSnappy, value: selectedTab)
 
             if showCounts {
                 Menu {
@@ -297,20 +403,23 @@ public struct SearchScopeBar: View {
                         HapticService.selection()
                         bindableVM.jlptFilter = nil
                     } label: {
-                        Label("Tất cả JLPT", systemImage: viewModel.jlptFilter == nil ? "checkmark" : "circle")
+                        Label("Tất cả cấp độ", systemImage: viewModel.jlptFilter == nil ? "checkmark" : "circle")
                     }
                     ForEach([5, 4, 3, 2, 1], id: \.self) { lvl in
                         Button {
                             HapticService.selection()
                             bindableVM.jlptFilter = lvl
                         } label: {
-                            Label("JLPT N\(lvl)", systemImage: viewModel.jlptFilter == lvl ? "checkmark" : "circle")
+                            Label(
+                                KotoTheme.studyTierDisplayName(for: lvl, showJLPT: showJLPTBadges),
+                                systemImage: viewModel.jlptFilter == lvl ? "checkmark" : "circle"
+                            )
                         }
                     }
                 } label: {
                     let activeLevel = viewModel.jlptFilter
                     HStack(spacing: 3) {
-                        Text(activeLevel.map { "N\($0)" } ?? "JLPT")
+                        Text(activeLevel.map { KotoTheme.studyTierShortLabel(for: $0, showJLPT: showJLPTBadges) } ?? "Cấp độ")
                             .font(.system(size: 11, weight: .bold, design: .rounded))
                         Image(systemName: "line.3.horizontal.decrease")
                             .font(.system(size: 9, weight: .bold))
@@ -323,9 +432,11 @@ public struct SearchScopeBar: View {
                         in: Capsule()
                     )
                 }
-                .accessibilityLabel("Lọc theo cấp độ JLPT")
+                .accessibilityLabel("Lọc theo cấp độ tiếng Nhật")
+                .transition(.scale(scale: 0.82).combined(with: .opacity))
             }
         }
+        .animation(reduceMotion ? .easeOut(duration: 0.15) : Motion.safariSnappy, value: showCounts)
         #if os(iOS)
         .sensoryFeedback(.selection, trigger: hapticTick)
         #endif

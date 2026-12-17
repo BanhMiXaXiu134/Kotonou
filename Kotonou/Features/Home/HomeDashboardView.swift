@@ -9,6 +9,8 @@ import SwiftUI
 /// - Collectible Nintendo Stage Tiles for JLPT Grammar (`N5` -> `N1`)
 public struct HomeDashboardView: View {
     var heroNamespace: Namespace.ID?
+    var launchNamespace: Namespace.ID?
+    var isLaunchEmblemDocked: Bool
     let onOpenHandwriting: () -> Void
     let onOpenOCR: () -> Void
     let onOpenVoice: () -> Void
@@ -28,18 +30,19 @@ public struct HomeDashboardView: View {
     @Query private var savedItems: [SavedItem]
 
     @AppStorage("targetJLPTLevel") private var targetJLPTLevel: Int = 5
+    @AppStorage(KotoSettingsKeys.showJLPTBadges) private var showJLPTBadges: Bool = false
     @State private var stampStore = StudyStampStore.shared
     @State private var dailyPack: DailyStudyPack?
     @State private var grammarCountsByLevel: [Int: Int] = [:]
     @State private var didAppear = false
-    @State private var quickTranslateInput = ""
     @State private var isShowingDojoPopover = false
-    @State private var heroStrokePlayTrigger = 0
     @State private var hapticTick = 0
     @State private var dojoKanjiEntry: KanjiEntry?
 
     public init(
         heroNamespace: Namespace.ID? = nil,
+        launchNamespace: Namespace.ID? = nil,
+        isLaunchEmblemDocked: Bool = true,
         onOpenHandwriting: @escaping () -> Void,
         onOpenOCR: @escaping () -> Void,
         onOpenVoice: @escaping () -> Void,
@@ -55,6 +58,8 @@ public struct HomeDashboardView: View {
         onOpenSettings: @escaping () -> Void
     ) {
         self.heroNamespace = heroNamespace
+        self.launchNamespace = launchNamespace
+        self.isLaunchEmblemDocked = isLaunchEmblemDocked
         self.onOpenHandwriting = onOpenHandwriting
         self.onOpenOCR = onOpenOCR
         self.onOpenVoice = onOpenVoice
@@ -118,29 +123,17 @@ public struct HomeDashboardView: View {
                 .offset(y: didAppear || reduceMotion ? 0 : 10)
                 .animation(reduceMotion ? nil : Motion.nintendoSnap.delay(0.02), value: didAppear)
 
-                heroKanjiCalligraphyCard
-                    .opacity(didAppear ? 1 : 0)
-                    .offset(y: didAppear || reduceMotion ? 0 : 10)
-                    .animation(reduceMotion ? nil : Motion.nintendoSnap.delay(0.04), value: didAppear)
-
-                DailyKanjiQuizCard(
-                    targetJLPTLevel: targetJLPTLevel,
-                    preferredKanjiLiterals: preferredQuizKanjiLiterals,
-                    onSelectKanji: onSelectHeroKanji
+                DailyKanjiCardView(
+                    targetLevel: targetJLPTLevel,
+                    preferredLiterals: preferredQuizKanjiLiterals,
+                    onSelectKanji: onSelectHeroKanji,
+                    onOpenWritingPractice: { kanji in
+                        dojoKanjiEntry = kanji
+                    }
                 )
                 .opacity(didAppear ? 1 : 0)
                 .offset(y: didAppear || reduceMotion ? 0 : 10)
-                .animation(reduceMotion ? nil : Motion.nintendoSnap.delay(0.05), value: didAppear)
-
-                quickTranslateDashboardCard
-                    .opacity(didAppear ? 1 : 0)
-                    .offset(y: didAppear || reduceMotion ? 0 : 10)
-                    .animation(reduceMotion ? nil : Motion.nintendoSnap.delay(0.06), value: didAppear)
-
-                tactileInputDock
-                    .opacity(didAppear ? 1 : 0)
-                    .offset(y: didAppear || reduceMotion ? 0 : 10)
-                    .animation(reduceMotion ? nil : Motion.nintendoSnap.delay(0.07), value: didAppear)
+                .animation(reduceMotion ? nil : Motion.nintendoSnap.delay(0.04), value: didAppear)
 
                 jlptGrammarStageSection
                     .opacity(didAppear ? 1 : 0)
@@ -182,11 +175,14 @@ public struct HomeDashboardView: View {
                             HapticService.selection()
                             targetJLPTLevel = level
                         } label: {
-                            Label("Mục tiêu JLPT N\(level)", systemImage: targetJLPTLevel == level ? "checkmark" : "circle")
+                            Label(
+                                "Mục tiêu \(KotoTheme.studyTierDisplayName(for: level, showJLPT: showJLPTBadges))",
+                                systemImage: targetJLPTLevel == level ? "checkmark" : "circle"
+                            )
                         }
                     }
                 } label: {
-                    Text("N\(targetJLPTLevel)")
+                    Text(KotoTheme.studyTierShortLabel(for: targetJLPTLevel, showJLPT: showJLPTBadges))
                         .font(.subheadline.weight(.heavy))
                         .foregroundStyle(KotoTheme.jlptColor(for: targetJLPTLevel))
                         .padding(.horizontal, 10)
@@ -196,7 +192,7 @@ public struct HomeDashboardView: View {
                             interactive: true
                         )
                 }
-                .accessibilityLabel("Chọn mục tiêu JLPT N\(targetJLPTLevel)")
+                .accessibilityLabel("Chọn mục tiêu \(KotoTheme.studyTierDisplayName(for: targetJLPTLevel, showJLPT: showJLPTBadges))")
 
                 Button {
                     HapticService.selection()
@@ -234,7 +230,7 @@ public struct HomeDashboardView: View {
             await loadAllGrammarCounts()
         }
         .sheet(item: $dojoKanjiEntry) { kanji in
-            KanjiTracingDojoView(entry: kanji)
+            KanjiWritingPracticeView(entry: kanji)
         }
     }
 
@@ -248,7 +244,18 @@ public struct HomeDashboardView: View {
                     .font(.caption.weight(.medium))
                     .foregroundStyle(KotoTheme.inkSecondary)
 
-                KotonouBrandMark(size: .regular)
+                if let launchNamespace, !reduceMotion {
+                    if isLaunchEmblemDocked {
+                        KotonouBrandMark(size: .regular)
+                            .matchedGeometryEffect(id: "kotonouBrandEmblem", in: launchNamespace)
+                    } else {
+                        KotonouBrandMark(size: .regular)
+                            .opacity(0)
+                    }
+                } else {
+                    KotonouBrandMark(size: .regular)
+                        .opacity(isLaunchEmblemDocked ? 1 : 0)
+                }
             }
 
             Spacer(minLength: 8)
@@ -320,267 +327,15 @@ public struct HomeDashboardView: View {
         .presentationCompactAdaptation(.popover)
     }
 
-    // MARK: - Crisp Calligraphy Tile Card: "Hán tự hôm nay" (Zero Gradients)
-
-    @ViewBuilder
-    private var heroKanjiCalligraphyCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .center, spacing: 8) {
-                Text("HÁN TỰ HÔM NAY")
-                    .font(.caption.weight(.bold))
-                    .tracking(1.1)
-                    .foregroundStyle(KotoTheme.inkSecondary)
-                Spacer()
-                JLPTBadge(label: "N\(targetJLPTLevel)")
-            }
-
-            if let kanji = dailyPack?.kanjiOfDay {
-                heroKanjiTile(kanji)
-            } else {
-                ProgressView()
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.vertical, 28)
-                    .nintendoCard(cornerRadius: 20)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func heroKanjiTile(_ kanji: KanjiEntry) -> some View {
-        let card = HStack(alignment: .center, spacing: 14) {
-            HeroKanjiStrokeTile(
-                literal: kanji.literal,
-                strokePaths: kanji.strokePaths,
-                size: 100,
-                playTrigger: $heroStrokePlayTrigger
-            )
-
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
-                    if !kanji.hanViet.isEmpty {
-                        HanVietBadge(kanji.hanViet, prominent: true, tilted: false)
-                    }
-                    Text("\(kanji.strokeCount) nét")
-                        .font(.caption.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(KotoTheme.inkTertiary)
-                }
-
-                Text(VocabEntry.stripEnglishMarker(kanji.meaningVi))
-                    .font(.body.weight(.bold))
-                    .foregroundStyle(KotoTheme.inkPrimary)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
-
-                HStack(spacing: 8) {
-                    if !kanji.onyomi.isEmpty {
-                        Text(kanji.onyomi.prefix(2).joined(separator: "・"))
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(KotoTheme.aizomeIndigo)
-                            .lineLimit(1)
-                    }
-                    if !kanji.kunyomi.isEmpty {
-                        Text(kanji.kunyomi.prefix(2).joined(separator: "・"))
-                            .font(.caption)
-                            .foregroundStyle(KotoTheme.inkSecondary)
-                            .lineLimit(1)
-                    }
-                }
-
-                if !kanji.strokePaths.isEmpty {
-                    Button {
-                        hapticTick += 1
-                        HapticService.selection()
-                        dojoKanjiEntry = kanji
-                    } label: {
-                        Label("Luyện viết", systemImage: "pencil.and.outline")
-                            .font(.caption2.weight(.bold))
-                            .foregroundStyle(KotoTheme.hanVietAccent)
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 4)
-                            .background(KotoTheme.hanVietSoftSurface, in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.top, 2)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            VStack(spacing: 4) {
-                Text("今\n日")
-                    .font(KotoTheme.minchoFont(size: 10, weight: .bold))
-                    .lineSpacing(1)
-                    .foregroundStyle(KotoTheme.inkTertiary)
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(KotoTheme.inkTertiary)
-            }
-        }
-        .padding(14)
-        .nintendoCard(cornerRadius: 20)
-        .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .onTapGesture {
-            hapticTick += 1
-            HapticService.selection()
-            onSelectHeroKanji(kanji)
-        }
-
-        if #available(iOS 18.0, macOS 15.0, *), let heroNamespace {
-            card.matchedTransitionSource(id: "heroKanji-\(kanji.id)", in: heroNamespace)
-        } else {
-            card
-        }
-    }
-
-    // MARK: - Inline Quick-Translate Card (Zero PasteButton)
-
-    private var quickTranslateDashboardCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                DetailSectionHeader("Dịch nhanh Nhật ↔ Việt", systemImage: "character.bubble.fill")
-                Spacer()
-                Button("Mở rộng") {
-                    hapticTick += 1
-                    HapticService.selection()
-                    onQuickTranslate(quickTranslateInput)
-                }
-                .font(.caption.weight(.bold))
-                .foregroundStyle(KotoTheme.aizomeIndigo)
-                .buttonStyle(.plain)
-            }
-
-            HStack(spacing: 8) {
-                TextField("Nhập câu tiếng Nhật hoặc tiếng Việt...", text: $quickTranslateInput)
-                    .font(.subheadline)
-                    .textFieldStyle(.plain)
-                    #if os(iOS)
-                    .submitLabel(.go)
-                    #endif
-                    .onSubmit {
-                        let trimmed = quickTranslateInput.trimmingCharacters(in: .whitespacesAndNewlines)
-                        if !trimmed.isEmpty {
-                            hapticTick += 1
-                            HapticService.impact(.light)
-                            onQuickTranslate(trimmed)
-                        }
-                    }
-
-                if !quickTranslateInput.isEmpty {
-                    Button {
-                        quickTranslateInput = ""
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.subheadline)
-                            .foregroundStyle(KotoTheme.inkTertiary)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .background(KotoTheme.editorialSubtleSurface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-
-            HStack(spacing: 10) {
-                Button {
-                    hapticTick += 1
-                    HapticService.selection()
-                    if let pasted = ClipboardHelper.readString()?.trimmingCharacters(in: .whitespacesAndNewlines),
-                       !pasted.isEmpty {
-                        quickTranslateInput = pasted
-                        onQuickTranslate(pasted)
-                    }
-                } label: {
-                    Label("Dán", systemImage: "doc.on.clipboard")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(KotoTheme.aizomeIndigo)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 7)
-                        .background(KotoTheme.aizomeSoftSurface, in: Capsule())
-                }
-                .buttonStyle(.plain)
-
-                Button {
-                    hapticTick += 1
-                    HapticService.selection()
-                    onOpenVoice()
-                } label: {
-                    Label("Nói", systemImage: "mic.fill")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(KotoTheme.inkSecondary)
-                }
-                .buttonStyle(.plain)
-
-                Button {
-                    hapticTick += 1
-                    HapticService.selection()
-                    onOpenOCR()
-                } label: {
-                    Label("Quét", systemImage: "text.viewfinder")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(KotoTheme.inkSecondary)
-                }
-                .buttonStyle(.plain)
-
-                Spacer()
-
-                Button {
-                    hapticTick += 1
-                    HapticService.impact(.light)
-                    onQuickTranslate(quickTranslateInput)
-                } label: {
-                    Text("Dịch ngay")
-                        .font(.caption.weight(.bold))
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 8)
-                }
-                .buttonStyle(.nintendoKeycap(color: KotoTheme.aizomeIndigo, foreground: .white, cornerRadius: 12))
-            }
-        }
-        .padding(14)
-        .nintendoCard(cornerRadius: 20)
-    }
-
-    // MARK: - Tactile Input Keycap Dock
-
-    private var tactileInputDock: some View {
-        HStack(spacing: 10) {
-            dockKeycapButton(icon: "scribble.variable", title: "Vẽ tay", tint: KotoTheme.hanVietAccent, action: onOpenHandwriting)
-            dockKeycapButton(icon: "text.viewfinder", title: "Quét ảnh", tint: KotoTheme.aizomeIndigo, action: onOpenOCR)
-            dockKeycapButton(icon: "mic.fill", title: "Nói", tint: KotoTheme.jlptColor(for: 5), action: onOpenVoice)
-            dockKeycapButton(icon: "character.bubble", title: "Dịch câu", tint: KotoTheme.jlptColor(for: 1), action: onOpenTranslate)
-        }
-    }
-
-    private func dockKeycapButton(icon: String, title: String, tint: Color, action: @escaping () -> Void) -> some View {
-        Button {
-            hapticTick += 1
-            HapticService.impact(.light)
-            action()
-        } label: {
-            VStack(spacing: 5) {
-                Image(systemName: icon)
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(tint)
-                Text(title)
-                    .font(.caption2.weight(.bold))
-                    .foregroundStyle(KotoTheme.inkPrimary)
-                    .lineLimit(1)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 10)
-        }
-        .buttonStyle(.nintendoKeycap(
-            color: KotoTheme.editorialSurface,
-            foreground: KotoTheme.inkPrimary,
-            cornerRadius: 14
-        ))
-    }
-
-    // MARK: - Collectible Nintendo Stage Tiles: "Ngữ pháp JLPT (N5 -> N1)"
+    // MARK: - Collectible Nintendo Stage Tiles: "Thư viện Tiếng Nhật"
 
     private var jlptGrammarStageSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            DetailSectionHeader("Ngữ pháp JLPT", systemImage: "book.closed.fill", trailingText: "N5 → N1")
+            DetailSectionHeader(
+                "Thư viện Tiếng Nhật",
+                systemImage: "books.vertical.fill",
+                trailingText: showJLPTBadges ? "N5 → N1" : "Nhập môn → Văn chương"
+            )
 
             VStack(spacing: 10) {
                 ForEach([5, 4, 3, 2, 1], id: \.self) { level in
@@ -594,15 +349,15 @@ public struct HomeDashboardView: View {
                         onSelectJLPTGrammar(level)
                     } label: {
                         HStack(spacing: 12) {
-                            Text("N\(level)")
-                                .font(.system(size: 16, weight: .heavy, design: .rounded))
+                            Text(showJLPTBadges ? "N\(level)" : info.kanjiSubtitle)
+                                .font(showJLPTBadges ? .system(size: 16, weight: .heavy, design: .rounded) : KotoTheme.minchoFont(size: 15, weight: .bold))
                                 .foregroundStyle(.white)
                                 .frame(width: 44, height: 44)
                                 .background(info.accent, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
 
                             VStack(alignment: .leading, spacing: 2) {
                                 HStack(spacing: 6) {
-                                    Text("JLPT N\(level) · \(info.titleVi)")
+                                    Text(KotoTheme.studyTierDisplayName(for: level, showJLPT: showJLPTBadges))
                                         .font(.subheadline.weight(.bold))
                                         .foregroundStyle(KotoTheme.inkPrimary)
 
@@ -616,7 +371,7 @@ public struct HomeDashboardView: View {
                                     }
                                 }
 
-                                Text("\(info.kanjiSubtitle) • \(count > 0 ? "\(count) mẫu ngữ pháp" : "Tổng hợp ngữ pháp cốt lõi")")
+                                Text("\(info.kanjiSubtitle) • \(count > 0 ? "\(count) mẫu diễn đạt" : "Ngữ pháp & Hán tự cốt lõi")")
                                     .font(.caption)
                                     .foregroundStyle(KotoTheme.inkSecondary)
                             }
@@ -717,7 +472,11 @@ public struct HomeDashboardView: View {
 
     private func dailyWordsSection(_ words: [VocabEntry]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            DetailSectionHeader("Từ vựng gợi ý hôm nay", systemImage: "book.pages", trailingText: "N\(targetJLPTLevel)")
+            DetailSectionHeader(
+                "Từ vựng gợi ý hôm nay",
+                systemImage: "book.pages",
+                trailingText: KotoTheme.studyTierShortLabel(for: targetJLPTLevel, showJLPT: showJLPTBadges)
+            )
 
             VStack(spacing: 0) {
                 ForEach(Array(words.enumerated()), id: \.element.id) { idx, vocab in
@@ -782,136 +541,5 @@ public struct HomeDashboardView: View {
             }
         }
         grammarCountsByLevel = map
-    }
-}
-
-// MARK: - Interactive Calligraphy Stroke Tile for Hero Kanji Card
-
-private struct HeroKanjiStrokeTile: View {
-    let literal: String
-    let strokePaths: [String]
-    let size: CGFloat
-    @Binding var playTrigger: Int
-
-    @State private var completedCount: Int = 0
-    @State private var activeProgress: CGFloat = 0
-    @State private var isPlaying = false
-    @State private var playbackTask: Task<Void, Never>?
-
-    private var scaledPaths: [Path] {
-        let scale = size / 109.0
-        let t = CGAffineTransform(scaleX: scale, y: scale)
-        return strokePaths.map { SVGPathParser.parse($0).applying(t) }
-    }
-
-    var body: some View {
-        ZStack(alignment: .bottomTrailing) {
-            ZStack {
-                KotoTheme.calligraphyPaper
-
-                Canvas { ctx, s in
-                    var g = Path()
-                    g.move(to: CGPoint(x: s.width * 0.5, y: 6))
-                    g.addLine(to: CGPoint(x: s.width * 0.5, y: s.height - 6))
-                    g.move(to: CGPoint(x: 6, y: s.height * 0.5))
-                    g.addLine(to: CGPoint(x: s.width - 6, y: s.height * 0.5))
-                    ctx.stroke(g, with: .color(KotoTheme.editorialSeparator), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
-                }
-
-                if strokePaths.isEmpty {
-                    Text(literal)
-                        .font(KotoTheme.minchoFont(size: 54, weight: .bold))
-                        .foregroundStyle(KotoTheme.aizomeIndigo)
-                } else {
-                    ForEach(Array(scaledPaths.enumerated()), id: \.offset) { _, path in
-                        path.stroke(
-                            KotoTheme.inkTertiary.opacity(0.28),
-                            style: StrokeStyle(lineWidth: 3.4, lineCap: .round, lineJoin: .round)
-                        )
-                    }
-
-                    ForEach(0..<min(completedCount, scaledPaths.count), id: \.self) { idx in
-                        scaledPaths[idx].stroke(
-                            KotoTheme.inkPrimary,
-                            style: StrokeStyle(lineWidth: 3.8, lineCap: .round, lineJoin: .round)
-                        )
-                    }
-
-                    if completedCount < scaledPaths.count && activeProgress > 0 {
-                        scaledPaths[completedCount]
-                            .trimmedPath(from: 0, to: activeProgress)
-                            .stroke(
-                                KotoTheme.hanVietAccent,
-                                style: StrokeStyle(lineWidth: 4.2, lineCap: .round, lineJoin: .round)
-                            )
-                    }
-                }
-            }
-            .frame(width: size, height: size)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(KotoTheme.editorialSeparator, lineWidth: 1.5)
-            )
-
-            if !strokePaths.isEmpty {
-                Button {
-                    HapticService.impact(.light)
-                    togglePlayback()
-                } label: {
-                    Image(systemName: isPlaying ? "pause.fill" : "play.fill")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 26, height: 26)
-                        .background(KotoTheme.aizomeIndigo, in: Circle())
-                }
-                .buttonStyle(.plain)
-                .padding(5)
-                .accessibilityLabel("Phát thứ tự nét")
-            }
-        }
-        .onAppear {
-            completedCount = strokePaths.count
-            activeProgress = 0
-        }
-        .onChange(of: strokePaths) { _, newValue in
-            playbackTask?.cancel()
-            isPlaying = false
-            completedCount = newValue.count
-            activeProgress = 0
-        }
-        .onDisappear {
-            playbackTask?.cancel()
-        }
-    }
-
-    private func togglePlayback() {
-        if isPlaying {
-            playbackTask?.cancel()
-            isPlaying = false
-            return
-        }
-        playTrigger += 1
-        playbackTask?.cancel()
-        completedCount = 0
-        activeProgress = 0
-        isPlaying = true
-
-        playbackTask = Task { @MainActor in
-            let steps = 22
-            for idx in 0..<strokePaths.count {
-                guard !Task.isCancelled else { return }
-                completedCount = idx
-                for s in 1...steps {
-                    guard !Task.isCancelled else { return }
-                    activeProgress = CGFloat(s) / CGFloat(steps)
-                    try? await Task.sleep(for: .milliseconds(22))
-                }
-                completedCount = idx + 1
-                activeProgress = 0
-                try? await Task.sleep(for: .milliseconds(70))
-            }
-            isPlaying = false
-        }
     }
 }

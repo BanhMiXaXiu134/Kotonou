@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 import SwiftData
 
 public enum UserDataStore {
@@ -10,6 +11,8 @@ public enum UserDataStore {
         UserEntryNote.self,
         CommunityMeaningCache.self
     ])
+
+    private static let historyLogger = Logger(subsystem: "com.kotonou.app", category: "SearchHistory")
 
     // Legacy KotoVN migration compatibility
     private static let legacyMigrationDoneKey = "kotonou_legacy_data_migrated_v1"
@@ -31,23 +34,26 @@ public enum UserDataStore {
     ]
 
     /// Migrates legacy KotoVN stores, caches, and UserDefaults keys once before initializing SwiftData.
+    /// Always checks `KotoVN_History` -> `Kotonou_History` merge-safely even if `legacyMigrationDoneKey`
+    /// was previously set while leaving an empty `Kotonou_History/search_history_v2.json`.
     public static func migrateLegacyDataIfNeeded(
         fileManager: FileManager = .default,
         defaults: UserDefaults = .standard,
         applicationSupportDirectory: URL? = nil,
         cachesDirectory: URL? = nil
     ) {
+        let resolvedAppSupport = applicationSupportDirectory
+            ?? fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+
+        if let appSupport = resolvedAppSupport {
+            migrateHistoryDirectorySafely(in: appSupport, fileManager: fileManager)
+        }
+
         guard !defaults.bool(forKey: legacyMigrationDoneKey) else { return }
         defer { defaults.set(true, forKey: legacyMigrationDoneKey) }
 
-        if let appSupport = applicationSupportDirectory
-            ?? fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
+        if let appSupport = resolvedAppSupport {
             migrateLegacyStoreFiles(in: appSupport, fileManager: fileManager)
-            migrateDirectoryIfNeeded(
-                from: appSupport.appendingPathComponent("KotoVN_History", isDirectory: true),
-                to: appSupport.appendingPathComponent("Kotonou_History", isDirectory: true),
-                fileManager: fileManager
-            )
             migrateDirectoryIfNeeded(
                 from: appSupport.appendingPathComponent("KotoVN", isDirectory: true),
                 to: appSupport.appendingPathComponent("Kotonou", isDirectory: true),
@@ -83,6 +89,81 @@ public enum UserDataStore {
             if defaults.object(forKey: newKey) == nil {
                 defaults.set(value, forKey: newKey)
             }
+        }
+    }
+
+    private static func migrateHistoryDirectorySafely(in appSupport: URL, fileManager: FileManager) {
+        let legacyDir = appSupport.appendingPathComponent("KotoVN_History", isDirectory: true)
+        let targetDir = appSupport.appendingPathComponent("Kotonou_History", isDirectory: true)
+        let legacyFile = legacyDir.appendingPathComponent("search_history_v2.json")
+        let targetFile = targetDir.appendingPathComponent("search_history_v2.json")
+
+        if fileManager.fileExists(atPath: legacyDir.path) && !fileManager.fileExists(atPath: targetDir.path) {
+            do {
+                try fileManager.moveItem(at: legacyDir, to: targetDir)
+                historyLogger.info("Migrated legacy history folder KotoVN_History -> Kotonou_History at \(targetDir.path, privacy: .public)")
+            } catch {
+                historyLogger.error("Failed to move legacy history folder: \(error.localizedDescription, privacy: .public)")
+            }
+            return
+        }
+
+        guard fileManager.fileExists(atPath: legacyFile.path) else { return }
+
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+
+        guard let legacyData = try? Data(contentsOf: legacyFile),
+              let legacyEntries = try? decoder.decode([SearchHistoryEntry].self, from: legacyData),
+              !legacyEntries.isEmpty else {
+            return
+        }
+
+        var existingEntries: [SearchHistoryEntry] = []
+        if fileManager.fileExists(atPath: targetFile.path),
+           let targetData = try? Data(contentsOf: targetFile),
+           let decodedTarget = try? decoder.decode([SearchHistoryEntry].self, from: targetData) {
+            existingEntries = decodedTarget
+        }
+
+        var mergedByID = Dictionary(uniqueKeysWithValues: existingEntries.map { ($0.id, $0) })
+        var recoveredCount = 0
+        for legacy in legacyEntries {
+            if let current = mergedByID[legacy.id] {
+                var combined = current.lastViewedAt >= legacy.lastViewedAt ? current : legacy
+                combined.firstTrackedAt = min(current.firstTrackedAt, legacy.firstTrackedAt)
+                combined.lookupCount = max(current.lookupCount, legacy.lookupCount)
+                combined.isPinned = current.isPinned || legacy.isPinned
+                mergedByID[legacy.id] = combined
+            } else {
+                mergedByID[legacy.id] = legacy
+                recoveredCount += 1
+            }
+        }
+
+        var merged = Array(mergedByID.values)
+        merged.sort { lhs, rhs in
+            if lhs.isPinned != rhs.isPinned { return lhs.isPinned && !rhs.isPinned }
+            return lhs.lastViewedAt > rhs.lastViewedAt
+        }
+        if merged.count > SearchHistoryStore.maxEntries {
+            let pinned = merged.filter(\.isPinned)
+            let unpinned = merged.filter { !$0.isPinned }
+            let remaining = max(0, SearchHistoryStore.maxEntries - pinned.count)
+            merged = Array(pinned.prefix(SearchHistoryStore.maxEntries)) + Array(unpinned.prefix(remaining))
+        }
+
+        do {
+            try fileManager.createDirectory(at: targetDir, withIntermediateDirectories: true)
+            let encoder = JSONEncoder()
+            encoder.dateEncodingStrategy = .iso8601
+            encoder.outputFormatting = [.sortedKeys]
+            let encoded = try encoder.encode(merged)
+            try encoded.write(to: targetFile, options: .atomic)
+            try? fileManager.removeItem(at: legacyFile)
+            historyLogger.info("Merged \(legacyEntries.count) legacy entries (\(recoveredCount) new) from \(legacyFile.path, privacy: .public) into \(targetFile.path, privacy: .public)")
+        } catch {
+            historyLogger.error("Failed to merge legacy history JSON: \(error.localizedDescription, privacy: .public)")
         }
     }
 

@@ -312,4 +312,30 @@ struct DictionaryDatabaseTests {
         #expect(vm.queryKanjiBreakdown.map(\.literal) == ["日", "本"])
         #expect(!vm.vocabResults.isEmpty)
     }
+
+    @Test("JapaneseCharacterClassifier handles Kanji, Extension A, iteration mark 々, and Kana conversions")
+    func characterClassifierCoverage() {
+        #expect(JapaneseCharacterClassifier.containsKanji("食べる") == true)
+        #expect(JapaneseCharacterClassifier.containsKanji("㐀") == true) // CJK Extension A (U+3400)
+        #expect(JapaneseCharacterClassifier.isKanaOnly("ひらがな") == true)
+        #expect(JapaneseCharacterClassifier.isKanaOnly("コーヒー") == true)
+        #expect(JapaneseCharacterClassifier.isKanaOnly("日本") == false)
+        #expect(JapaneseCharacterClassifier.extractOrderedKanjiSequence("人々") == ["人", "人"])
+        #expect(JapaneseCharacterClassifier.extractUniqueKanjiLiterals("日々") == ["日"])
+        #expect(JapaneseCharacterClassifier.katakanaToHiragana("カタカナ") == "かたかな")
+    }
+
+    @Test("fetchExamples(forVocab:limit:) returns richer ranked deduplicated examples")
+    func enrichedVocabExamples() async throws {
+        let db = try openDB()
+        let taberu = try #require(try await db.searchVocab(query: "食べる", limit: 1).first)
+        let taberuExamples = try await db.fetchExamples(forVocab: taberu, limit: 6)
+        #expect(taberuExamples.count >= 4)
+        #expect(Set(taberuExamples.map(\.jpText)).count == taberuExamples.count)
+
+        let nihon = try #require(try await db.searchVocab(query: "日本", limit: 1).first)
+        let nihonExamples = try await db.fetchExamples(forVocab: nihon, limit: 6)
+        #expect(nihonExamples.count >= 4)
+        #expect(Set(nihonExamples.map(\.id)).count == nihonExamples.count)
+    }
 }

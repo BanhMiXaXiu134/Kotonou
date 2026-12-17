@@ -18,6 +18,8 @@ public struct TranslateView: View {
     @State private var isShowingVoice = false
     @State private var isShowingOCR = false
     @State private var isConfirmingClearHistory = false
+    @State private var lastHandledInitialText: String = ""
+    @State private var feedbackTick = 0
     @FocusState private var isInputFocused: Bool
 
     public init(
@@ -32,6 +34,8 @@ public struct TranslateView: View {
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
+                enginePickerBar
+
                 directionHeaderBar
 
                 sourceInputCard
@@ -57,13 +61,18 @@ public struct TranslateView: View {
                     )
                 }
             }
-            .padding(16)
+            .padding(.horizontal, 16)
+            .padding(.top, 16)
+            .padding(.bottom, 36)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .adaptiveSoftScrollEdgeEffect()
         .background(AmbientCanvasView())
+        #if os(iOS)
+        .sensoryFeedback(.selection, trigger: feedbackTick)
+        #endif
         .contentShape(Rectangle())
         .onTapGesture {
             isInputFocused = false
@@ -101,28 +110,28 @@ public struct TranslateView: View {
             vm.refreshNativeAvailability()
         }
         .onChange(of: initialText) { _, newValue in
-            let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !trimmed.isEmpty {
-                vm.direction = .jaToVi
-                isInputFocused = false
-                vm.performExplicitTranslate(
-                    sourceOverride: trimmed,
-                    dependencies: dependencies,
-                    historyItems: historyItems,
-                    modelContext: modelContext
-                )
-            }
+            let trimmed = TranslationRouter.normalizeText(newValue)
+            guard !trimmed.isEmpty, trimmed != lastHandledInitialText else { return }
+            lastHandledInitialText = trimmed
+            vm.direction = .jaToVi
+            isInputFocused = false
+            vm.performExplicitTranslate(
+                sourceOverride: trimmed,
+                dependencies: dependencies,
+                historyItems: historyItems,
+                modelContext: modelContext
+            )
         }
         .task {
-            let trimmed = initialText.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !trimmed.isEmpty && vm.translatedText.isEmpty {
-                vm.performExplicitTranslate(
-                    sourceOverride: trimmed,
-                    dependencies: dependencies,
-                    historyItems: historyItems,
-                    modelContext: modelContext
-                )
-            }
+            let trimmed = TranslationRouter.normalizeText(initialText)
+            guard !trimmed.isEmpty, trimmed != lastHandledInitialText, vm.translatedText.isEmpty else { return }
+            lastHandledInitialText = trimmed
+            vm.performExplicitTranslate(
+                sourceOverride: trimmed,
+                dependencies: dependencies,
+                historyItems: historyItems,
+                modelContext: modelContext
+            )
         }
         .sheet(isPresented: $isShowingVoice) {
             VoiceInputSheetView { spoken in
@@ -215,6 +224,89 @@ public struct TranslateView: View {
         )
     }
 
+    // MARK: - AI Model Picker Bar
+
+    private var enginePickerBar: some View {
+        HStack(spacing: 10) {
+            AdaptiveGlassContainer(spacing: 8) {
+                Menu {
+                    Button {
+                        feedbackTick += 1
+                        HapticService.selection()
+                        vm.selectEngine(.auto, dependencies: dependencies, historyItems: historyItems, modelContext: modelContext)
+                    } label: {
+                        Label(
+                            "\(TranslationEnginePreference.auto.title) (\(TranslationEnginePreference.auto.subtitle))",
+                            systemImage: vm.selectedEngine == .auto ? "checkmark" : TranslationEnginePreference.auto.systemImage
+                        )
+                    }
+
+                    Section("Miễn phí & Không giới hạn") {
+                        ForEach(TranslationEnginePreference.freeEngines) { engine in
+                            let appleUnavailable = engine == .appleIntelligence && !dependencies.appleFoundationClient.isAvailable
+                            Button {
+                                feedbackTick += 1
+                                HapticService.selection()
+                                vm.selectEngine(engine, dependencies: dependencies, historyItems: historyItems, modelContext: modelContext)
+                            } label: {
+                                let labelText = appleUnavailable
+                                    ? "\(engine.title) (Chưa hỗ trợ)"
+                                    : "\(engine.title) • \(engine.subtitle)"
+                                Label(
+                                    labelText,
+                                    systemImage: vm.selectedEngine == engine ? "checkmark" : engine.systemImage
+                                )
+                            }
+                            .disabled(appleUnavailable)
+                        }
+                    }
+
+                    Section("AI Chất lượng cao (Google AI Studio)") {
+                        ForEach(TranslationEnginePreference.cloudAIEngines) { engine in
+                            Button {
+                                feedbackTick += 1
+                                HapticService.selection()
+                                vm.selectEngine(engine, dependencies: dependencies, historyItems: historyItems, modelContext: modelContext)
+                            } label: {
+                                Label(
+                                    "\(engine.title) • \(engine.subtitle)",
+                                    systemImage: vm.selectedEngine == engine ? "checkmark" : engine.systemImage
+                                )
+                            }
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: vm.selectedEngine.systemImage)
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(KotoTheme.aizomeIndigo)
+                        Text(vm.selectedEngine.title)
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(KotoTheme.inkPrimary)
+                            .lineLimit(1)
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundStyle(KotoTheme.inkTertiary)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 7)
+                    .liquidGlassCapsule(
+                        tint: KotoTheme.aizomeIndigo.opacity(0.14),
+                        interactive: true
+                    )
+                }
+                .accessibilityLabel("Chọn mô hình dịch: \(vm.selectedEngine.title)")
+            }
+
+            Spacer(minLength: 4)
+
+            Text(vm.selectedEngine.subtitle)
+                .font(.caption2.weight(.medium))
+                .foregroundStyle(KotoTheme.inkSecondary)
+                .lineLimit(1)
+        }
+    }
+
     // MARK: - Direction Bar
 
     private var directionHeaderBar: some View {
@@ -289,13 +381,12 @@ public struct TranslateView: View {
                     HapticService.selection()
                     if let pasted = ClipboardHelper.readString()?.trimmingCharacters(in: .whitespacesAndNewlines),
                        !pasted.isEmpty {
-                        isInputFocused = false
-                        vm.performExplicitTranslate(
-                            sourceOverride: pasted,
-                            dependencies: dependencies,
-                            historyItems: historyItems,
-                            modelContext: modelContext
-                        )
+                        vm.inputText = pasted
+                        if vm.direction == .jaToVi {
+                            vm.scheduleSentenceAnalysis(pasted, tokenizer: dependencies.sentenceTokenizerService)
+                        } else {
+                            vm.analyzedTokens = []
+                        }
                     }
                 } label: {
                     Label("Dán", systemImage: "doc.on.clipboard")
@@ -306,7 +397,7 @@ public struct TranslateView: View {
                         .background(KotoTheme.aizomeSoftSurface, in: Capsule())
                 }
                 .buttonStyle(.plain)
-                .help("Dán & Dịch")
+                .help("Dán từ bảng nhớ tạm")
 
                 Button {
                     HapticService.selection()
@@ -320,15 +411,21 @@ public struct TranslateView: View {
                 .foregroundStyle(KotoTheme.inkSecondary)
 
                 Button {
+                    feedbackTick += 1
                     HapticService.selection()
                     isInputFocused = false
                     isShowingOCR = true
                 } label: {
-                    Label("OCR", systemImage: "text.viewfinder")
+                    Label("Quét ảnh", systemImage: "text.viewfinder")
                         .font(.caption.weight(.bold))
+                        .foregroundStyle(KotoTheme.inkPrimary)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(KotoTheme.editorialSubtleSurface, in: Capsule())
                 }
-                .buttonStyle(.borderless)
-                .foregroundStyle(KotoTheme.inkSecondary)
+                .buttonStyle(.plain)
+                .help("Quét chữ tiếng Nhật bằng Camera / Ảnh")
+                .accessibilityLabel("Quét chữ tiếng Nhật (OCR)")
 
                 if vm.direction == .jaToVi && !vm.inputText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     InlineAudioButton(target: .sentence(vm.inputText))
@@ -365,7 +462,7 @@ public struct TranslateView: View {
                     foreground: .white,
                     cornerRadius: 12
                 ))
-                .disabled(vm.inputText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .disabled(vm.isTranslating || vm.inputText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }
         .padding(14)
@@ -382,12 +479,32 @@ public struct TranslateView: View {
                     .foregroundStyle(KotoTheme.aizomeIndigo)
 
                 if let badge = vm.activeEngineBadge {
-                    Text(badge)
-                        .font(.system(size: 10, weight: .semibold, design: .rounded))
+                    let isAI = vm.engineSource?.isAI == true
+                    HStack(spacing: 4) {
+                        if isAI {
+                            Image(systemName: vm.engineSource == .appleIntelligence ? "cpu" : "sparkles")
+                                .font(.system(size: 9, weight: .bold))
+                        }
+                        Text(badge)
+                            .font(.system(size: 10, weight: .semibold, design: .rounded))
+                    }
+                    .foregroundStyle(isAI ? KotoTheme.aizomeIndigo : KotoTheme.inkSecondary)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2)
+                    .background(
+                        isAI ? KotoTheme.aizomeSoftSurface : KotoTheme.editorialSubtleSurface,
+                        in: Capsule()
+                    )
+                }
+
+                if let register = vm.translationRegister, !register.isEmpty {
+                    Text(register)
+                        .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(KotoTheme.inkSecondary)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 2)
                         .background(KotoTheme.editorialSubtleSurface, in: Capsule())
+                        .lineLimit(1)
                 }
 
                 Spacer()
@@ -398,6 +515,7 @@ public struct TranslateView: View {
 
                 if !vm.translatedText.isEmpty {
                     Button {
+                        feedbackTick += 1
                         HapticService.selection()
                         ClipboardHelper.copy(vm.translatedText)
                         vm.didCopy = true
@@ -431,12 +549,51 @@ public struct TranslateView: View {
                     .foregroundStyle(KotoTheme.inkPrimary)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
+
+                if let note = vm.translationNote, !note.isEmpty {
+                    HStack(alignment: .top, spacing: 6) {
+                        Image(systemName: "sparkles")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(KotoTheme.aizomeIndigo)
+                            .padding(.top, 2)
+                        Text(note)
+                            .font(.caption)
+                            .foregroundStyle(KotoTheme.inkSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(KotoTheme.editorialSubtleSurface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
             }
 
             if let errorMessage = vm.errorMessage {
-                Text(errorMessage)
-                    .font(.caption)
-                    .foregroundStyle(KotoTheme.hanVietAccent)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(errorMessage)
+                        .font(.caption)
+                        .foregroundStyle(KotoTheme.hanVietAccent)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    if vm.canOfferFreeFallback {
+                        let freeName = dependencies.appleFoundationClient.isAvailable ? "Apple Intelligence" : "Google Translate"
+                        Button {
+                            HapticService.selection()
+                            vm.fallbackToFreeEngine(
+                                dependencies: dependencies,
+                                historyItems: historyItems,
+                                modelContext: modelContext
+                            )
+                        } label: {
+                            Label("Chuyển sang \(freeName)", systemImage: "arrow.triangle.2.circlepath")
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(KotoTheme.aizomeIndigo)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .liquidGlassCapsule(tint: KotoTheme.aizomeIndigo.opacity(0.14), interactive: true)
+                        }
+                        .buttonStyle(.tactile)
+                    }
+                }
             }
         }
         .padding(14)
@@ -444,38 +601,64 @@ public struct TranslateView: View {
         .nintendoCard(cornerRadius: 16, borderColor: KotoTheme.aizomeIndigo.opacity(0.32))
     }
 
-    // MARK: - Hybrid Furigana + Clickable Breakdown Section
+    // MARK: - Hybrid Core Text Furigana + Clickable Breakdown Section
 
-    private var interactiveBreakdownSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            DetailSectionHeader("Phân tích câu", systemImage: "text.magnifyingglass", trailingText: "Chạm từ để tra")
+    private var breakdownCoreTextData: (segments: [FuriganaSegment], spans: [CoreTextRubyTokenSpan], selectedRange: NSRange?) {
+        var flat: [FuriganaSegment] = []
+        var spans: [CoreTextRubyTokenSpan] = []
+        var utf16Cursor = 0
+        var selectedRange: NSRange?
 
-            FlowLayout(horizontalSpacing: 6, verticalSpacing: 10) {
-                ForEach(vm.analyzedTokens) { token in
-                    if token.isLookupEligible {
-                        Button {
-                            vm.openTokenInspector(token, database: dependencies.database)
-                        } label: {
-                            FuriganaText(
-                                segments: token.furiganaSegments,
-                                fallbackText: token.surface,
-                                baseFont: .title3.weight(.semibold),
-                                rubyFont: .caption2.weight(.medium)
-                            )
-                            .foregroundStyle(categoryColor(token.category))
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 4)
-                            .background(categoryColor(token.category).opacity(0.10), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                        }
-                        .buttonStyle(.tactile)
-                    } else {
-                        Text(token.surface)
-                            .font(.title3)
-                            .foregroundStyle(KotoTheme.inkSecondary)
-                            .padding(.vertical, 6)
-                    }
+        for token in vm.analyzedTokens {
+            let segs: [FuriganaSegment] = token.isLookupEligible
+                ? token.furiganaSegments
+                : [FuriganaSegment(text: token.surface, reading: nil)]
+            let joined = segs.map(\.text).joined()
+            let len = (joined as NSString).length
+            let range = NSRange(location: utf16Cursor, length: len)
+
+            if token.isLookupEligible {
+                let c = categoryColor(token.category)
+                spans.append(
+                    CoreTextRubyTokenSpan(
+                        utf16Range: range,
+                        query: token.surface,
+                        foregroundColor: c,
+                        backgroundColor: c.opacity(0.09)
+                    )
+                )
+                if vm.selectedToken?.id == token.id && selectedRange == nil {
+                    selectedRange = range
                 }
             }
+            flat.append(contentsOf: segs)
+            utf16Cursor += len
+        }
+        return (flat, spans, selectedRange)
+    }
+
+    private var interactiveBreakdownSection: some View {
+        let coreData = breakdownCoreTextData
+        return VStack(alignment: .leading, spacing: 14) {
+            DetailSectionHeader("Phân tích câu", systemImage: "text.magnifyingglass", trailingText: "Chạm từ để tra")
+
+            FuriganaText(
+                segments: coreData.segments,
+                fallbackText: vm.inputText,
+                baseFont: .title3.weight(.semibold),
+                rubyColor: KotoTheme.inkSecondary,
+                textColor: KotoTheme.inkPrimary,
+                baseFontSize: 20,
+                baseFontWeight: .semibold,
+                lineSpacing: 6,
+                interactiveSpans: coreData.spans,
+                selectedSpanRange: coreData.selectedRange,
+                onTapToken: { surface in
+                    if let matched = vm.analyzedTokens.first(where: { $0.surface == surface && $0.isLookupEligible }) {
+                        vm.openTokenInspector(matched, database: dependencies.database)
+                    }
+                }
+            )
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
             .nintendoCard(cornerRadius: 16)

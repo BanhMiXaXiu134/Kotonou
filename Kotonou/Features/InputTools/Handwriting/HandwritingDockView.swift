@@ -20,9 +20,9 @@ public struct HandwritingDockView: View {
     @State private var currentStroke: [InkSample] = []
     @State private var candidates: [HandwritingSequenceCandidate] = []
     @State private var strictStrokeCount: Bool = false
-    @State private var recognizer: KanjiHandwritingRecognizer?
     @State private var isEngineLoading = true
     @State private var recognitionTask: Task<Void, Never>?
+    @State private var latestRequestID: UInt64 = 0
     @State private var padClearPulse = false
 
     public init(
@@ -58,16 +58,11 @@ public struct HandwritingDockView: View {
         .padding(.bottom, 6)
         #endif
         .task {
-            if recognizer == nil {
-                isEngineLoading = true
-                let loaded = await dependencies.handwritingRecognizer()
-                recognizer = loaded
-                isEngineLoading = false
-                if !strokes.isEmpty {
-                    scheduleRecognition(debounced: false)
-                }
-            } else {
-                isEngineLoading = false
+            isEngineLoading = true
+            _ = await dependencies.handwritingEngine.warmUp(database: dependencies.database)
+            isEngineLoading = false
+            if !strokes.isEmpty {
+                scheduleRecognition(debounced: false)
             }
         }
     }
@@ -483,39 +478,40 @@ public struct HandwritingDockView: View {
         recognitionTask?.cancel()
         let snapshot = strokes.map { $0.map(\.point) }
         guard !snapshot.isEmpty else {
+            latestRequestID &+= 1
             candidates = []
             return
         }
+
+        latestRequestID &+= 1
+        let requestID = latestRequestID
         let strict = strictStrokeCount
         let db = dependencies.database
+        let engine = dependencies.handwritingEngine
+
         recognitionTask = Task {
             if debounced {
-                try? await Task.sleep(for: .milliseconds(130))
+                try? await Task.sleep(for: .milliseconds(180))
                 guard !Task.isCancelled else { return }
             }
-            let loadedEngine: KanjiHandwritingRecognizer?
-            if let existing = recognizer {
-                loadedEngine = existing
-            } else {
-                loadedEngine = await dependencies.handwritingRecognizer()
-                recognizer = loadedEngine
+            if isEngineLoading {
+                _ = await engine.warmUp(database: db)
+                await MainActor.run { isEngineLoading = false }
             }
-            guard let activeRecognizer = loadedEngine else {
+            guard !Task.isCancelled else { return }
+
+            guard let response = await engine.recognizeSequence(
+                strokes: snapshot,
+                database: db,
+                limit: 12,
+                strictStrokeCount: strict,
+                requestID: requestID
+            ) else {
                 return
             }
-            guard !Task.isCancelled else { return }
 
-            let results = await Task.detached(priority: .userInitiated) {
-                await activeRecognizer.recognizeSequence(
-                    userStrokes: snapshot,
-                    database: db,
-                    limit: 12,
-                    strictStrokeCount: strict
-                )
-            }.value
-
-            guard !Task.isCancelled else { return }
-            candidates = results
+            guard !Task.isCancelled, response.requestID == latestRequestID else { return }
+            candidates = response.candidates
         }
     }
 }

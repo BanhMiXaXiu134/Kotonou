@@ -126,10 +126,12 @@ public final class SpeechService: NSObject, AVSpeechSynthesizerDelegate, AVAudio
         return URLSession(configuration: config)
     }()
 
-    public override init() {
+    public init(autoWarmUp: Bool = true) {
         super.init()
         synthesizer.delegate = self
-        warmUp()
+        if autoWarmUp {
+            warmUp()
+        }
     }
 
     public func warmUp() {

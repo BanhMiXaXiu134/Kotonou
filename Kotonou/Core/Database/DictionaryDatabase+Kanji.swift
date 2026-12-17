@@ -372,4 +372,45 @@ extension DictionaryDatabase {
             return pool
         }
     }
+
+    /// Returns distinct radicals ordered by frequency so Handwriting / Explorer pickers stay fast.
+    public func fetchRadicalsSummary(limit rawLimit: Int = 60) async throws -> [(char: String, count: Int)] {
+        let limit = min(max(10, rawLimit), 214)
+        return try await nextQueue().read { db in
+            let rows = try Row.fetchAll(
+                db,
+                sql: """
+                SELECT radical_char, COUNT(*) AS cnt
+                FROM kanji
+                WHERE radical_char IS NOT NULL AND radical_char != ''
+                GROUP BY radical_char
+                ORDER BY cnt DESC, radical_char ASC
+                LIMIT ?
+                """,
+                arguments: [limit]
+            )
+            return rows.compactMap { row in
+                guard let ch: String = row["radical_char"], !ch.isEmpty else { return nil }
+                let count: Int = row["cnt"]
+                return (char: ch, count: count)
+            }
+        }
+    }
+
+    /// Fetches Kanji belonging to a specific radical ordered by frequency/stroke count.
+    public func fetchKanji(radicalChar: String, limit rawLimit: Int = 48) async throws -> [KanjiEntry] {
+        let limit = min(max(8, rawLimit), 120)
+        return try await nextQueue().read { db in
+            try KanjiEntry.fetchAll(
+                db,
+                sql: """
+                SELECT * FROM kanji
+                WHERE radical_char = ?
+                ORDER BY COALESCE(jlpt_level, 0) DESC, COALESCE(frequency_rank, 999999) ASC, stroke_count ASC
+                LIMIT ?
+                """,
+                arguments: [radicalChar, limit]
+            )
+        }
+    }
 }

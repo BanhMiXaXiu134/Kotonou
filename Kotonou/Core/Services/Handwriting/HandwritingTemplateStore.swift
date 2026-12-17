@@ -268,17 +268,11 @@ public enum HandwritingTemplateStore {
     }
 
     public static func isValidKanjiLiteral(_ literal: String) -> Bool {
-        guard literal.count == 1, let scalar = literal.unicodeScalars.first else { return false }
-        let v = scalar.value
-        return (0x4E00...0x9FFF).contains(v)
-            || (0x3400...0x4DBF).contains(v)
-            || (0xF900...0xFAFF).contains(v)
+        JapaneseCharacterClassifier.isSingleKanji(literal)
     }
 
     public static func isValidKanaLiteral(_ literal: String) -> Bool {
-        guard literal.count == 1, let scalar = literal.unicodeScalars.first else { return false }
-        let v = scalar.value
-        return (0x3041...0x3096).contains(v) || (0x30A1...0x30FA).contains(v)
+        JapaneseCharacterClassifier.isSingleKana(literal)
     }
 
     public static func isValidRecognitionLiteral(_ literal: String) -> Bool {

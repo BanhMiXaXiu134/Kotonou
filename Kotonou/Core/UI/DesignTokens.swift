@@ -5,6 +5,11 @@ import AppKit
 import UIKit
 #endif
 
+/// Centralized `@AppStorage` preference keys shared across views.
+public enum KotoSettingsKeys {
+    public static let showJLPTBadges = "kotonou_show_jlpt_badges"
+}
+
 /// User-selectable color appearance stored via `@AppStorage("appAppearance")`.
 public enum AppAppearance: String, CaseIterable, Identifiable, Sendable {
     case system
@@ -106,6 +111,11 @@ public enum KotoTheme {
         dark:  (1.000, 0.231, 0.188, 0.18)
     )
 
+    public static let grammarTeal = adaptiveColor(
+        light: (0.060, 0.460, 0.430, 1.0),
+        dark:  (0.176, 0.720, 0.675, 1.0)
+    )
+
     public static let inkPrimary = adaptiveColor(
         light: (0.086, 0.098, 0.133, 1.0), // #161922
         dark:  (0.969, 0.973, 0.980, 1.0)  // #F7F8FA Alabaster Ink
@@ -159,12 +169,22 @@ public enum KotoTheme {
 
     public static func jlptStageInfo(for level: Int) -> StageInfo {
         switch level {
-        case 5: return StageInfo(level: 5, titleVi: "Khởi đầu", kanjiSubtitle: "初級", accent: jlptColor(for: 5))
+        case 5: return StageInfo(level: 5, titleVi: "Nhập môn", kanjiSubtitle: "初級", accent: jlptColor(for: 5))
         case 4: return StageInfo(level: 4, titleVi: "Cơ bản", kanjiSubtitle: "基礎", accent: jlptColor(for: 4))
-        case 3: return StageInfo(level: 3, titleVi: "Trung cấp", kanjiSubtitle: "中級", accent: jlptColor(for: 3))
-        case 2: return StageInfo(level: 2, titleVi: "Nâng cao", kanjiSubtitle: "上級", accent: jlptColor(for: 2))
-        default: return StageInfo(level: 1, titleVi: "Cao thủ", kanjiSubtitle: "達人", accent: jlptColor(for: 1))
+        case 3: return StageInfo(level: 3, titleVi: "Đời sống", kanjiSubtitle: "中級", accent: jlptColor(for: 3))
+        case 2: return StageInfo(level: 2, titleVi: "Tinh tế", kanjiSubtitle: "上級", accent: jlptColor(for: 2))
+        default: return StageInfo(level: 1, titleVi: "Văn chương", kanjiSubtitle: "達人", accent: jlptColor(for: 1))
         }
+    }
+
+    public static func studyTierDisplayName(for level: Int, showJLPT: Bool) -> String {
+        let info = jlptStageInfo(for: level)
+        return showJLPT ? "\(info.titleVi) (N\(level))" : info.titleVi
+    }
+
+    public static func studyTierShortLabel(for level: Int, showJLPT: Bool) -> String {
+        let info = jlptStageInfo(for: level)
+        return showJLPT ? "N\(level)" : info.titleVi
     }
 
     public static func minchoFont(size: CGFloat, weight: Font.Weight = .bold) -> Font {
@@ -310,22 +330,31 @@ public enum ClipboardHelper {
     }
 }
 
-/// Flat collectible JLPT medallion badge (`N5`–`N1`).
+/// Flat collectible JLPT medallion badge (`N5`–`N1`). Hidden by default under Pure Japanese
+/// identity unless the user opts in via Settings (`kotonou_show_jlpt_badges`).
 public struct JLPTBadge: View {
     public let label: String
+    public var alwaysShow: Bool
 
-    public init(label: String) {
+    @AppStorage(KotoSettingsKeys.showJLPTBadges) private var showJLPTBadges: Bool = false
+
+    public init(label: String, alwaysShow: Bool = false) {
         self.label = label
+        self.alwaysShow = alwaysShow
     }
 
     public var body: some View {
-        let color = KotoTheme.jlptColor(forLabel: label)
-        Text(label)
-            .font(.system(size: 11, weight: .heavy, design: .rounded))
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .foregroundStyle(.white)
-            .background(color, in: Capsule())
+        if showJLPTBadges || alwaysShow {
+            let color = KotoTheme.jlptColor(forLabel: label)
+            Text(label)
+                .font(.system(size: 10.5, weight: .heavy, design: .rounded).monospacedDigit())
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, 7.5)
+                .padding(.vertical, 3.5)
+                .foregroundStyle(.white)
+                .background(color, in: Capsule())
+        }
     }
 }
 

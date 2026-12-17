@@ -20,12 +20,16 @@ public struct HandwritingCanvasView: View {
     @State private var currentStroke: [InkSample] = []
     @State private var candidates: [HandwritingSequenceCandidate] = []
     @State private var strictStrokeCount: Bool = false
-    @State private var recognizer: KanjiHandwritingRecognizer?
     @State private var isEngineLoading = true
     @State private var recognitionTask: Task<Void, Never>?
+    @State private var latestRequestID: UInt64 = 0
     @State private var canvasWipeScale: CGFloat = 1.0
     @State private var canvasWipeOpacity: Double = 1.0
     @State private var hapticPulse = 0
+    @State private var isShowingRadicalPicker = false
+    @State private var radicals: [(char: String, count: Int)] = []
+    @State private var selectedRadical: String?
+    @State private var radicalKanji: [KanjiEntry] = []
 
     public init(onSelectKanji: @escaping (String) -> Void) {
         self.onSelectKanji = onSelectKanji
@@ -172,18 +176,27 @@ public struct HandwritingCanvasView: View {
                     }
                     .accessibilityLabel("Đóng")
                 }
+
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        HapticService.selection()
+                        isShowingRadicalPicker = true
+                    } label: {
+                        Label("Bộ thủ", systemImage: "square.grid.3x3")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(KotoTheme.aizomeIndigo)
+                    }
+                }
+            }
+            .sheet(isPresented: $isShowingRadicalPicker) {
+                radicalQuickPickerSheet
             }
             .task {
-                if recognizer == nil {
-                    isEngineLoading = true
-                    let loaded = await dependencies.handwritingRecognizer()
-                    recognizer = loaded
-                    isEngineLoading = false
-                    if !strokes.isEmpty {
-                        scheduleRecognition(debounced: false)
-                    }
-                } else {
-                    isEngineLoading = false
+                isEngineLoading = true
+                _ = await dependencies.handwritingEngine.warmUp(database: dependencies.database)
+                isEngineLoading = false
+                if !strokes.isEmpty {
+                    scheduleRecognition(debounced: false)
                 }
             }
         }
@@ -506,53 +519,163 @@ public struct HandwritingCanvasView: View {
         }
     }
 
-    // MARK: - 130ms Trailing Debounced Off-Main Recognition
+    // MARK: - 180ms Trailing Debounced Off-Main Recognition
 
     private func scheduleRecognition(debounced: Bool) {
         recognitionTask?.cancel()
         let rawPoints = strokes.map { $0.map(\.point) }
         guard !rawPoints.isEmpty else {
+            latestRequestID &+= 1
             withAnimation(reduceMotion ? nil : Motion.nintendoSnap) {
                 candidates = []
             }
             return
         }
 
+        latestRequestID &+= 1
+        let requestID = latestRequestID
         let strict = strictStrokeCount
         let db = dependencies.database
+        let engine = dependencies.handwritingEngine
+
         recognitionTask = Task {
             if debounced {
-                try? await Task.sleep(for: .milliseconds(130))
+                try? await Task.sleep(for: .milliseconds(180))
                 guard !Task.isCancelled else { return }
             }
 
-            let engine: KanjiHandwritingRecognizer?
-            if let existing = recognizer {
-                engine = existing
-            } else {
-                isEngineLoading = true
-                engine = await dependencies.handwritingRecognizer()
-                recognizer = engine
-                isEngineLoading = false
+            if isEngineLoading {
+                _ = await engine.warmUp(database: db)
+                await MainActor.run { isEngineLoading = false }
             }
-            guard let engine, !Task.isCancelled else { return }
+            guard !Task.isCancelled else { return }
 
             let latestRawPoints = strokes.map { $0.map(\.point) }
             guard !latestRawPoints.isEmpty else { return }
 
-            let results = await Task.detached(priority: .userInitiated) {
-                await engine.recognizeSequence(
-                    userStrokes: latestRawPoints,
-                    database: db,
-                    limit: 12,
-                    strictStrokeCount: strict
-                )
-            }.value
+            guard let response = await engine.recognizeSequence(
+                strokes: latestRawPoints,
+                database: db,
+                limit: 12,
+                strictStrokeCount: strict,
+                requestID: requestID
+            ) else {
+                return
+            }
 
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, response.requestID == latestRequestID else { return }
             withAnimation(reduceMotion ? nil : Motion.nintendoSnap) {
-                candidates = results
+                candidates = response.candidates
             }
         }
+    }
+
+    // MARK: - Bộ thủ Quick Picker
+
+    private var radicalQuickPickerSheet: some View {
+        NavigationStack {
+            VStack(spacing: 12) {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(radicals, id: \.char) { item in
+                            let isSelected = selectedRadical == item.char
+                            Button {
+                                HapticService.selection()
+                                selectedRadical = item.char
+                                Task {
+                                    radicalKanji = (try? await dependencies.database?.fetchKanji(radicalChar: item.char, limit: 48)) ?? []
+                                }
+                            } label: {
+                                VStack(spacing: 2) {
+                                    Text(item.char)
+                                        .font(KotoTheme.minchoFont(size: 20, weight: .bold))
+                                        .foregroundStyle(isSelected ? .white : KotoTheme.inkPrimary)
+                                    Text("\(item.count)")
+                                        .font(.system(size: 9, weight: .bold, design: .rounded).monospacedDigit())
+                                        .foregroundStyle(isSelected ? .white.opacity(0.85) : KotoTheme.inkTertiary)
+                                }
+                                .frame(width: 44, height: 48)
+                                .background(
+                                    isSelected ? KotoTheme.aizomeIndigo : KotoTheme.editorialSurface,
+                                    in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                )
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        .strokeBorder(isSelected ? KotoTheme.aizomeIndigo : KotoTheme.editorialSeparator, lineWidth: 1.2)
+                                )
+                            }
+                            .buttonStyle(.tactile)
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 4)
+                }
+
+                ScrollView {
+                    if radicalKanji.isEmpty {
+                        ContentUnavailableView(
+                            "Chọn một bộ thủ",
+                            systemImage: "square.grid.3x3",
+                            description: Text("Chọn bộ thủ phía trên để xem nhanh các chữ Hán liên quan.")
+                        )
+                        .padding(.top, 32)
+                    } else {
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 68), spacing: 10)], spacing: 10) {
+                            ForEach(radicalKanji) { k in
+                                Button {
+                                    HapticService.selection()
+                                    composedText.append(k.literal)
+                                    isShowingRadicalPicker = false
+                                } label: {
+                                    VStack(spacing: 3) {
+                                        Text(k.literal)
+                                            .font(KotoTheme.minchoFont(size: 26, weight: .bold))
+                                            .foregroundStyle(KotoTheme.inkPrimary)
+                                        if !k.hanViet.isEmpty {
+                                            Text(k.hanViet)
+                                                .font(.system(size: 9.5, weight: .heavy, design: .rounded))
+                                                .foregroundStyle(KotoTheme.hanVietAccent)
+                                                .lineLimit(1)
+                                        }
+                                    }
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: 64)
+                                    .nintendoCard(cornerRadius: 12)
+                                }
+                                .buttonStyle(.tactile)
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 16)
+                    }
+                }
+            }
+            .padding(.top, 10)
+            .background(KotoTheme.editorialCanvas.ignoresSafeArea())
+            .navigationTitle("Tra theo Bộ thủ")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Đóng") { isShowingRadicalPicker = false }
+                }
+            }
+            .task {
+                if radicals.isEmpty {
+                    let loaded = (try? await dependencies.database?.fetchRadicalsSummary(limit: 64)) ?? []
+                    radicals = loaded
+                    if let first = loaded.first, selectedRadical == nil {
+                        selectedRadical = first.char
+                        radicalKanji = (try? await dependencies.database?.fetchKanji(radicalChar: first.char, limit: 48)) ?? []
+                    }
+                }
+            }
+        }
+        #if os(iOS)
+        .presentationDetents([.medium, .large])
+        #else
+        .frame(minWidth: 420, minHeight: 460)
+        #endif
     }
 }

@@ -33,6 +33,7 @@ public struct KanjiStrokeAnimationView: View {
     @State private var speed: StrokePlaybackSpeed = .normal
     @State private var showStrokeNumbers: Bool = true
     @State private var playbackTask: Task<Void, Never>?
+    @State private var badgeCenters: [CGPoint] = []
 
     private let baseStrokeDuration: Double = 0.65
 
@@ -45,13 +46,6 @@ public struct KanjiStrokeAnimationView: View {
         let scale = size / 109.0
         let transform = CGAffineTransform(scaleX: scale, y: scale)
         return strokePaths.map { SVGPathParser.parse($0).applying(transform) }
-    }
-
-    private var startPoints: [CGPoint?] {
-        let scale = size / 109.0
-        return strokePaths.map { d in
-            SVGPathParser.startPoint(d).map { CGPoint(x: $0.x * scale, y: $0.y * scale) }
-        }
     }
 
     public var body: some View {
@@ -96,23 +90,10 @@ public struct KanjiStrokeAnimationView: View {
                     }
                 }
 
-                // Optional stroke numbers
+                // Optional stroke numbers (collision-resolved outward offsets via StrokeNumberLayout)
                 if showStrokeNumbers {
-                    ForEach(Array(startPoints.enumerated()), id: \.offset) { idx, point in
-                        if let point {
-                            Text("\(idx + 1)")
-                                .font(.system(size: 9, weight: .bold, design: .rounded))
-                                .foregroundStyle(idx == completedCount && isPlaying ? .white : KotoTheme.inkSecondary)
-                                .padding(3)
-                                .background(
-                                    Circle()
-                                        .fill(idx == completedCount && isPlaying ? KotoTheme.aizomeIndigo : KotoTheme.washiSubtleSurface)
-                                )
-                                .position(
-                                    x: min(max(point.x - 6, 10), size - 10),
-                                    y: min(max(point.y - 6, 10), size - 10)
-                                )
-                        }
+                    ForEach(Array(badgeCenters.enumerated()), id: \.offset) { idx, point in
+                        strokeNumberBadge(index: idx, point: point)
                     }
                 }
             }
@@ -129,15 +110,38 @@ public struct KanjiStrokeAnimationView: View {
             controlsBar
         }
         .onAppear {
+            badgeCenters = StrokeNumberLayout.badgeCenters(for: strokePaths, in: size)
             resetToAllVisible()
         }
-        .onChange(of: strokePaths) { _, _ in
+        .onChange(of: strokePaths) { _, newPaths in
+            badgeCenters = StrokeNumberLayout.badgeCenters(for: newPaths, in: size)
             stopPlayback()
             resetToAllVisible()
         }
         .onDisappear {
             stopPlayback()
         }
+    }
+
+    private func strokeNumberBadge(index idx: Int, point: CGPoint) -> some View {
+        let isActive = idx == completedCount && isPlaying
+        return Text("\(idx + 1)")
+            .font(.system(size: 8.5, weight: .bold, design: .rounded).monospacedDigit())
+            .foregroundStyle(isActive ? .white : KotoTheme.inkSecondary)
+            .frame(width: 14, height: 14)
+            .background(
+                Circle()
+                    .fill(isActive ? KotoTheme.aizomeIndigo : KotoTheme.editorialSurface)
+                    .shadow(color: .black.opacity(0.08), radius: 1.5, y: 0.5)
+            )
+            .overlay(
+                Circle()
+                    .strokeBorder(
+                        isActive ? KotoTheme.aizomeIndigo : KotoTheme.editorialSeparator,
+                        lineWidth: 0.75
+                    )
+            )
+            .position(point)
     }
 
     private var crosshairGuides: some View {

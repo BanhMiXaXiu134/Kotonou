@@ -1,15 +1,26 @@
-# Kotonou (言能)
+<p align="center">
+  <img src="Kotonou/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png" alt="Kotonou App Icon" width="128" height="128" />
+</p>
 
-**Kotonou** is an offline-first multiplatform Japanese–Vietnamese dictionary and study app for **macOS 14+** and **iOS 17+**, built with **SwiftUI**, **GRDB.swift (SQLite + FTS5)**, **SwiftData**, **Vision OCR**, and **WidgetKit**.
+<h1 align="center">Kotonou (言能) — v1.1</h1>
 
-## Features
-- **Instant Offline Search:** Unified search across Vocabulary, Kanji, Grammar (JLPT N5–N1), and Example Sentences with Romaji-to-Kana conversion, unaccented Vietnamese normalization, and Âm Hán Việt lookup.
-- **Inline Kana & Kanji Handwriting:** On-device multi-character stroke recognition (`16`-point trajectory + directional feature engine + Vision fusion) and interactive Kanji stroke-order animation & tracing dojo.
-- **Camera Live Text & Voice Search:** Native `AVCaptureSession` + Vision Japanese OCR with interactive word lookup and bilingual `ja-JP` / `vi-VN` speech search.
-- **Japanese ↔ Vietnamese Translation & Study Tools:** Sentence translator with interactive word tokenization, Daily Kanji Quiz, Weekly Hanko Stamp Card, JLPT N5–N1 Explorer, Personal Notes, and optional Supabase community meanings sync + `.kotonou` AirDrop export/import.
-- **Platform Integration:** macOS `NavigationSplitView` + `MenuBarExtra` (`Cmd+Shift+J`) and iOS Liquid Glass `TabView` + WidgetKit (`KanjiOfTheDayWidget`, `SRSStudyPulseWidget`).
+<p align="center">
+  Offline-first multiplatform Japanese–Vietnamese dictionary & study studio for <strong>macOS 14+</strong> and <strong>iOS 17+</strong> (with native <strong>Liquid Glass</strong> on iOS 26 / macOS 26 Tahoe), built with <strong>SwiftUI</strong>, <strong>GRDB.swift (SQLite + FTS5)</strong>, <strong>SwiftData</strong>, <strong>Core Text</strong>, <strong>Vision</strong>, <strong>Speech</strong>, and <strong>WidgetKit</strong>.
+</p>
+
+---
+
+## What's New in v1.1
+
+- **Book-Grade Core Text Furigana (`CTRubyAnnotation`):** Rebuilt `FuriganaText` with native `CTRubyAnnotation` baseline alignment, UTF-16 wrapped-line hit-testing, consistent word highlighting across furigana toggles, offline `CFStringTokenizer` morphological reading fallback, and a single section-level `ふりがな` toggle on example cards.
+- **Multi-Engine AI Translation Picker & Inline Example Translation:** Choose between free unlimited engines (**Apple Intelligence** on-device, **Google Translate**, **Apple Offline**) and Google AI Studio models (**Gemini 3.5 Flash-Lite**, **Gemini 3.8 Flash**, **Gemma 4**) with per-engine disk caching, inline `"Dịch sang tiếng Việt"` / `"Dịch tất cả"` for English examples, and instant `"Dịch lại"` grammar cache upgrades.
+- **Pure Japanese ("Khám phá") Identity & Daily Kanji Streak:** Added a deterministic **Daily Kanji Card** (`DailyKanjiStore`) with midnight rollover and streak tracking, **Bộ thủ** radical filtering in Kanji explorer, and optional `N5–N1` JLPT badges (off by default).
+- **Overhauled Kanji Writing Practice & Handwriting Engine:** Collision-resolved `StrokeNumberLayout`, **Guided** & **Free** (`Tự viết không mẫu`) writing modes with accuracy grading (`KanjiStrokeEvaluator`), serialized `HandwritingRecognitionEngine` actor with `16`-point trajectory + aspect-preserving normalization + Hungarian bipartite matching, and a **Bộ thủ** quick-picker in handwriting modal.
+- **Zero-Lag Bilingual Voice Search (`SpeechRecognitionController`):** Persistent `AVAudioEngine` input tap enabling instant `ja-JP` ↔ `vi-VN` switching, Apple OS 26+ `SpeechAnalyzer` (`SpeechTranscriber` / `DictationTranscriber`) streaming with `SFSpeechRecognizer` fallback, and isolated `VoiceMeteringStore` waveform updates.
+- **Safari-Style Liquid Glass Search & Calligraphic Launch Morph:** Unified `AdaptiveGlassContainer` search bar + `clock.arrow.circlepath` ↔ `xmark` orb morph, lazy `List` native swipe actions on full-screen Search History, adaptive `LaunchBackground` zero-flash launch screen, and single-copy `matchedGeometryEffect` emblem transition.
 
 ## Build & Test
+
 See [BUILD_GUIDE.md](BUILD_GUIDE.md) for full database and Xcode setup instructions.
 
 ```bash
@@ -17,3 +28,5 @@ xcodegen generate
 xcodebuild -project Kotonou.xcodeproj -scheme Kotonou_macOS -destination "platform=macOS" CODE_SIGNING_ALLOWED=NO test
 xcodebuild -project Kotonou.xcodeproj -scheme Kotonou_iOS -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO build
 ```
+
+Verified on **Kotonou v1.1**: **91/91 unit tests** passing across **17 suites** (`Kotonou_macOS`) and clean `Kotonou_iOS` Simulator build (`0` errors).

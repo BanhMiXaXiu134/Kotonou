@@ -4,7 +4,7 @@ import SwiftUI
 
 public enum MacSidebarSection: String, CaseIterable, Identifiable, Hashable {
     case search = "Tra cứu"
-    case grammar = "Ngữ pháp"
+    case grammar = "Khám phá"
     case translate = "Dịch câu"
 
     public var id: String { rawValue }
@@ -12,7 +12,7 @@ public enum MacSidebarSection: String, CaseIterable, Identifiable, Hashable {
     public var systemImage: String {
         switch self {
         case .search: return "magnifyingglass"
-        case .grammar: return "book.closed"
+        case .grammar: return "books.vertical"
         case .translate: return "character.bubble"
         }
     }
@@ -30,17 +30,23 @@ public enum IOSTab: Hashable {
     case search
 }
 
+public enum SearchRoute: Hashable, Sendable {
+    case entry(DictionarySelection)
+    case history
+}
+
 /// Central navigation, deep-link, keyboard-shortcut, and search-history router shared across iOS and macOS `RootView`.
 @MainActor
 @Observable
 public final class AppNavigationRouter {
     public var selection: DictionarySelection?
-    public var navigationPath: [DictionarySelection] = []
+    public var navigationPath: [SearchRoute] = []
     public var discoverPath = NavigationPath()
     public var translatePath: [DictionarySelection] = []
     public var discoveryGrammarPath: [DictionarySelection] = []
 
     public var macSection: MacSidebarSection = .search
+    public var isShowingMacHistory: Bool = false
     public var iosTab: IOSTab = .discover
     public var activeJLPTLevel: Int = 5
     public var pendingTranslateText: String = ""
@@ -69,10 +75,23 @@ public final class AppNavigationRouter {
     public func navigateToSelection(_ next: DictionarySelection, from source: DictionarySelection? = nil) {
         #if os(macOS)
         macSection = .search
+        isShowingMacHistory = false
         selection = next
         #else
         iosTab = .search
-        navigationPath.append(next)
+        navigationPath.append(.entry(next))
+        #endif
+    }
+
+    public func openFullHistory() {
+        #if os(macOS)
+        macSection = .search
+        isShowingMacHistory = true
+        #else
+        iosTab = .search
+        if navigationPath.last != .history {
+            navigationPath.append(.history)
+        }
         #endif
     }
 
@@ -102,9 +121,16 @@ public final class AppNavigationRouter {
         return .handled
     }
 
+    private var currentActiveSelection: DictionarySelection? {
+        if let selection { return selection }
+        if case .entry(let sel) = navigationPath.last {
+            return sel
+        }
+        return nil
+    }
+
     public func speakActiveSelection(using speechService: SpeechService) {
-        let active: DictionarySelection? = selection ?? navigationPath.last
-        guard let active else { return }
+        guard let active = currentActiveSelection else { return }
         switch active {
         case .vocab(let vocab):
             speechService.speakVocab(vocab)
@@ -116,8 +142,7 @@ public final class AppNavigationRouter {
     }
 
     public func toggleBookmarkForActiveSelection(in modelContext: ModelContext) {
-        let active: DictionarySelection? = selection ?? navigationPath.last
-        guard let active else { return }
+        guard let active = currentActiveSelection else { return }
 
         UserDataStore.ensureDefaultNotebookIfNeeded(in: modelContext)
         let notebookDescriptor = FetchDescriptor<Notebook>(sortBy: [SortDescriptor(\Notebook.createdAt)])
@@ -201,25 +226,8 @@ public final class AppNavigationRouter {
         #endif
     }
 
-    public func recordSearchHistory(_ rawQuery: String, searchHistory: [SearchHistoryItem], in modelContext: ModelContext) {
-        let trimmed = rawQuery.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        if searchHistory.first?.query == trimmed { return }
-        modelContext.insert(SearchHistoryItem(query: trimmed))
-        try? modelContext.save()
-    }
-
-    public func deleteSearchHistoryItem(_ rawQuery: String, searchHistory: [SearchHistoryItem], in modelContext: ModelContext) {
-        for item in searchHistory where item.query == rawQuery {
-            modelContext.delete(item)
-        }
-        try? modelContext.save()
-    }
-
-    public func clearSearchHistory(_ searchHistory: [SearchHistoryItem], in modelContext: ModelContext) {
-        for item in searchHistory {
-            modelContext.delete(item)
-        }
+    public func clearLegacySearchHistory(in modelContext: ModelContext) {
+        try? modelContext.delete(model: SearchHistoryItem.self)
         try? modelContext.save()
     }
 }

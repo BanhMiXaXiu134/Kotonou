@@ -5,68 +5,23 @@ import SwiftData
 import Translation
 #endif
 
-public enum TranslateDirection: String, CaseIterable, Identifiable, Sendable {
-    case jaToVi = "ja-vi"
-    case viToJa = "vi-ja"
-
-    public var id: String { rawValue }
-
-    public var sourceCode: String {
-        self == .jaToVi ? "ja" : "vi"
-    }
-
-    public var targetCode: String {
-        self == .jaToVi ? "vi" : "ja"
-    }
-
-    public var sourceLabel: String {
-        self == .jaToVi ? "Tiếng Nhật" : "Tiếng Việt"
-    }
-
-    public var targetLabel: String {
-        self == .jaToVi ? "Tiếng Việt" : "Tiếng Nhật"
-    }
-
-    public var toggled: TranslateDirection {
-        self == .jaToVi ? .viToJa : .jaToVi
-    }
-}
-
-private final class TranslationCacheBox: NSObject {
-    let translatedText: String
-    init(_ translatedText: String) {
-        self.translatedText = translatedText
-    }
-}
-
-private final class TranslationResultCache: @unchecked Sendable {
-    static let shared = TranslationResultCache()
-    private let cache: NSCache<NSString, TranslationCacheBox> = {
-        let c = NSCache<NSString, TranslationCacheBox>()
-        c.countLimit = 256
-        return c
-    }()
-
-    func get(direction: TranslateDirection, source: String) -> String? {
-        cache.object(forKey: "\(direction.rawValue)|\(source)" as NSString)?.translatedText
-    }
-
-    func set(_ translated: String, direction: TranslateDirection, source: String) {
-        cache.setObject(TranslationCacheBox(translated), forKey: "\(direction.rawValue)|\(source)" as NSString)
-    }
-}
-
 /// Explicit-trigger sentence translation coordinator for `TranslateView`.
-/// Immediately emits `< 15ms` `SentenceTokenizerService` furigana & word glosses while resolving translation.
+/// Immediately emits `< 15ms` `SentenceTokenizerService` furigana & word glosses while routing
+/// translation through `TranslationRouter` across Apple Intelligence, Google, Apple Offline, Gemini, and Gemma.
 @MainActor
 @Observable
 public final class TranslateViewModel {
     public var direction: TranslateDirection = .jaToVi
+    public var selectedEngine: TranslationEnginePreference
     public var inputText: String = ""
     public var translatedText: String = ""
+    public var translationNote: String?
+    public var translationRegister: String?
     public var isTranslating = false
     public var errorMessage: String?
+    public var canOfferFreeFallback = false
     public var activeEngineBadge: String?
+    public var engineSource: TranslationEngineSource?
     public var didCopy = false
 
     public var analyzedTokens: [AnalyzedSentenceToken] = []
@@ -81,19 +36,12 @@ public final class TranslateViewModel {
 
     private var translationTask: Task<Void, Never>?
     private var analysisTask: Task<Void, Never>?
+    private var inFlightTranslationKey: String?
     public private(set) var translationGeneration: UInt64 = 0
 
-    private static let httpTranslateSession: URLSession = {
-        let cfg = URLSessionConfiguration.default
-        cfg.timeoutIntervalForRequest = 1.8
-        cfg.timeoutIntervalForResource = 3.0
-        cfg.waitsForConnectivity = false
-        cfg.httpMaximumConnectionsPerHost = 2
-        return URLSession(configuration: cfg)
-    }()
-
-    public init(initialText: String = "") {
+    public init(initialText: String = "", defaultEngine: TranslationEnginePreference? = nil) {
         self.inputText = initialText
+        self.selectedEngine = defaultEngine ?? GeminiConfigStore().defaultEnginePreference
     }
 
     public func clearAllInputAndOutput() {
@@ -101,20 +49,65 @@ public final class TranslateViewModel {
         analysisTask?.cancel()
         inputText = ""
         translatedText = ""
+        translationNote = nil
+        translationRegister = nil
         analyzedTokens = []
         errorMessage = nil
+        canOfferFreeFallback = false
         activeEngineBadge = nil
+        engineSource = nil
     }
 
     public func cancelInFlightTranslation() {
         translationTask?.cancel()
         translationTask = nil
+        inFlightTranslationKey = nil
         translationGeneration &+= 1
         isTranslating = false
     }
 
+    public func selectEngine(
+        _ newEngine: TranslationEnginePreference,
+        dependencies: AppDependencies,
+        historyItems: [TranslationHistoryItem],
+        modelContext: ModelContext
+    ) {
+        guard newEngine != selectedEngine else { return }
+        selectedEngine = newEngine
+        canOfferFreeFallback = false
+        errorMessage = nil
+        let hasInput = !inputText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let hadResult = !translatedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        if hasInput && hadResult {
+            performExplicitTranslate(
+                dependencies: dependencies,
+                historyItems: historyItems,
+                modelContext: modelContext
+            )
+        }
+    }
+
+    public func fallbackToFreeEngine(
+        dependencies: AppDependencies,
+        historyItems: [TranslationHistoryItem],
+        modelContext: ModelContext
+    ) {
+        let freeEngine: TranslationEnginePreference = dependencies.appleFoundationClient.isAvailable
+            ? .appleIntelligence
+            : .googleOnline
+        selectedEngine = freeEngine
+        canOfferFreeFallback = false
+        errorMessage = nil
+        performExplicitTranslate(
+            dependencies: dependencies,
+            historyItems: historyItems,
+            modelContext: modelContext
+        )
+    }
+
     public func performExplicitTranslate(
         sourceOverride: String? = nil,
+        forceRefresh: Bool = false,
         dependencies: AppDependencies,
         historyItems: [TranslationHistoryItem],
         modelContext: ModelContext
@@ -125,7 +118,6 @@ public final class TranslateViewModel {
         let trimmed = inputText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
 
-        // Render local tokenization & glosses immediately (< 15ms) while translation runs concurrently
         if direction == .jaToVi {
             scheduleSentenceAnalysis(trimmed, tokenizer: dependencies.sentenceTokenizerService)
         } else {
@@ -133,6 +125,7 @@ public final class TranslateViewModel {
         }
 
         triggerTranslation(
+            forceRefresh: forceRefresh,
             dependencies: dependencies,
             historyItems: historyItems,
             modelContext: modelContext
@@ -147,6 +140,9 @@ public final class TranslateViewModel {
         cancelInFlightTranslation()
         let hadOutput = !translatedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         direction = direction.toggled
+        translationNote = nil
+        translationRegister = nil
+        canOfferFreeFallback = false
         if hadOutput {
             let prev = inputText
             inputText = translatedText
@@ -167,8 +163,12 @@ public final class TranslateViewModel {
         direction = TranslateDirection(rawValue: item.directionRaw) ?? .jaToVi
         inputText = item.sourceText
         translatedText = item.translatedText
+        translationNote = nil
+        translationRegister = nil
         activeEngineBadge = "Lịch sử"
+        engineSource = .cache
         errorMessage = nil
+        canOfferFreeFallback = false
         let jaText = direction == .jaToVi ? item.sourceText : item.translatedText
         scheduleSentenceAnalysis(jaText, tokenizer: tokenizer)
     }
@@ -198,27 +198,30 @@ public final class TranslateViewModel {
         guard completedSource == pendingNativeSource else { return }
         switch result {
         case .success(let text):
-            finalizeTranslationSuccess(
-                text,
-                source: completedSource,
-                engineLabel: "Apple ngoại tuyến",
-                persistHistory: true,
-                dependencies: dependencies,
-                historyItems: historyItems,
-                modelContext: modelContext
-            )
-        case .failure:
-            let gen = translationGeneration
-            translationTask?.cancel()
-            translationTask = Task {
-                await runHTTPFallbackTranslation(
+            let activeDirection = direction
+            let activeEngine = selectedEngine
+            let activeGen = translationGeneration
+            Task { @MainActor in
+                let saved = await dependencies.translationRouter.recordOfflineSentence(
+                    text: completedSource,
+                    direction: activeDirection,
+                    translatedText: text,
+                    preference: activeEngine
+                )
+                guard activeGen == self.translationGeneration else { return }
+                self.finalizeTranslationSuccess(
+                    saved,
                     source: completedSource,
-                    generation: gen,
+                    engineLabel: TranslationEngineSource.appleOffline.badgeLabel,
+                    resolvedSource: .appleOffline,
+                    persistHistory: true,
                     dependencies: dependencies,
                     historyItems: historyItems,
                     modelContext: modelContext
                 )
             }
+        case .failure:
+            finishTranslationFailure()
         }
         #endif
     }
@@ -260,151 +263,121 @@ public final class TranslateViewModel {
         }
     }
 
-    private func cachedTranslation(for source: String, dir: TranslateDirection, historyItems: [TranslationHistoryItem]) -> String? {
-        if let mem = TranslationResultCache.shared.get(direction: dir, source: source) {
-            return mem
-        }
-        if let hist = historyItems.first(where: { $0.directionRaw == dir.rawValue && $0.sourceText == source }) {
-            TranslationResultCache.shared.set(hist.translatedText, direction: dir, source: source)
-            return hist.translatedText
-        }
-        return nil
-    }
-
     private func triggerTranslation(
+        forceRefresh: Bool,
         dependencies: AppDependencies,
         historyItems: [TranslationHistoryItem],
         modelContext: ModelContext
     ) {
-        let trimmed = inputText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = TranslationRouter.normalizeText(inputText)
         guard !trimmed.isEmpty else { return }
+
+        let activeDirection = direction
+        let activeEngine = selectedEngine
+        let requestKey = "\(activeEngine.cacheTag)|\(activeDirection.rawValue)|\(trimmed)"
+        if !forceRefresh, isTranslating, inFlightTranslationKey == requestKey {
+            return
+        }
 
         translationTask?.cancel()
         translationGeneration &+= 1
         let activeGen = translationGeneration
-
-        if let cached = cachedTranslation(for: trimmed, dir: direction, historyItems: historyItems) {
-            finalizeTranslationSuccess(
-                cached,
-                source: trimmed,
-                engineLabel: "Bộ nhớ đệm",
-                persistHistory: true,
-                dependencies: dependencies,
-                historyItems: historyItems,
-                modelContext: modelContext
-            )
-            return
-        }
+        inFlightTranslationKey = requestKey
 
         errorMessage = nil
+        canOfferFreeFallback = false
         isTranslating = true
 
-        #if canImport(Translation)
-        if #available(iOS 18.0, macOS 15.0, *), isNativePackInstalled {
-            pendingNativeSource = trimmed
-            nativeConfigVersion &+= 1
-            return
-        }
-        #endif
-
         translationTask = Task {
-            await runHTTPFallbackTranslation(
-                source: trimmed,
-                generation: activeGen,
-                dependencies: dependencies,
-                historyItems: historyItems,
-                modelContext: modelContext
+            let outcome = await dependencies.translationRouter.translateSentence(
+                text: trimmed,
+                direction: activeDirection,
+                preference: activeEngine,
+                forceRefresh: forceRefresh
             )
-        }
-    }
-
-    private func runHTTPFallbackTranslation(
-        source: String,
-        generation: UInt64,
-        dependencies: AppDependencies,
-        historyItems: [TranslationHistoryItem],
-        modelContext: ModelContext
-    ) async {
-        let trimmed = source.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, generation == translationGeneration else {
-            if generation == translationGeneration { isTranslating = false }
-            return
-        }
-        guard var components = URLComponents(string: "https://translate.googleapis.com/translate_a/single") else {
-            if generation == translationGeneration { finishTranslationFailure() }
-            return
-        }
-        components.queryItems = [
-            URLQueryItem(name: "client", value: "gtx"),
-            URLQueryItem(name: "sl", value: direction.sourceCode),
-            URLQueryItem(name: "tl", value: direction.targetCode),
-            URLQueryItem(name: "dt", value: "t"),
-            URLQueryItem(name: "q", value: trimmed)
-        ]
-        guard let url = components.url else {
-            if generation == translationGeneration { finishTranslationFailure() }
-            return
-        }
-
-        var request = URLRequest(url: url)
-        request.timeoutInterval = 1.8
-
-        do {
-            let (data, response) = try await Self.httpTranslateSession.data(for: request)
-            guard !Task.isCancelled, generation == translationGeneration else { return }
-            guard let http = response as? HTTPURLResponse,
-                  (200...299).contains(http.statusCode),
-                  let json = try JSONSerialization.jsonObject(with: data) as? [Any],
-                  let sentences = json.first as? [Any] else {
-                finishTranslationFailure()
+            guard !Task.isCancelled, activeGen == self.translationGeneration else {
+                if activeGen == self.translationGeneration {
+                    self.inFlightTranslationKey = nil
+                    self.isTranslating = false
+                }
                 return
             }
 
-            let joined = sentences.compactMap { seg -> String? in
-                guard let pair = seg as? [Any] else { return nil }
-                return pair.first as? String
-            }.joined()
-
-            let clean = joined.trimmingCharacters(in: .whitespacesAndNewlines)
-            if clean.isEmpty {
-                finishTranslationFailure()
-            } else {
-                finalizeTranslationSuccess(
-                    clean,
+            switch outcome {
+            case .resolved(let result, let routeSource):
+                let displaySource = (routeSource == .cache && result.source != .cache) ? result.source : routeSource
+                let badge = routeSource == .cache && result.source != .cache
+                    ? "\(result.source.badgeLabel) • Cache"
+                    : displaySource.badgeLabel
+                self.finalizeTranslationSuccess(
+                    result,
                     source: trimmed,
-                    engineLabel: "Trực tuyến",
+                    engineLabel: badge,
+                    resolvedSource: displaySource,
                     persistHistory: true,
                     dependencies: dependencies,
                     historyItems: historyItems,
                     modelContext: modelContext
                 )
-            }
-        } catch is CancellationError {
-            return
-        } catch {
-            if generation == translationGeneration {
-                finishTranslationFailure()
+
+            case .requiresOfflineBridge:
+                #if canImport(Translation)
+                if #available(iOS 18.0, macOS 15.0, *), self.isNativePackInstalled {
+                    self.pendingNativeSource = trimmed
+                    self.nativeConfigVersion &+= 1
+                    return
+                }
+                #endif
+
+                if !forceRefresh,
+                   activeEngine == .auto,
+                   let hist = historyItems.first(where: { $0.directionRaw == activeDirection.rawValue && $0.sourceText == trimmed }) {
+                    let fallback = SentenceTranslationResult(
+                        translatedText: hist.translatedText,
+                        source: .cache
+                    )
+                    self.finalizeTranslationSuccess(
+                        fallback,
+                        source: trimmed,
+                        engineLabel: "Lịch sử",
+                        resolvedSource: .cache,
+                        persistHistory: false,
+                        dependencies: dependencies,
+                        historyItems: historyItems,
+                        modelContext: modelContext
+                    )
+                } else {
+                    self.finishTranslationFailure()
+                }
+
+            case .failed(let reason, let canFallback):
+                self.finishTranslationFailure(reason: reason, canFallbackToFree: canFallback)
             }
         }
     }
 
     private func finalizeTranslationSuccess(
-        _ output: String,
+        _ result: SentenceTranslationResult,
         source: String,
         engineLabel: String,
+        resolvedSource: TranslationEngineSource,
         persistHistory: Bool,
         dependencies: AppDependencies,
         historyItems: [TranslationHistoryItem],
         modelContext: ModelContext
     ) {
-        let clean = output.trimmingCharacters(in: .whitespacesAndNewlines)
+        let clean = result.translatedText.trimmingCharacters(in: .whitespacesAndNewlines)
         translatedText = clean
+        translationNote = result.naturalnessNote
+        translationRegister = result.register
         activeEngineBadge = engineLabel
+        engineSource = resolvedSource
+        inFlightTranslationKey = nil
         isTranslating = false
         errorMessage = nil
+        canOfferFreeFallback = false
 
         guard !source.isEmpty, !clean.isEmpty else { return }
-        TranslationResultCache.shared.set(clean, direction: direction, source: source)
 
         if direction == .viToJa {
             scheduleSentenceAnalysis(clean, tokenizer: dependencies.sentenceTokenizerService)
@@ -425,9 +398,15 @@ public final class TranslateViewModel {
         }
     }
 
-    private func finishTranslationFailure() {
+    private func finishTranslationFailure(
+        reason: String = "Không thể dịch ngoại tuyến khi chưa tải gói ngôn ngữ Apple Translate hoặc chưa có kết nối mạng.",
+        canFallbackToFree: Bool = false
+    ) {
+        inFlightTranslationKey = nil
         isTranslating = false
         activeEngineBadge = nil
-        errorMessage = "Không thể dịch ngoại tuyến khi chưa tải gói ngôn ngữ Apple Translate hoặc chưa có kết nối mạng."
+        engineSource = nil
+        errorMessage = reason
+        canOfferFreeFallback = canFallbackToFree
     }
 }

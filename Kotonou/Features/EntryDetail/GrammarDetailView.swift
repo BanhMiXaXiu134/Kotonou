@@ -9,6 +9,7 @@ public struct GrammarDetailView: View {
 
     @Environment(AppDependencies.self) private var dependencies
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage("showFuriganaByDefault") private var showExampleFurigana: Bool = true
 
     @State private var examples: [ExampleSentence] = []
     @State private var didCopy = false
@@ -17,6 +18,17 @@ public struct GrammarDetailView: View {
     @State private var isTranslatingGrammar = false
     @State private var showVietnameseTranslation = false
     @State private var translationError: String?
+    @State private var canFallbackToFree = false
+    @State private var selectedEngine: TranslationEnginePreference = .auto
+    @State private var didSyncDefaultEngine = false
+
+    @State private var translatedExamples: [Int64: (text: String, source: TranslationEngineSource)] = [:]
+    @State private var translatingExampleIDs: Set<Int64> = []
+    @State private var toggledOriginalExampleIDs: Set<Int64> = []
+    @State private var isTranslatingAllExamples = false
+    @State private var exampleTranslationError: String?
+    @State private var offlineExampleTrigger = 0
+    @State private var offlineExampleTarget: ExampleSentence?
 
     #if canImport(Translation)
     @State private var nativeTranslateTrigger = 0
@@ -35,6 +47,13 @@ public struct GrammarDetailView: View {
 
     private var hasEnglishContent: Bool {
         GrammarTranslationService.entryHasEnglishContent(entry, examples: examples)
+    }
+
+    private var displayedFormation: String {
+        if showVietnameseTranslation, let cached = cachedTranslation, !cached.formationVi.isEmpty {
+            return cached.formationVi
+        }
+        return entry.formation
     }
 
     private var displayedShortMeaning: String {
@@ -59,6 +78,9 @@ public struct GrammarDetailView: View {
     }
 
     private func displayedExampleGloss(_ ex: ExampleSentence) -> String {
+        if let translated = translatedExamples[ex.id]?.text, !translated.isEmpty {
+            return translated
+        }
         if showVietnameseTranslation,
            let cached = cachedTranslation,
            let translatedEx = cached.exampleViByID[ex.id],
@@ -66,6 +88,26 @@ public struct GrammarDetailView: View {
             return translatedEx
         }
         return VocabEntry.stripEnglishMarker(ex.viText)
+    }
+
+    private func resolvedExampleTranslation(_ ex: ExampleSentence) -> (text: String, source: TranslationEngineSource?)? {
+        if let direct = translatedExamples[ex.id] {
+            return (direct.text, direct.source)
+        }
+        if showVietnameseTranslation,
+           let cached = cachedTranslation,
+           let translatedEx = cached.exampleViByID[ex.id],
+           !translatedEx.isEmpty {
+            return (translatedEx, cached.engineSource)
+        }
+        return nil
+    }
+
+    private var untranslatedEnglishExamples: [ExampleSentence] {
+        examples.filter { ex in
+            ExampleLanguageDetector.needsVietnameseTranslation(ex.viText)
+                && resolvedExampleTranslation(ex) == nil
+        }
     }
 
     public var body: some View {
@@ -101,8 +143,17 @@ public struct GrammarDetailView: View {
         .navigationTitle(entry.pattern)
         .task(id: entry.id) {
             dependencies.searchHistoryStore.recordSelection(.grammar(entry))
+            if !didSyncDefaultEngine {
+                selectedEngine = dependencies.geminiConfigStore.defaultEnginePreference
+                didSyncDefaultEngine = true
+            }
             translationError = nil
+            canFallbackToFree = false
             isTranslatingGrammar = false
+            translatedExamples = [:]
+            translatingExampleIDs = []
+            toggledOriginalExampleIDs = []
+            exampleTranslationError = nil
             await loadExamples()
             if grammarTranslator.cachedTranslation(for: entry.id) != nil {
                 showVietnameseTranslation = true
@@ -111,22 +162,42 @@ public struct GrammarDetailView: View {
             }
             await checkNativeTranslationAvailability()
         }
+        .modifier(VocabGlossOfflineBridge(
+            triggerID: offlineExampleTrigger,
+            sourceText: VocabEntry.stripEnglishMarker(offlineExampleTarget?.viText ?? "")
+        ) { result in
+            guard let target = offlineExampleTarget else { return }
+            switch result {
+            case .success(let translated):
+                Task { await recordOfflineExampleTranslation(translated, for: target) }
+            case .failure:
+                translatingExampleIDs.remove(target.id)
+                exampleTranslationError = "Cần tải gói dịch Tiếng Anh – Tiếng Việt hoặc kết nối mạng."
+            }
+        })
+        .onChange(of: entry.id) { _, _ in
+            isTranslatingGrammar = false
+        }
         .modifier(GrammarNativeTranslationBridge(
             entry: entry,
             examples: examples,
             triggerID: nativeTranslateTrigger,
             onSuccess: { cached in
                 grammarTranslator.storeTranslation(cached, for: entry.id)
+                let enginePref = selectedEngine
+                Task {
+                    await dependencies.translationRouter.recordOfflineGrammar(cached, grammarID: entry.id, preference: enginePref)
+                }
                 isTranslatingGrammar = false
                 translationError = nil
+                canFallbackToFree = false
                 withAnimation(reduceMotion ? nil : Motion.nintendoSnap) {
                     showVietnameseTranslation = true
                 }
             },
             onFailure: {
-                Task {
-                    await runHTTPGrammarTranslation()
-                }
+                isTranslatingGrammar = false
+                translationError = "Không thể dịch ngữ pháp khi ngoại tuyến hoàn toàn hoặc chưa tải gói Apple Translate."
             }
         ))
     }
@@ -147,7 +218,7 @@ public struct GrammarDetailView: View {
                 .font(.headline.weight(.semibold))
                 .foregroundStyle(KotoTheme.inkPrimary)
 
-            if !entry.formation.isEmpty {
+            if !displayedFormation.isEmpty {
                 HStack(spacing: 10) {
                     Rectangle()
                         .fill(KotoTheme.aizomeIndigo)
@@ -157,7 +228,7 @@ public struct GrammarDetailView: View {
                         Text("Cấu trúc")
                             .font(.caption2.weight(.bold))
                             .foregroundStyle(KotoTheme.inkSecondary)
-                        Text(entry.formation)
+                        Text(displayedFormation)
                             .font(.subheadline.monospaced().weight(.semibold))
                             .foregroundStyle(KotoTheme.aizomeIndigo)
                     }
@@ -205,6 +276,67 @@ public struct GrammarDetailView: View {
                         cornerRadius: 10
                     ))
                     .disabled(isTranslatingGrammar)
+
+                    if showVietnameseTranslation, let cached = cachedTranslation {
+                        if let source = cached.engineSource {
+                            Text(source.badgeLabel)
+                                .font(.system(size: 10, weight: .semibold, design: .rounded))
+                                .foregroundStyle(source.isAI ? KotoTheme.aizomeIndigo : KotoTheme.inkSecondary)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 3)
+                                .background(KotoTheme.editorialSubtleSurface, in: Capsule())
+                        }
+
+                        Menu {
+                            Button {
+                                HapticService.selection()
+                                refreshGrammarTranslation(with: .auto)
+                            } label: {
+                                Label("Tự động", systemImage: TranslationEnginePreference.auto.systemImage)
+                            }
+
+                            Section("Miễn phí & Không giới hạn") {
+                                ForEach(TranslationEnginePreference.freeEngines) { engine in
+                                    let unavailable = engine == .appleIntelligence && !dependencies.appleFoundationClient.isAvailable
+                                    Button {
+                                        HapticService.selection()
+                                        refreshGrammarTranslation(with: engine)
+                                    } label: {
+                                        Label(
+                                            unavailable ? "\(engine.title) (Chưa hỗ trợ)" : engine.title,
+                                            systemImage: engine.systemImage
+                                        )
+                                    }
+                                    .disabled(unavailable)
+                                }
+                            }
+
+                            Section("AI Chất lượng cao") {
+                                ForEach(TranslationEnginePreference.cloudAIEngines) { engine in
+                                    Button {
+                                        HapticService.selection()
+                                        refreshGrammarTranslation(with: engine)
+                                    } label: {
+                                        Label(engine.title, systemImage: engine.systemImage)
+                                    }
+                                }
+                            }
+                        } label: {
+                            HStack(spacing: 3) {
+                                Image(systemName: "arrow.clockwise")
+                                    .font(.caption2.weight(.bold))
+                                Text("Dịch lại")
+                                    .font(.caption2.weight(.bold))
+                            }
+                            .foregroundStyle(KotoTheme.aizomeIndigo)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .liquidGlassCapsule(tint: KotoTheme.aizomeIndigo.opacity(0.12), interactive: true)
+                        }
+                        .disabled(isTranslatingGrammar)
+                        .help("Chọn mô hình dịch lại ngữ pháp")
+                        .accessibilityLabel("Dịch lại ngữ pháp")
+                    }
                 }
             }
 
@@ -217,9 +349,27 @@ public struct GrammarDetailView: View {
                 .nintendoCard(cornerRadius: 16)
 
             if let translationError {
-                Text(translationError)
-                    .font(.caption)
-                    .foregroundStyle(KotoTheme.hanVietAccent)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(translationError)
+                        .font(.caption)
+                        .foregroundStyle(KotoTheme.hanVietAccent)
+
+                    if canFallbackToFree {
+                        let freeEngine: TranslationEnginePreference = dependencies.appleFoundationClient.isAvailable ? .appleIntelligence : .googleOnline
+                        Button {
+                            HapticService.selection()
+                            refreshGrammarTranslation(with: freeEngine)
+                        } label: {
+                            Label("Chuyển sang \(freeEngine.title)", systemImage: "arrow.triangle.2.circlepath")
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(KotoTheme.aizomeIndigo)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .liquidGlassCapsule(tint: KotoTheme.aizomeIndigo.opacity(0.14), interactive: true)
+                        }
+                        .buttonStyle(.tactile)
+                    }
+                }
             }
 
             if !displayedNotes.isEmpty {
@@ -241,7 +391,58 @@ public struct GrammarDetailView: View {
 
     private var examplesSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            DetailSectionHeader("Ví dụ minh hoạ", systemImage: "quote.bubble", trailingText: "\(examples.count)")
+            HStack(spacing: 8) {
+                DetailSectionHeader("Ví dụ minh hoạ", systemImage: "quote.bubble", trailingText: "\(examples.count)")
+                Spacer()
+                if untranslatedEnglishExamples.count >= 2 {
+                    Button {
+                        HapticService.selection()
+                        Task { await translateAllEnglishExamples() }
+                    } label: {
+                        HStack(spacing: 4) {
+                            if isTranslatingAllExamples {
+                                ProgressView().controlSize(.mini)
+                            } else {
+                                Image(systemName: "translate").font(.caption2.weight(.bold))
+                            }
+                            Text(isTranslatingAllExamples ? "Đang dịch..." : "Dịch tất cả")
+                                .font(.caption2.weight(.bold))
+                        }
+                        .foregroundStyle(KotoTheme.aizomeIndigo)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 4)
+                        .background(KotoTheme.aizomeSoftSurface, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isTranslatingAllExamples)
+                }
+                if !examples.isEmpty {
+                    Button {
+                        HapticService.selection()
+                        withAnimation(reduceMotion ? nil : Motion.glassMorph) {
+                            showExampleFurigana.toggle()
+                        }
+                    } label: {
+                        Text("ふりがな")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(showExampleFurigana ? KotoTheme.aizomeIndigo : KotoTheme.inkSecondary)
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 4)
+                            .liquidGlassPill(
+                                tint: showExampleFurigana ? KotoTheme.aizomeIndigo.opacity(0.20) : nil,
+                                interactive: true
+                            )
+                    }
+                    .buttonStyle(.tactile)
+                    .accessibilityLabel(showExampleFurigana ? "Ẩn Furigana ví dụ" : "Hiện Furigana ví dụ")
+                }
+            }
+
+            if let exampleTranslationError {
+                Text(exampleTranslationError)
+                    .font(.caption2)
+                    .foregroundStyle(KotoTheme.hanVietAccent)
+            }
 
             if examples.isEmpty {
                 Text("Chưa có ví dụ liên kết.")
@@ -250,22 +451,94 @@ public struct GrammarDetailView: View {
             } else {
                 VStack(spacing: 10) {
                     ForEach(examples) { ex in
+                        let isEnglish = ExampleLanguageDetector.needsVietnameseTranslation(ex.viText)
+                        let resolved = resolvedExampleTranslation(ex)
+                        let showingOriginal = toggledOriginalExampleIDs.contains(ex.id)
+                        let isTranslatingThis = translatingExampleIDs.contains(ex.id)
+
                         HStack(alignment: .top, spacing: 10) {
                             Rectangle()
                                 .fill(KotoTheme.aizomeIndigo)
                                 .frame(width: 3)
                                 .clipShape(Capsule())
 
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(highlightedSentence(ex.jpText))
-                                    .font(.body.weight(.semibold))
-                                    .foregroundStyle(KotoTheme.inkPrimary)
-                                InteractiveJapaneseText(text: ex.jpText, font: .caption) { selection in
+                            VStack(alignment: .leading, spacing: 6) {
+                                InteractiveJapaneseText(
+                                    text: ex.jpText,
+                                    font: .body.weight(.semibold),
+                                    baseFontSize: 16.5,
+                                    baseFontWeight: .semibold,
+                                    highlightedSubstring: entry.patternKana,
+                                    showsFuriganaToggle: false,
+                                    externalShowFurigana: showExampleFurigana
+                                ) { selection in
                                     onSelectEntry?(selection)
                                 }
-                                Text(displayedExampleGloss(ex))
-                                    .font(.subheadline)
-                                    .foregroundStyle(KotoTheme.inkSecondary)
+
+                                if let resolved {
+                                    Text(resolved.text)
+                                        .font(.subheadline.weight(.medium))
+                                        .foregroundStyle(KotoTheme.inkPrimary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    if showingOriginal && isEnglish {
+                                        Text(VocabEntry.stripEnglishMarker(ex.viText))
+                                            .font(.caption)
+                                            .foregroundStyle(KotoTheme.inkTertiary)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
+                                    if isEnglish {
+                                        HStack(spacing: 8) {
+                                            if let src = resolved.source {
+                                                Text(src.badgeLabel)
+                                                    .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                                                    .foregroundStyle(KotoTheme.inkSecondary)
+                                                    .padding(.horizontal, 6)
+                                                    .padding(.vertical, 1.5)
+                                                    .background(KotoTheme.editorialSubtleSurface, in: Capsule())
+                                            }
+                                            Button {
+                                                HapticService.selection()
+                                                withAnimation(reduceMotion ? nil : Motion.nintendoSnap) {
+                                                    if showingOriginal {
+                                                        toggledOriginalExampleIDs.remove(ex.id)
+                                                    } else {
+                                                        toggledOriginalExampleIDs.insert(ex.id)
+                                                    }
+                                                }
+                                            } label: {
+                                                Text(showingOriginal ? "Ẩn bản gốc" : "Xem bản tiếng Anh")
+                                                    .font(.caption2.weight(.semibold))
+                                                    .foregroundStyle(KotoTheme.aizomeIndigo)
+                                            }
+                                            .buttonStyle(.plain)
+                                        }
+                                    }
+                                } else {
+                                    Text(displayedExampleGloss(ex))
+                                        .font(.subheadline)
+                                        .foregroundStyle(KotoTheme.inkSecondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+
+                                    if isEnglish {
+                                        Button {
+                                            HapticService.selection()
+                                            Task { _ = await translateExampleSentence(ex) }
+                                        } label: {
+                                            HStack(spacing: 4) {
+                                                if isTranslatingThis {
+                                                    ProgressView().controlSize(.mini)
+                                                } else {
+                                                    Image(systemName: "translate").font(.caption2.weight(.bold))
+                                                }
+                                                Text(isTranslatingThis ? "Đang dịch..." : "Dịch sang tiếng Việt")
+                                                    .font(.caption2.weight(.semibold))
+                                            }
+                                            .foregroundStyle(KotoTheme.aizomeIndigo)
+                                        }
+                                        .buttonStyle(.plain)
+                                        .disabled(isTranslatingThis)
+                                    }
+                                }
                             }
                             Spacer(minLength: 4)
                             InlineAudioButton(target: .sentence(ex.jpText))
@@ -341,18 +614,50 @@ public struct GrammarDetailView: View {
             return
         }
 
+        performRoutedGrammarTranslation(preference: selectedEngine, forceRefresh: false)
+    }
+
+    private func refreshGrammarTranslation(with engine: TranslationEnginePreference? = nil) {
+        if let engine {
+            selectedEngine = engine
+        }
+        performRoutedGrammarTranslation(preference: selectedEngine, forceRefresh: true)
+    }
+
+    private func performRoutedGrammarTranslation(preference: TranslationEnginePreference, forceRefresh: Bool) {
         translationError = nil
+        canFallbackToFree = false
         isTranslatingGrammar = true
 
-        #if canImport(Translation)
-        if #available(iOS 18.0, macOS 15.0, *), isNativePackInstalled {
-            nativeTranslateTrigger &+= 1
-            return
-        }
-        #endif
-
         Task {
-            await runHTTPGrammarTranslation()
+            let outcome = await dependencies.translationRouter.translateGrammarFull(
+                entry: entry,
+                examples: examples,
+                preference: preference,
+                forceRefresh: forceRefresh
+            )
+            switch outcome {
+            case .resolved(let full, _):
+                grammarTranslator.storeTranslation(full, for: entry.id, debounced: !forceRefresh)
+                isTranslatingGrammar = false
+                withAnimation(reduceMotion ? nil : Motion.nintendoSnap) {
+                    showVietnameseTranslation = true
+                }
+            case .requiresOfflineBridge:
+                #if canImport(Translation)
+                if #available(iOS 18.0, macOS 15.0, *), isNativePackInstalled {
+                    nativeTranslateTrigger &+= 1
+                    return
+                }
+                #endif
+                isTranslatingGrammar = false
+                canFallbackToFree = true
+                translationError = "Không thể dịch ngữ pháp khi ngoại tuyến hoàn toàn hoặc chưa tải gói Apple Translate."
+            case .failed(let reason, let canFallback):
+                isTranslatingGrammar = false
+                canFallbackToFree = canFallback
+                translationError = reason
+            }
         }
     }
 
@@ -371,39 +676,78 @@ public struct GrammarDetailView: View {
         isNativePackInstalled = false
     }
 
-    private func runHTTPGrammarTranslation() async {
-        do {
-            _ = try await TranslationCoordinator.shared.translateGrammarBatchedHTTP(
-                entry: entry,
-                examples: examples
-            )
-            isTranslatingGrammar = false
-            withAnimation(reduceMotion ? nil : Motion.nintendoSnap) {
-                showVietnameseTranslation = true
-            }
-        } catch {
-            isTranslatingGrammar = false
-            translationError = "Không thể dịch ngữ pháp khi ngoại tuyến hoàn toàn hoặc mất kết nối mạng."
-        }
-    }
-
-    private func highlightedSentence(_ sentence: String) -> AttributedString {
-        var attr = AttributedString(sentence)
-        let needle = entry.patternKana.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !needle.isEmpty, let range = attr.range(of: needle) else {
-            return attr
-        }
-        attr[range].foregroundColor = KotoTheme.aizomeIndigo
-        attr[range].underlineStyle = .single
-        return attr
-    }
-
     private func loadExamples() async {
         guard let db = dependencies.database else { return }
         do {
             examples = try await db.fetchExamples(forGrammarID: entry.id, limit: 15)
+            let pref = dependencies.geminiConfigStore.defaultEnginePreference
+            var loaded: [Int64: (text: String, source: TranslationEngineSource)] = [:]
+            for ex in examples {
+                if let hit = await dependencies.translationRouter.cachedExampleTranslation(jpText: ex.jpText, preference: pref) {
+                    loaded[ex.id] = hit
+                } else if pref != .auto,
+                          let autoHit = await dependencies.translationRouter.cachedExampleTranslation(jpText: ex.jpText, preference: .auto) {
+                    loaded[ex.id] = autoHit
+                }
+            }
+            translatedExamples = loaded
         } catch {
             examples = []
+        }
+    }
+
+    private func translateExampleSentence(_ ex: ExampleSentence) async -> Bool {
+        exampleTranslationError = nil
+        translatingExampleIDs.insert(ex.id)
+        let pref = dependencies.geminiConfigStore.defaultEnginePreference
+        let outcome = await dependencies.translationRouter.translateExampleSentence(
+            jpText: ex.jpText,
+            englishText: ex.viText,
+            preference: pref
+        )
+        switch outcome {
+        case .resolved(let text, let source):
+            translatedExamples[ex.id] = (text, source)
+            toggledOriginalExampleIDs.remove(ex.id)
+            translatingExampleIDs.remove(ex.id)
+            return true
+        case .requiresOfflineBridge:
+            #if canImport(Translation)
+            if #available(iOS 18.0, macOS 15.0, *) {
+                offlineExampleTarget = ex
+                offlineExampleTrigger &+= 1
+                return false
+            }
+            #endif
+            translatingExampleIDs.remove(ex.id)
+            exampleTranslationError = "Cần tải gói dịch Tiếng Anh – Tiếng Việt hoặc kết nối mạng."
+            return true
+        case .failed(let reason, _):
+            translatingExampleIDs.remove(ex.id)
+            exampleTranslationError = reason
+            return true
+        }
+    }
+
+    private func recordOfflineExampleTranslation(_ rawOutput: String, for ex: ExampleSentence) async {
+        let output = rawOutput.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !output.isEmpty {
+            let pref = dependencies.geminiConfigStore.defaultEnginePreference
+            await dependencies.translationRouter.recordOfflineExampleTranslation(output, jpText: ex.jpText, preference: pref)
+            translatedExamples[ex.id] = (output, .appleOffline)
+            toggledOriginalExampleIDs.remove(ex.id)
+        }
+        translatingExampleIDs.remove(ex.id)
+    }
+
+    private func translateAllEnglishExamples() async {
+        let targets = untranslatedEnglishExamples
+        guard !targets.isEmpty else { return }
+        isTranslatingAllExamples = true
+        exampleTranslationError = nil
+        defer { isTranslatingAllExamples = false }
+        for ex in targets {
+            _ = await translateExampleSentence(ex)
         }
     }
 }

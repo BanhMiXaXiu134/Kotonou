@@ -4,8 +4,8 @@ import Observation
 import Translation
 #endif
 
-/// Shared translation coordinator that pre-warms `LanguageAvailability`, runs single-batch EN->VI grammar translations,
-/// and proactively prefetches JLPT grammar levels at `.utility` priority (`maxConcurrent = 3`).
+/// Shared translation coordinator that pre-warms `LanguageAvailability`, routes background
+/// grammar translations through `TranslationRouter`, and prefetches JLPT grammar levels (`maxConcurrent = 3`).
 @MainActor
 @Observable
 public final class TranslationCoordinator {
@@ -14,6 +14,8 @@ public final class TranslationCoordinator {
     public private(set) var isJaViAvailable: Bool = false
     public private(set) var isViJaAvailable: Bool = false
     public private(set) var isEnViAvailable: Bool = false
+
+    public var translationRouter: TranslationRouter?
 
     private var didWarmAvailability = false
     private var prefetchTask: Task<Void, Never>?
@@ -57,46 +59,61 @@ public final class TranslationCoordinator {
         return false
     }
 
-    /// Translates all English fields of a grammar entry + its examples via a single batched HTTP call
-    /// and saves into `GrammarTranslationService.shared`.
-    public func translateGrammarBatchedHTTP(entry: GrammarEntry, examples: [ExampleSentence]) async throws -> CachedGrammarTranslation {
+    /// Translates all English fields of a grammar entry + its examples via `TranslationRouter`
+    /// or direct batched Google fallback, persisting into `GrammarTranslationService.shared`.
+    /// Background prefetch passes `allowGemini: false` so Gemini tokens are strictly reserved for explicit user actions.
+    public func translateGrammarBatchedHTTP(
+        entry: GrammarEntry,
+        examples: [ExampleSentence],
+        allowGemini: Bool = false
+    ) async throws -> CachedGrammarTranslation {
         let store = GrammarTranslationService.shared
+
+        if let router = translationRouter {
+            switch await router.translateGrammarFull(entry: entry, examples: examples, allowGemini: allowGemini) {
+            case .resolved(let full, _):
+                store.storeTranslation(full, for: entry.id, debounced: true)
+                return full
+            case .requiresOfflineBridge, .failed:
+                throw URLError(.notConnectedToInternet)
+            }
+        }
 
         var fieldKeys: [String] = []
         var textsToTranslate: [String] = []
-        var exampleIDsInBatch: [Int64] = []
 
-        func enqueueIfEnglish(_ key: String, _ raw: String) {
+        func enqueueIfEnglish(_ key: String, _ raw: String, forceInclude: Bool = false) {
             let clean = VocabEntry.stripEnglishMarker(raw).trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !clean.isEmpty, GrammarTranslationService.isPredominantlyEnglish(raw) else { return }
-            fieldKeys.append(key)
-            textsToTranslate.append(clean)
-        }
-
-        enqueueIfEnglish("short", entry.shortMeaningVi)
-        enqueueIfEnglish("exp", entry.explanationVi)
-        enqueueIfEnglish("notes", entry.notesVi)
-
-        for ex in examples {
-            let clean = VocabEntry.stripEnglishMarker(ex.viText).trimmingCharacters(in: .whitespacesAndNewlines)
-            if !clean.isEmpty && GrammarTranslationService.isPredominantlyEnglish(ex.viText) {
-                fieldKeys.append("ex:\(ex.id)")
-                exampleIDsInBatch.append(ex.id)
+            guard !clean.isEmpty else { return }
+            if forceInclude || GrammarTranslationService.isPredominantlyEnglish(raw) {
+                fieldKeys.append(key)
                 textsToTranslate.append(clean)
             }
         }
 
+        enqueueIfEnglish("short", entry.shortMeaningVi)
+        enqueueIfEnglish("formation", entry.formation, forceInclude: GrammarTranslationService.formationHasEnglishTokens(entry.formation))
+        enqueueIfEnglish("exp", entry.explanationVi)
+        enqueueIfEnglish("notes", entry.notesVi)
+
+        for ex in examples {
+            enqueueIfEnglish("ex:\(ex.id)", ex.viText)
+        }
+
         var shortVi = VocabEntry.stripEnglishMarker(entry.shortMeaningVi).trimmingCharacters(in: .whitespacesAndNewlines)
+        var formVi = entry.formation.trimmingCharacters(in: .whitespacesAndNewlines)
         var expVi = VocabEntry.stripEnglishMarker(entry.explanationVi).trimmingCharacters(in: .whitespacesAndNewlines)
         var notesVi = VocabEntry.stripEnglishMarker(entry.notesVi).trimmingCharacters(in: .whitespacesAndNewlines)
         var exMap: [Int64: String] = [:]
 
         if !textsToTranslate.isEmpty {
-            let translated = try await store.translateBatchEnglishToVietnameseHTTP(textsToTranslate)
+            let translated = try await GoogleTranslateClient.shared.translateBatch(texts: textsToTranslate, source: "en", target: "vi")
             for (idx, key) in fieldKeys.enumerated() where idx < translated.count {
                 let value = translated[idx]
                 if key == "short" {
                     shortVi = value
+                } else if key == "formation" {
+                    formVi = value
                 } else if key == "exp" {
                     expVi = value
                 } else if key == "notes" {
@@ -111,7 +128,9 @@ public final class TranslationCoordinator {
             shortMeaningVi: shortVi,
             explanationVi: expVi,
             notesVi: notesVi,
-            exampleViByID: exMap
+            exampleViByID: exMap,
+            formationVi: formVi,
+            engineSource: .googleOnline
         )
         store.storeTranslation(result, for: entry.id, debounced: true)
         return result
@@ -125,16 +144,17 @@ public final class TranslationCoordinator {
         using session: TranslationSession
     ) async throws -> CachedGrammarTranslation {
         var requestItems: [TranslationSession.Request] = []
-        var mapping: [String: String] = [:] // clientIdentifier -> key
 
-        func enqueueIfEnglish(_ key: String, _ raw: String) {
+        func enqueueIfEnglish(_ key: String, _ raw: String, forceInclude: Bool = false) {
             let clean = VocabEntry.stripEnglishMarker(raw).trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !clean.isEmpty, GrammarTranslationService.isPredominantlyEnglish(raw) else { return }
-            requestItems.append(TranslationSession.Request(sourceText: clean, clientIdentifier: key))
-            mapping[key] = clean
+            guard !clean.isEmpty else { return }
+            if forceInclude || GrammarTranslationService.isPredominantlyEnglish(raw) {
+                requestItems.append(TranslationSession.Request(sourceText: clean, clientIdentifier: key))
+            }
         }
 
         enqueueIfEnglish("short", entry.shortMeaningVi)
+        enqueueIfEnglish("formation", entry.formation, forceInclude: GrammarTranslationService.formationHasEnglishTokens(entry.formation))
         enqueueIfEnglish("exp", entry.explanationVi)
         enqueueIfEnglish("notes", entry.notesVi)
         for ex in examples {
@@ -142,6 +162,7 @@ public final class TranslationCoordinator {
         }
 
         var shortVi = VocabEntry.stripEnglishMarker(entry.shortMeaningVi).trimmingCharacters(in: .whitespacesAndNewlines)
+        var formVi = entry.formation.trimmingCharacters(in: .whitespacesAndNewlines)
         var expVi = VocabEntry.stripEnglishMarker(entry.explanationVi).trimmingCharacters(in: .whitespacesAndNewlines)
         var notesVi = VocabEntry.stripEnglishMarker(entry.notesVi).trimmingCharacters(in: .whitespacesAndNewlines)
         var exMap: [Int64: String] = [:]
@@ -153,6 +174,8 @@ public final class TranslationCoordinator {
                 let text = resp.targetText.trimmingCharacters(in: .whitespacesAndNewlines)
                 if key == "short" {
                     shortVi = text
+                } else if key == "formation" {
+                    formVi = text
                 } else if key == "exp" {
                     expVi = text
                 } else if key == "notes" {
@@ -167,7 +190,9 @@ public final class TranslationCoordinator {
             shortMeaningVi: shortVi,
             explanationVi: expVi,
             notesVi: notesVi,
-            exampleViByID: exMap
+            exampleViByID: exMap,
+            formationVi: formVi,
+            engineSource: .appleOffline
         )
     }
     #endif
@@ -197,7 +222,7 @@ public final class TranslationCoordinator {
                             guard !Task.isCancelled else { return }
                             let examples = (try? await database?.fetchExamples(forGrammarID: item.id, limit: 8)) ?? []
                             guard !Task.isCancelled else { return }
-                            _ = try? await self.translateGrammarBatchedHTTP(entry: item, examples: examples)
+                            _ = try? await self.translateGrammarBatchedHTTP(entry: item, examples: examples, allowGemini: false)
                         }
                     }
                 }

@@ -51,7 +51,11 @@ public struct QuickLookupPopoverView: View {
                         segments: vocab.furiganaSegments,
                         fallbackText: vocab.headword,
                         baseFont: .title3.bold(),
-                        rubyFont: .caption2
+                        rubyFont: .caption2,
+                        rubyColor: KotoTheme.inkSecondary,
+                        textColor: KotoTheme.inkPrimary,
+                        baseFontSize: 20,
+                        baseFontWeight: .bold
                     )
                     if let jlpt = vocab.jlptLabel {
                         JLPTBadge(label: jlpt)

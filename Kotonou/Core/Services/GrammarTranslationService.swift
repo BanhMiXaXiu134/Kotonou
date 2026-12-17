@@ -6,25 +6,52 @@ public struct CachedGrammarTranslation: Codable, Sendable, Equatable {
     public let explanationVi: String
     public let notesVi: String
     public let exampleViByID: [Int64: String]
+    public let formationVi: String
+    public let engineSource: TranslationEngineSource?
     public let updatedAt: Date
+
+    enum CodingKeys: String, CodingKey {
+        case shortMeaningVi
+        case explanationVi
+        case notesVi
+        case exampleViByID
+        case formationVi
+        case engineSource
+        case updatedAt
+    }
 
     public init(
         shortMeaningVi: String,
         explanationVi: String,
         notesVi: String,
         exampleViByID: [Int64: String],
+        formationVi: String = "",
+        engineSource: TranslationEngineSource? = nil,
         updatedAt: Date = Date()
     ) {
         self.shortMeaningVi = shortMeaningVi
         self.explanationVi = explanationVi
         self.notesVi = notesVi
         self.exampleViByID = exampleViByID
+        self.formationVi = formationVi
+        self.engineSource = engineSource
         self.updatedAt = updatedAt
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.shortMeaningVi = try c.decode(String.self, forKey: .shortMeaningVi)
+        self.explanationVi = try c.decode(String.self, forKey: .explanationVi)
+        self.notesVi = try c.decode(String.self, forKey: .notesVi)
+        self.exampleViByID = try c.decode([Int64: String].self, forKey: .exampleViByID)
+        self.formationVi = try c.decodeIfPresent(String.self, forKey: .formationVi) ?? ""
+        self.engineSource = try c.decodeIfPresent(TranslationEngineSource.self, forKey: .engineSource)
+        self.updatedAt = try c.decode(Date.self, forKey: .updatedAt)
     }
 }
 
-/// Detects predominantly English JLPT grammar text and caches Vietnamese translations persistently on disk
-/// with debounced background writes so translated grammar patterns load instantaneously (`0ms`) offline.
+/// Detects predominantly English JLPT grammar text and maintains observable Vietnamese grammar
+/// translation summaries with debounced persistence so `JLPTExplorerView` / rows load at `0ms` offline.
 @MainActor
 @Observable
 public final class GrammarTranslationService {
@@ -40,14 +67,11 @@ public final class GrammarTranslationService {
             + "ĂÂĐÊÔƠƯÀÁẢÃẠẰẮẲẴẶẦẤẨẪẬÈÉẺẼẸỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌỒỐỔỖỘỜỚỞỠỢÙÚỦŨỤỪỨỬỮỰỲÝỶỸỴ"
     )
 
-    private static let httpSession: URLSession = {
-        let cfg = URLSessionConfiguration.default
-        cfg.timeoutIntervalForRequest = 1.8
-        cfg.timeoutIntervalForResource = 3.0
-        cfg.waitsForConnectivity = false
-        cfg.httpMaximumConnectionsPerHost = 3
-        return URLSession(configuration: cfg)
-    }()
+    private nonisolated static let formationEnglishTokens: [String] = [
+        "verb", "noun", "adj", "adjective", "adverb", "plain", "stem", "dict",
+        "form", "casual", "polite", "phrase", "clause", "sentence", "volitional",
+        "potential", "passive", "causative", "conditional"
+    ]
 
     public init(cacheFileURL: URL? = GrammarTranslationService.defaultCacheFileURL()) {
         self.cacheFileURL = cacheFileURL
@@ -60,7 +84,7 @@ public final class GrammarTranslationService {
         }
     }
 
-    public static func defaultCacheFileURL() -> URL? {
+    public nonisolated static func defaultCacheFileURL() -> URL? {
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
             .appendingPathComponent("Kotonou_GrammarVI", isDirectory: true)
             .appendingPathComponent("translations_v1.json")
@@ -89,8 +113,15 @@ public final class GrammarTranslationService {
         return false
     }
 
+    public nonisolated static func formationHasEnglishTokens(_ formation: String) -> Bool {
+        let lower = formation.lowercased()
+        guard !lower.isEmpty else { return false }
+        return formationEnglishTokens.contains { lower.contains($0) }
+    }
+
     public nonisolated static func entryHasEnglishContent(_ entry: GrammarEntry, examples: [ExampleSentence] = []) -> Bool {
         if isPredominantlyEnglish(entry.shortMeaningVi)
+            || formationHasEnglishTokens(entry.formation)
             || isPredominantlyEnglish(entry.explanationVi)
             || isPredominantlyEnglish(entry.notesVi) {
             return true
@@ -147,73 +178,14 @@ public final class GrammarTranslationService {
         }
     }
 
-    /// Batched 1.8s HTTP EN -> VI translation across multiple strings using a clean separator.
+    /// Delegates EN -> VI batch translation to the unified `GoogleTranslateClient`.
     public func translateBatchEnglishToVietnameseHTTP(_ texts: [String]) async throws -> [String] {
-        guard !texts.isEmpty else { return [] }
-        if texts.count == 1 {
-            return [try await translateEnglishToVietnameseHTTP(texts[0])]
-        }
-
-        let sentinel = " ⟦KVN_SEP⟧ "
-        let joinedInput = texts
-            .map { VocabEntry.stripEnglishMarker($0).trimmingCharacters(in: .whitespacesAndNewlines) }
-            .joined(separator: sentinel)
-
-        let translated = try await translateEnglishToVietnameseHTTP(joinedInput)
-        let splitParts = translated
-            .replacingOccurrences(of: "⟦ KVN_SEP ⟧", with: "⟦KVN_SEP⟧")
-            .components(separatedBy: "⟦KVN_SEP⟧")
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-
-        if splitParts.count == texts.count {
-            return splitParts
-        }
-
-        // Safe fallback if a delimiter mutated in transit
-        var results: [String] = []
-        results.reserveCapacity(texts.count)
-        for text in texts {
-            results.append(try await translateEnglishToVietnameseHTTP(text))
-        }
-        return results
+        try await GoogleTranslateClient.shared.translateBatch(texts: texts, source: "en", target: "vi")
     }
 
-    /// Fast 1.8s HTTP EN -> VI translation fallback.
+    /// Delegates single-string EN -> VI HTTP translation to `GoogleTranslateClient`.
     public func translateEnglishToVietnameseHTTP(_ text: String) async throws -> String {
-        let cleaned = VocabEntry.stripEnglishMarker(text).trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !cleaned.isEmpty else { return "" }
-
-        guard var components = URLComponents(string: "https://translate.googleapis.com/translate_a/single") else {
-            throw URLError(.badURL)
-        }
-        components.queryItems = [
-            URLQueryItem(name: "client", value: "gtx"),
-            URLQueryItem(name: "sl", value: "en"),
-            URLQueryItem(name: "tl", value: "vi"),
-            URLQueryItem(name: "dt", value: "t"),
-            URLQueryItem(name: "q", value: cleaned)
-        ]
-        guard let url = components.url else {
-            throw URLError(.badURL)
-        }
-
-        var request = URLRequest(url: url)
-        request.timeoutInterval = 1.8
-
-        let (data, response) = try await Self.httpSession.data(for: request)
-        guard let http = response as? HTTPURLResponse,
-              (200...299).contains(http.statusCode),
-              let json = try JSONSerialization.jsonObject(with: data) as? [Any],
-              let sentences = json.first as? [Any] else {
-            throw URLError(.badServerResponse)
-        }
-
-        let joined = sentences.compactMap { seg -> String? in
-            guard let pair = seg as? [Any] else { return nil }
-            return pair.first as? String
-        }.joined()
-
-        return joined.trimmingCharacters(in: .whitespacesAndNewlines)
+        try await GoogleTranslateClient.shared.translate(text: text, source: "en", target: "vi")
     }
 
     private func schedulePersistDebounced() {

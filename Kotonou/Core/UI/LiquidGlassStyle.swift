@@ -221,6 +221,20 @@ public struct AdaptiveGlassEffectIDModifier<ID: Hashable & Sendable>: ViewModifi
     }
 }
 
+public struct AdaptiveGlassTransitionModifier: ViewModifier {
+    public func body(content: Content) -> some View {
+        #if compiler(>=6.2)
+        if #available(macOS 26.0, iOS 26.0, *) {
+            content.glassEffectTransition(.matchedGeometry)
+        } else {
+            content
+        }
+        #else
+        content
+        #endif
+    }
+}
+
 public struct AdaptiveGlassButtonStyleModifier: ViewModifier {
     public let prominent: Bool
 
@@ -353,6 +367,10 @@ public extension View {
         in namespace: Namespace.ID
     ) -> some View {
         modifier(AdaptiveGlassEffectIDModifier(id: id, namespace: namespace))
+    }
+
+    nonisolated func adaptiveGlassTransitionMatchedGeometry() -> some View {
+        modifier(AdaptiveGlassTransitionModifier())
     }
 
     nonisolated func adaptiveGlassButtonStyle(prominent: Bool = false) -> some View {

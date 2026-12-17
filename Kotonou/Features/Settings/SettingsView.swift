@@ -6,8 +6,8 @@ public struct SettingsView: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(SpeechService.self) private var speechService
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @Query(sort: \SearchHistoryItem.timestamp, order: .reverse) private var historyItems: [SearchHistoryItem]
     @Query(sort: \SavedItem.createdAt, order: .reverse) private var savedItems: [SavedItem]
     @State private var isShowingSavedSheet = false
 
@@ -19,6 +19,8 @@ public struct SettingsView: View {
     @AppStorage("showFuriganaByDefault") private var showFuriganaByDefault: Bool = true
     @AppStorage("appAppearance") private var appAppearanceRaw: String = AppAppearance.light.rawValue
     @AppStorage("targetJLPTLevel") private var targetJLPTLevel: Int = 5
+    @AppStorage(KotoSettingsKeys.showJLPTBadges) private var showJLPTBadges: Bool = false
+    @AppStorage(GeminiConfigStore.defaultEngineKey) private var defaultEngineRaw: String = TranslationEnginePreference.auto.rawValue
     @AppStorage(SupabaseConfig.authorNameKey) private var authorName: String = "Bạn học Kotonou"
     @AppStorage(SupabaseConfig.urlOverrideKey) private var supabaseURLOverride: String = ""
     @AppStorage(SupabaseConfig.anonKeyOverrideKey) private var supabaseAnonKeyOverride: String = ""
@@ -26,8 +28,18 @@ public struct SettingsView: View {
     @State private var stats: DictionaryStats?
     @State private var didClearHistory = false
     @State private var didClearAllCaches = false
+    @State private var toastMessage: String?
+    @State private var toastDismissTask: Task<Void, Never>?
     @State private var grammarCacheBytes: Int64 = 0
+    @State private var translationCacheBytes: Int64 = 0
     @State private var handwritingCacheBytes: Int64 = 0
+    @State private var geminiAPIKeyInput: String = ""
+    @State private var geminiProxyURLInput: String = ""
+    @State private var customModelIDInput: String = ""
+    @State private var isShowingGeminiAdvanced = false
+    @State private var isTestingGemini = false
+    @State private var geminiStatusMessage: String?
+    @State private var geminiStatusSuccess: Bool = false
     @State private var isShowingSupabaseAdvanced = false
     @State private var exportDocument: KotonouPackageDocument?
     @State private var isExportingPackage = false
@@ -129,13 +141,99 @@ public struct SettingsView: View {
                 }
                 .pickerStyle(.segmented)
 
-                Picker("Trình độ JLPT mục tiêu", selection: $targetJLPTLevel) {
+                Picker("Cấp độ tiếng Nhật mục tiêu", selection: $targetJLPTLevel) {
                     ForEach([5, 4, 3, 2, 1], id: \.self) { level in
-                        Text("JLPT N\(level)").tag(level)
+                        Text(KotoTheme.studyTierDisplayName(for: level, showJLPT: showJLPTBadges)).tag(level)
                     }
                 }
 
                 Toggle("Hiển thị Furigana mặc định", isOn: $showFuriganaByDefault)
+                Toggle("Hiển thị nhãn JLPT (N5–N1)", isOn: $showJLPTBadges)
+            }
+
+            Section {
+                Picker("Mô hình dịch mặc định", selection: $defaultEngineRaw) {
+                    ForEach(TranslationEnginePreference.allCases) { engine in
+                        Text("\(engine.title) • \(engine.subtitle)").tag(engine.rawValue)
+                    }
+                }
+
+                HStack {
+                    Text("Apple Intelligence (trên thiết bị)")
+                    Spacer()
+                    if dependencies.appleFoundationClient.isAvailable {
+                        Text("Sẵn sàng • Miễn phí")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(KotoTheme.jlptColor(for: 5))
+                    } else {
+                        Text(dependencies.appleFoundationClient.unavailabilityReason ?? "Chưa hỗ trợ")
+                            .font(.caption)
+                            .foregroundStyle(KotoTheme.inkSecondary)
+                            .multilineTextAlignment(.trailing)
+                    }
+                }
+
+                SecureField("Khoá API Google AI Studio (Keychain)", text: $geminiAPIKeyInput)
+                    .autocorrectionDisabled()
+
+                DisclosureGroup("Cấu hình nâng cao (Model & Proxy)", isExpanded: $isShowingGeminiAdvanced) {
+                    TextField("Custom Model ID (mặc định: gemma-4-31b-it)", text: $customModelIDInput)
+                        .autocorrectionDisabled()
+                    TextField("Proxy HTTPS tuỳ chọn (https://...)", text: $geminiProxyURLInput)
+                        .autocorrectionDisabled()
+                }
+
+                Button {
+                    saveGeminiConfig()
+                } label: {
+                    Label("Lưu cấu hình", systemImage: "key.fill")
+                }
+
+                Button {
+                    Task {
+                        await testGeminiConnection()
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Label(
+                            isTestingGemini ? "Đang kiểm tra kết nối..." : "Kiểm tra kết nối (\(activeTestModelID))",
+                            systemImage: "sparkles"
+                        )
+                        Spacer()
+                        if isTestingGemini {
+                            ProgressView()
+                                .controlSize(.small)
+                        }
+                    }
+                }
+                .disabled(isTestingGemini)
+
+                if dependencies.geminiConfigStore.isConfigured {
+                    Button(role: .destructive) {
+                        clearGeminiConfig()
+                    } label: {
+                        Label("Xoá khoá Google AI khỏi Keychain", systemImage: "trash")
+                    }
+                }
+
+                if let geminiStatusMessage {
+                    Text(geminiStatusMessage)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(geminiStatusSuccess ? KotoTheme.jlptColor(for: 5) : KotoTheme.hanVietAccent)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Text("Dùng chung 1 khoá Google AI Studio miễn phí cho Gemini 3.5 Flash-Lite, Gemini 3.8 Flash và Gemma 4. Apple Intelligence & Google Translate luôn khả dụng không tốn API quota.")
+                    .font(.caption)
+                    .foregroundStyle(KotoTheme.inkSecondary)
+
+                Button(role: .destructive) {
+                    clearTranslationCachesOnly()
+                } label: {
+                    Label("Xoá bộ nhớ đệm dịch", systemImage: "arrow.triangle.2.circlepath.circle")
+                }
+            } header: {
+                Text("Dịch thuật & Mô hình AI")
             }
 
             Section("Đồng bộ & Chia sẻ nghĩa") {
@@ -266,7 +364,7 @@ public struct SettingsView: View {
                 } label: {
                     Label("Xoá toàn bộ lịch sử tra cứu", systemImage: "trash")
                 }
-                .disabled(dependencies.searchHistoryStore.entries.isEmpty && historyItems.isEmpty)
+                .disabled(dependencies.searchHistoryStore.entries.isEmpty)
 
                 if didClearHistory {
                     Text("Đã xoá lịch sử tra cứu.")
@@ -299,9 +397,9 @@ public struct SettingsView: View {
                 }
 
                 if didClearAllCaches {
-                    Text("Đã dọn sạch bộ nhớ đệm TTS & dịch ngữ pháp.")
+                    Text("Đã xoá bộ nhớ đệm dịch.")
                         .font(.caption)
-                        .foregroundStyle(.green)
+                        .foregroundStyle(KotoTheme.jlptColor(for: 5))
                 }
             }
 
@@ -334,6 +432,24 @@ public struct SettingsView: View {
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
         .background(AmbientCanvasView())
+        .overlay(alignment: .bottom) {
+            if let toastMessage {
+                HStack(spacing: 8) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(KotoTheme.jlptColor(for: 5))
+                    Text(toastMessage)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(KotoTheme.inkPrimary)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
+                .liquidGlassCapsule(interactive: false)
+                .shadow(color: .black.opacity(0.10), radius: 10, y: 4)
+                .padding(.bottom, 14)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(reduceMotion ? nil : Motion.safariSnappy, value: toastMessage)
         .navigationTitle("Cài đặt")
         .sheet(isPresented: $isShowingSavedSheet) {
             SavedItemsSheetView { selection in
@@ -346,6 +462,7 @@ public struct SettingsView: View {
         .onAppear {
             speechService.refreshAvailableVoices()
             speechService.refreshCacheStats()
+            loadGeminiInputs()
             refreshRuntimeCacheSizes()
         }
         .task {
@@ -394,20 +511,90 @@ public struct SettingsView: View {
     }
 
     private var formattedTotalRuntimeCacheSize: String {
-        let total = speechService.cachedBytes + grammarCacheBytes
+        let total = speechService.cachedBytes + grammarCacheBytes + translationCacheBytes
         return ByteCountFormatter.string(fromByteCount: total, countStyle: .file)
+    }
+
+    private var activeTestModelID: String {
+        let pref = TranslationEnginePreference(rawValue: defaultEngineRaw) ?? .auto
+        if pref.isCloudAI {
+            return dependencies.geminiConfigStore.resolvedModelID(for: pref)
+        }
+        return GeminiConfigStore.defaultModel
+    }
+
+    private func loadGeminiInputs() {
+        geminiAPIKeyInput = dependencies.geminiConfigStore.apiKey
+        geminiProxyURLInput = dependencies.geminiConfigStore.proxyURLString
+        customModelIDInput = dependencies.geminiConfigStore.customModelID
+    }
+
+    private func saveGeminiConfig() {
+        dependencies.geminiConfigStore.apiKey = geminiAPIKeyInput
+        dependencies.geminiConfigStore.proxyURLString = geminiProxyURLInput
+        dependencies.geminiConfigStore.customModelID = customModelIDInput
+        geminiStatusSuccess = dependencies.geminiConfigStore.isConfigured
+        geminiStatusMessage = dependencies.geminiConfigStore.isConfigured
+            ? "Đã lưu cấu hình vào Keychain (\(activeTestModelID))."
+            : "Đã xoá khoá API; hệ thống dùng Apple Intelligence, Google Online & Apple Offline."
+    }
+
+    private func clearGeminiConfig() {
+        dependencies.geminiConfigStore.clearConfiguration()
+        geminiAPIKeyInput = ""
+        geminiProxyURLInput = ""
+        customModelIDInput = ""
+        geminiStatusSuccess = false
+        geminiStatusMessage = "Đã xoá khoá Google AI khỏi Keychain."
+    }
+
+    private func testGeminiConnection() async {
+        saveGeminiConfig()
+        isTestingGemini = true
+        let result = await dependencies.geminiClient.testConnection(modelID: activeTestModelID)
+        isTestingGemini = false
+        geminiStatusSuccess = result.isSuccess
+        geminiStatusMessage = result.message
     }
 
     private func refreshRuntimeCacheSizes() {
         grammarCacheBytes = GrammarTranslationService.shared.cacheByteSize()
         handwritingCacheBytes = HandwritingTemplateStore.currentCacheByteSize()
+        Task {
+            translationCacheBytes = await dependencies.translationCache.cacheByteSize()
+        }
+    }
+
+    private func clearTranslationCachesOnly() {
+        GrammarTranslationService.shared.clearCache()
+        Task {
+            await dependencies.translationCache.clearAll()
+            didClearAllCaches = true
+            refreshRuntimeCacheSizes()
+            showToast("Đã xoá bộ nhớ đệm dịch")
+        }
     }
 
     private func clearAllRuntimeCaches() {
         speechService.clearTTSCache()
         GrammarTranslationService.shared.clearCache()
-        didClearAllCaches = true
-        refreshRuntimeCacheSizes()
+        Task {
+            await dependencies.translationCache.clearAll()
+            didClearAllCaches = true
+            refreshRuntimeCacheSizes()
+            showToast("Đã xoá bộ nhớ đệm TTS & dịch")
+        }
+    }
+
+    private func showToast(_ message: String) {
+        HapticService.notification(.success)
+        toastDismissTask?.cancel()
+        toastMessage = message
+        toastDismissTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2.2))
+            guard !Task.isCancelled else { return }
+            toastMessage = nil
+        }
     }
 
     private func statRow(_ title: String, count: Int) -> some View {
@@ -422,9 +609,7 @@ public struct SettingsView: View {
 
     private func clearSearchHistory() {
         dependencies.searchHistoryStore.clearAll()
-        for item in historyItems {
-            modelContext.delete(item)
-        }
+        try? modelContext.delete(model: SearchHistoryItem.self)
         try? modelContext.save()
         didClearHistory = true
     }

@@ -1,4 +1,5 @@
 import Foundation
+import SwiftData
 import Testing
 #if SWIFT_PACKAGE
 @testable import KotonouKit
@@ -27,9 +28,9 @@ struct SearchHistoryStoreTests {
             isCommon: true,
             frequencyRank: 42,
             posTagsJSON: "[\"v1\"]",
-            primaryGlossVi: "ăn",
-            meaningsVi: "ăn",
-            meaningsViASCII: "an",
+            primaryGlossVi: "ăn, dùng bữa",
+            meaningsVi: "ăn, dùng bữa",
+            meaningsViASCII: "an, dung bua",
             hanViet: "THỰC",
             hanVietASCII: "thuc",
             sensesJSON: "[]"
@@ -119,8 +120,8 @@ struct SearchHistoryStoreTests {
         #expect(store.entries.first?.formattedTrackedDate(referenceDate: laterRef) == "14/12/2026")
     }
 
-    @Test("Legacy JSON without firstTrackedAt decodes cleanly with firstTrackedAt equal to lastViewedAt")
-    func decodesLegacyJSONWithoutFirstTrackedAt() throws {
+    @Test("Legacy JSON without firstTrackedAt decodes cleanly via async actor load")
+    func decodesLegacyJSONWithoutFirstTrackedAt() async throws {
         let url = makeIsolatedURL()
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -145,6 +146,9 @@ struct SearchHistoryStoreTests {
         try legacyJSON.data(using: .utf8)!.write(to: url, options: .atomic)
 
         let store = SearchHistoryStore(storageURL: url)
+        #expect(store.isLoaded == false)
+        await store.loadFromDiskAsync()
+        #expect(store.isLoaded == true)
         #expect(store.entries.count == 1)
         let loaded = try #require(store.entries.first)
         #expect(loaded.firstTrackedAt == loaded.lastViewedAt)
@@ -165,7 +169,6 @@ struct SearchHistoryStoreTests {
         store.recordSelection(.vocab(sampleVocab()), at: earlier)
         store.recordSelection(.kanji(sampleKanji()), at: now)
 
-        // Initially Kanji (more recent) is first inside .today
         #expect(store.entries.first?.id == "kanji:202")
 
         store.togglePin(id: "vocab:101")
@@ -176,7 +179,7 @@ struct SearchHistoryStoreTests {
         #expect(sections.last?.entries.first?.id == "kanji:202")
     }
 
-    @Test("Category filter isolates vocab, kanji, and grammar entries")
+    @Test("Category filter isolates vocab, kanji, grammar, and pinned entries")
     func categoryFiltering() {
         let url = makeIsolatedURL()
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
@@ -186,15 +189,48 @@ struct SearchHistoryStoreTests {
         store.recordSelection(.kanji(sampleKanji()))
         store.recordSelection(.grammar(sampleGrammar()))
         store.recordSubmittedQuery("日本", resultCount: 8)
+        store.togglePin(id: "grammar:303")
 
         #expect(store.filteredEntries(category: .all).count == 4)
         #expect(store.filteredEntries(category: .vocab).map(\.id) == ["vocab:101"])
         #expect(store.filteredEntries(category: .kanji).map(\.id) == ["kanji:202"])
         #expect(store.filteredEntries(category: .grammar).map(\.id) == ["grammar:303"])
+        #expect(store.filteredEntries(category: .pinned).map(\.id) == ["grammar:303"])
     }
 
-    @Test("Single-item delete removes only target entry and persists to disk")
-    func singleDeletePersistsCleanly() {
+    @Test("Single-item delete and clearUnpinned persist cleanly across async actor reloads")
+    func singleDeleteAndClearUnpinnedPersistCleanly() async {
+        let url = makeIsolatedURL()
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+
+        let store = SearchHistoryStore(storageURL: url)
+        store.recordSelection(.vocab(sampleVocab()))
+        store.recordSelection(.kanji(sampleKanji()))
+        store.recordSelection(.grammar(sampleGrammar()))
+        store.togglePin(id: "vocab:101")
+
+        store.delete(id: "kanji:202")
+        await store.flushPendingWrites()
+        #expect(store.entries.count == 2)
+        #expect(!store.entries.contains(where: { $0.id == "kanji:202" }))
+
+        let reloaded = SearchHistoryStore(storageURL: url)
+        await reloaded.loadFromDiskAsync()
+        #expect(reloaded.entries.count == 2)
+        #expect(reloaded.entries.contains(where: { $0.id == "vocab:101" }))
+        #expect(reloaded.entries.contains(where: { $0.id == "grammar:303" }))
+
+        reloaded.clearUnpinned()
+        await reloaded.flushPendingWrites()
+        #expect(reloaded.entries.map(\.id) == ["vocab:101"])
+
+        let reloadedAfterClearUnpinned = SearchHistoryStore(storageURL: url)
+        await reloadedAfterClearUnpinned.loadFromDiskAsync()
+        #expect(reloadedAfterClearUnpinned.entries.map(\.id) == ["vocab:101"])
+    }
+
+    @Test("Keyword filter matches Japanese headword, Kana reading, Romaji, Hán-Việt, and unaccented Vietnamese")
+    func keywordSearchAcrossFields() {
         let url = makeIsolatedURL()
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
 
@@ -203,13 +239,93 @@ struct SearchHistoryStoreTests {
         store.recordSelection(.kanji(sampleKanji()))
         store.recordSelection(.grammar(sampleGrammar()))
 
-        store.delete(id: "kanji:202")
-        #expect(store.entries.count == 2)
-        #expect(!store.entries.contains(where: { $0.id == "kanji:202" }))
+        #expect(store.filteredEntries(category: .all, searchText: "食べる").map(\.id) == ["vocab:101"])
+        #expect(store.filteredEntries(category: .all, searchText: "たべる").map(\.id) == ["vocab:101"])
+        #expect(store.filteredEntries(category: .all, searchText: "taberu").map(\.id) == ["vocab:101"])
+        #expect(store.filteredEntries(category: .all, searchText: "thuc").map(\.id) == ["vocab:101"])
+        #expect(store.filteredEntries(category: .all, searchText: "mat troi").map(\.id) == ["kanji:202"])
+        #expect(store.filteredEntries(category: .all, searchText: "dang lam").map(\.id) == ["grammar:303"])
+    }
 
-        let reloaded = SearchHistoryStore(storageURL: url)
-        #expect(reloaded.entries.count == 2)
-        #expect(reloaded.entries.contains(where: { $0.id == "vocab:101" }))
-        #expect(reloaded.entries.contains(where: { $0.id == "grammar:303" }))
+    @Test("Date buckets classify today, yesterday, thisWeek, and earlier with sort order support")
+    func dateBucketsAndSortOrders() {
+        let url = makeIsolatedURL()
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+
+        let store = SearchHistoryStore(storageURL: url)
+        let cal = Calendar.current
+        let now = cal.date(from: DateComponents(year: 2026, month: 12, day: 17, hour: 15, minute: 0))!
+        let yesterday = cal.date(byAdding: .day, value: -1, to: now)!
+        let threeDaysAgo = cal.date(byAdding: .day, value: -3, to: now)!
+        let twoWeeksAgo = cal.date(byAdding: .day, value: -14, to: now)!
+
+        let vToday = sampleVocab(id: 1, headword: "今日", reading: "きょう")
+        let vYesterday = sampleVocab(id: 2, headword: "昨日", reading: "きのう")
+        let vWeek = sampleVocab(id: 3, headword: "今週", reading: "こんしゅう")
+        let vOld = sampleVocab(id: 4, headword: "昔", reading: "むかし")
+
+        store.recordSelection(.vocab(vToday), at: now)
+        store.recordSelection(.vocab(vYesterday), at: yesterday)
+        store.recordSelection(.vocab(vWeek), at: threeDaysAgo)
+        store.recordSelection(.vocab(vOld), at: twoWeeksAgo)
+        // Bump lookup count on vOld
+        store.recordSelection(.vocab(vOld), at: twoWeeksAgo.addingTimeInterval(60))
+
+        let sections = store.groupedSections(category: .all, sortOrder: .newest, now: now)
+        #expect(sections.map(\.bucket) == [.today, .yesterday, .thisWeek, .earlier])
+
+        let oldest = store.filteredEntries(category: .all, sortOrder: .oldest)
+        #expect(oldest.first?.title == "昔")
+        #expect(oldest.last?.title == "今日")
+
+        let mostLookedUp = store.filteredEntries(category: .all, sortOrder: .mostLookedUp)
+        #expect(mostLookedUp.first?.title == "昔")
+    }
+
+    @Test("Legacy SwiftData SearchHistoryItem rows migrate into SearchHistoryStore when JSON is empty")
+    func legacySwiftDataSearchHistoryItemRecovery() async throws {
+        let url = makeIsolatedURL()
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+
+        let container = try UserDataStore.makeContainer(inMemory: true)
+        let context = container.mainContext
+        let older = Date().addingTimeInterval(-3600)
+        let newer = Date()
+        context.insert(SearchHistoryItem(query: "食べる", timestamp: older))
+        context.insert(SearchHistoryItem(query: "テスト未登録語", timestamp: newer))
+        try context.save()
+
+        let suiteName = "kotonou.test.sdhistory.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let db = try? DictionaryDatabase.openBundled()
+        let store = SearchHistoryStore(storageURL: url)
+        await store.migrateLegacyQueriesIfNeeded(modelContext: context, database: db, defaults: defaults)
+        await store.flushPendingWrites()
+
+        #expect(store.entries.count == 2)
+        #expect(store.entries.contains(where: { $0.title == "食べる" }))
+        #expect(store.entries.contains(where: { $0.title == "テスト未登録語" }))
+    }
+
+    @Test("Unloaded empty store never overwrites pre-existing disk history before loadFromDiskAsync completes")
+    func unloadedEmptyStoreDoesNotOverwriteDisk() async throws {
+        let url = makeIsolatedURL()
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+
+        let writer = SearchHistoryStore(storageURL: url)
+        writer.recordSelection(.vocab(sampleVocab()))
+        await writer.flushPendingWrites()
+
+        let fresh = SearchHistoryStore(storageURL: url)
+        #expect(fresh.isLoaded == false)
+        // Attempting clearUnpinned/clearAll while unloaded and empty should not clobber disk
+        fresh.clearAll()
+        await fresh.flushPendingWrites()
+
+        await fresh.loadFromDiskAsync()
+        #expect(fresh.entries.count == 1)
+        #expect(fresh.entries.first?.title == "食べる")
     }
 }

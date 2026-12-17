@@ -12,20 +12,23 @@ public enum SearchFilterTab: String, CaseIterable, Identifiable, Sendable {
 }
 
 public enum SearchDirectionMode: String, CaseIterable, Identifiable, Sendable {
-    case jaToVi = "JA → VI"
-    case viToJa = "VI → JA"
+    case all = "Tất cả"
+    case jaToVi = "JP → VI"
+    case viToJa = "VI → JP"
 
     public var id: String { rawValue }
 
     public var shortLabel: String {
         switch self {
-        case .jaToVi: return "JA | VI"
-        case .viToJa: return "VI | JA"
+        case .all: return "Tất cả"
+        case .jaToVi: return "JP | VI"
+        case .viToJa: return "VI | JP"
         }
     }
 
     public var promptHint: String {
         switch self {
+        case .all: return "Tra Kanji, Kana, Romaji, Tiếng Việt..."
         case .jaToVi: return "Tra từ Nhật, Kana, Romaji, Hán-Việt..."
         case .viToJa: return "Tra nghĩa tiếng Việt, Hán-Việt..."
         }

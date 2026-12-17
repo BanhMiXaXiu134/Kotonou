@@ -33,12 +33,7 @@ public struct AnalyzedSentenceToken: Identifiable, Hashable, Sendable {
     public let vocabEntry: VocabEntry?
 
     public var hasKanji: Bool {
-        surface.unicodeScalars.contains { scalar in
-            let v = scalar.value
-            return (0x4E00...0x9FFF).contains(v)
-                || (0x3400...0x4DBF).contains(v)
-                || (0xF900...0xFAFF).contains(v)
-        }
+        JapaneseCharacterClassifier.containsKanji(surface)
     }
 
     public var isLookupEligible: Bool {
@@ -46,10 +41,7 @@ public struct AnalyzedSentenceToken: Identifiable, Hashable, Sendable {
     }
 
     public var furiganaSegments: [FuriganaSegment] {
-        if hasKanji && !reading.isEmpty && reading != surface {
-            return [FuriganaSegment(text: surface, reading: reading)]
-        }
-        return [FuriganaSegment(text: surface, reading: nil)]
+        FuriganaSegmenter.segment(surface: surface, reading: reading)
     }
 }
 
@@ -289,7 +281,16 @@ public final class SentenceTokenizerService: @unchecked Sendable {
             }
 
             let auxMeta = commonCopulaOrAux[surface]
-            let reading = entry?.reading ?? auxMeta?.reading ?? (containsKanji(surface) ? "" : surface)
+            let reading: String
+            if let entryReading = entry?.reading, !entryReading.isEmpty {
+                reading = entryReading
+            } else if let auxReading = auxMeta?.reading, !auxReading.isEmpty {
+                reading = auxReading
+            } else if containsKanji(surface) {
+                reading = offlineHiraganaReading(for: surface)
+            } else {
+                reading = surface
+            }
             let hanViet = entry?.hanViet ?? ""
             let shortGloss = entry?.cleanPrimaryGlossVi ?? auxMeta?.gloss ?? ""
             let category = classify(surface: surface, entry: entry, auxCategory: auxMeta?.cat)
@@ -308,6 +309,63 @@ public final class SentenceTokenizerService: @unchecked Sendable {
         }
 
         return output
+    }
+
+    /// Derives an offline Hiragana reading for any Japanese word or conjugated compound using Apple's
+    /// local `CFStringTokenizer` Latin transcription + ICU `kCFStringTransformLatinHiragana` (zero network).
+    public nonisolated static func offlineHiraganaReading(for surface: String) -> String {
+        let trimmed = surface.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, containsKanji(trimmed) else { return trimmed }
+
+        let ns = trimmed as NSString
+        let fullRange = CFRange(location: 0, length: ns.length)
+        let locale = Locale(identifier: "ja-JP") as CFLocale
+        guard let tokenizer = CFStringTokenizerCreate(
+            kCFAllocatorDefault,
+            trimmed as CFString,
+            fullRange,
+            kCFStringTokenizerUnitWord,
+            locale
+        ) else {
+            return ""
+        }
+
+        var parts: [String] = []
+        var tokenType = CFStringTokenizerAdvanceToNextToken(tokenizer)
+        while tokenType != [] {
+            let range = CFStringTokenizerGetCurrentTokenRange(tokenizer)
+            let tokenSlice = range.location != kCFNotFound && range.length > 0
+                ? ns.substring(with: NSRange(location: range.location, length: range.length))
+                : ""
+
+            if let latinRef = CFStringTokenizerCopyCurrentTokenAttribute(
+                tokenizer,
+                kCFStringTokenizerAttributeLatinTranscription
+            ) as? String, !latinRef.isEmpty {
+                let normalizedLatin = latinRef
+                    .replacingOccurrences(of: "n'", with: "nn")
+                    .replacingOccurrences(of: "’", with: "")
+                    .replacingOccurrences(of: "'", with: "")
+                    .replacingOccurrences(of: " ", with: "")
+                let mutable = NSMutableString(string: normalizedLatin)
+                CFStringTransform(mutable, nil, kCFStringTransformLatinHiragana, false)
+                let hira = JapaneseCharacterClassifier.katakanaToHiragana(mutable as String)
+                if !hira.isEmpty && !containsKanji(hira) {
+                    parts.append(hira)
+                } else if !tokenSlice.isEmpty && !containsKanji(tokenSlice) {
+                    parts.append(tokenSlice)
+                }
+            } else if !tokenSlice.isEmpty && !containsKanji(tokenSlice) {
+                parts.append(JapaneseCharacterClassifier.katakanaToHiragana(tokenSlice))
+            }
+            tokenType = CFStringTokenizerAdvanceToNextToken(tokenizer)
+        }
+
+        let joined = parts.joined()
+        if joined.isEmpty || containsKanji(joined) {
+            return ""
+        }
+        return joined
     }
 
     private static func cfStringSegments(_ text: String) -> [(start: Int, len: Int, text: String)] {
@@ -357,12 +415,7 @@ public final class SentenceTokenizerService: @unchecked Sendable {
     }
 
     private static func containsKanji(_ s: String) -> Bool {
-        s.unicodeScalars.contains { scalar in
-            let v = scalar.value
-            return (0x4E00...0x9FFF).contains(v)
-                || (0x3400...0x4DBF).contains(v)
-                || (0xF900...0xFAFF).contains(v)
-        }
+        JapaneseCharacterClassifier.containsKanji(s)
     }
 
     private static func isPunctuationChar(_ ch: Character) -> Bool {

@@ -36,7 +36,11 @@ public struct VoiceInputSheetView: View {
                 if voiceService.permissionState == .deniedSpeech || voiceService.permissionState == .deniedMicrophone {
                     permissionDeniedCard
                 } else {
-                    compactMeterAndWaveform
+                    VoiceWaveformView(
+                        meteringStore: voiceService.meteringStore,
+                        isListening: voiceService.isListening,
+                        hintText: voiceService.selectedLocale.hintText
+                    )
                 }
 
                 scrollableTranscriptBox
@@ -111,7 +115,7 @@ public struct VoiceInputSheetView: View {
                         guard !isSelected else { return }
                         hapticPulse += 1
                         localTranscript = ""
-                        withAnimation(reduceMotion ? nil : Motion.glassMorph) {
+                        withAnimation(reduceMotion ? nil : Motion.safariSnappy) {
                             voiceService.switchLocale(locale) { text in
                                 localTranscript = text
                             }
@@ -137,36 +141,10 @@ public struct VoiceInputSheetView: View {
                     .buttonStyle(.tactile)
                 }
             }
-            .padding(3)
-            .liquidGlassPill()
+            .padding(4)
+            .background(KotoTheme.editorialSubtleSurface, in: Capsule())
         }
-        .animation(reduceMotion ? nil : Motion.glassMorph, value: voiceService.selectedLocale)
-    }
-
-    private var compactMeterAndWaveform: some View {
-        let level = CGFloat(voiceService.audioLevel)
-        let active = voiceService.isListening
-
-        return VStack(spacing: 8) {
-            HStack(spacing: 5) {
-                ForEach(0..<13, id: \.self) { idx in
-                    let centerDist = abs(CGFloat(idx) - 6.0) / 6.0
-                    let barScale = max(0.18, (1.0 - centerDist * 0.58) * (active ? (0.28 + level * 0.95) : 0.16))
-                    Capsule()
-                        .fill(active ? KotoTheme.hanVietAccent : KotoTheme.inkTertiary)
-                        .frame(width: 4.5, height: 28 * barScale)
-                        .animation(reduceMotion ? nil : .spring(duration: 0.14), value: level)
-                }
-            }
-            .frame(height: 30)
-
-            Text(active ? voiceService.selectedLocale.hintText : "Bấm nút Micro bên dưới để nói")
-                .font(.caption.weight(.medium))
-                .foregroundStyle(KotoTheme.inkSecondary)
-                .multilineTextAlignment(.center)
-                .lineLimit(1)
-        }
-        .padding(.vertical, 4)
+        .animation(reduceMotion ? nil : Motion.safariSnappy, value: voiceService.selectedLocale)
     }
 
     private var permissionDeniedCard: some View {
@@ -290,5 +268,39 @@ public struct VoiceInputSheetView: View {
             openURL(url)
         }
         #endif
+    }
+}
+
+/// Leaf waveform view observing only `VoiceMeteringStore` so ~30Hz level updates never redraw the outer sheet.
+private struct VoiceWaveformView: View {
+    let meteringStore: VoiceMeteringStore
+    let isListening: Bool
+    let hintText: String
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let level = CGFloat(meteringStore.audioLevel)
+
+        VStack(spacing: 8) {
+            HStack(spacing: 5) {
+                ForEach(0..<13, id: \.self) { idx in
+                    let centerDist = abs(CGFloat(idx) - 6.0) / 6.0
+                    let barScale = max(0.18, (1.0 - centerDist * 0.58) * (isListening ? (0.28 + level * 0.95) : 0.16))
+                    Capsule()
+                        .fill(isListening ? KotoTheme.hanVietAccent : KotoTheme.inkTertiary)
+                        .frame(width: 4.5, height: 28 * barScale)
+                        .animation(reduceMotion ? nil : .spring(duration: 0.14), value: level)
+                }
+            }
+            .frame(height: 30)
+
+            Text(isListening ? hintText : "Bấm nút Micro bên dưới để nói")
+                .font(.caption.weight(.medium))
+                .foregroundStyle(KotoTheme.inkSecondary)
+                .multilineTextAlignment(.center)
+                .lineLimit(1)
+        }
+        .padding(.vertical, 4)
     }
 }

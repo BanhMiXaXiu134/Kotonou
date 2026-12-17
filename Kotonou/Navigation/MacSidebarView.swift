@@ -5,25 +5,46 @@ import SwiftUI
 public struct MacSidebarView: View {
     @Bindable public var router: AppNavigationRouter
     public let viewModel: SearchViewModel
+    public var launchNamespace: Namespace.ID?
+    public var isLaunchEmblemDocked: Bool
     public let onOpenHistoryEntry: (SearchHistoryEntry) -> Void
 
     @Environment(AppDependencies.self) private var dependencies
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage(KotoSettingsKeys.showJLPTBadges) private var showJLPTBadges: Bool = false
 
     public init(
         router: AppNavigationRouter,
         viewModel: SearchViewModel,
+        launchNamespace: Namespace.ID? = nil,
+        isLaunchEmblemDocked: Bool = true,
         onOpenHistoryEntry: @escaping (SearchHistoryEntry) -> Void
     ) {
         self.router = router
         self.viewModel = viewModel
+        self.launchNamespace = launchNamespace
+        self.isLaunchEmblemDocked = isLaunchEmblemDocked
         self.onOpenHistoryEntry = onOpenHistoryEntry
     }
 
     public var body: some View {
         List {
             Section {
-                KotonouBrandMark(size: .compact)
-                    .padding(.vertical, 4)
+                Group {
+                    if let launchNamespace, !reduceMotion {
+                        if isLaunchEmblemDocked {
+                            KotonouBrandMark(size: .compact)
+                                .matchedGeometryEffect(id: "kotonouBrandEmblem", in: launchNamespace)
+                        } else {
+                            KotonouBrandMark(size: .compact)
+                                .opacity(0)
+                        }
+                    } else {
+                        KotonouBrandMark(size: .compact)
+                            .opacity(isLaunchEmblemDocked ? 1 : 0)
+                    }
+                }
+                .padding(.vertical, 4)
             }
 
             Section("Chức năng") {
@@ -46,7 +67,7 @@ public struct MacSidebarView: View {
                 }
             }
 
-            Section("Ngữ pháp JLPT") {
+            Section("Khám phá Tiếng Nhật") {
                 ForEach([5, 4, 3, 2, 1], id: \.self) { level in
                     let isSelected = router.macSection == .grammar && router.activeJLPTLevel == level
                     Button {
@@ -55,7 +76,7 @@ public struct MacSidebarView: View {
                     } label: {
                         HStack {
                             JLPTBadge(label: "N\(level)")
-                            Text("Cấp độ N\(level)")
+                            Text(KotoTheme.studyTierDisplayName(for: level, showJLPT: showJLPTBadges))
                                 .foregroundStyle(KotoTheme.inkPrimary)
                             Spacer()
                         }
@@ -108,6 +129,7 @@ public struct MacContextualInspectorView: View {
     public let onSelectEntry: (DictionarySelection) -> Void
 
     @Environment(AppDependencies.self) private var dependencies
+    @AppStorage(KotoSettingsKeys.showJLPTBadges) private var showJLPTBadges: Bool = false
     @State private var constituentKanji: [KanjiEntry] = []
     @State private var relatedVocab: [VocabEntry] = []
     @State private var kanjiCompounds: [VocabEntry] = []

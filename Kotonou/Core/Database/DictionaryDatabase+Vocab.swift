@@ -290,6 +290,173 @@ extension DictionaryDatabase {
         }
     }
 
+    /// Retrieves up to `limit` (default 6) ranked, deduplicated example sentences for a `VocabEntry`
+    /// by combining `vocab_example_links` with conjugated/stem trigram + LIKE matching, prioritizing
+    /// Vietnamese-translated sentences of learner-friendly length (`8...45` characters).
+    public func fetchExamples(forVocab entry: VocabEntry, limit rawLimit: Int = 6) async throws -> [ExampleSentence] {
+        let limit = min(max(1, rawLimit), 20)
+        let poolTarget = max(limit * 3, 18)
+
+        let headword = entry.headword.trimmingCharacters(in: .whitespacesAndNewlines)
+        let reading = entry.reading.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        let conjugatedForms = ConjugationEngine.conjugate(entry: entry)
+        var exactAndConjugatedForms: [String] = []
+        var stemFallbackTerms: [String] = []
+
+        if !headword.isEmpty {
+            exactAndConjugatedForms.append(headword)
+        }
+        for form in conjugatedForms {
+            let s = form.surface.trimmingCharacters(in: .whitespacesAndNewlines)
+            if s.count >= 2 && !exactAndConjugatedForms.contains(s) {
+                exactAndConjugatedForms.append(s)
+            }
+        }
+        // Extract Kanji-anchored stem for verbs/i-adjectives (e.g. "食べ" for "食べる", "新し" for "新しい")
+        if !conjugatedForms.isEmpty, headword.count >= 2 {
+            let stem = String(headword.dropLast())
+            if stem.count >= 2, JapaneseCharacterClassifier.containsKanji(stem) {
+                stemFallbackTerms.append(stem)
+            }
+        }
+        if !reading.isEmpty && (!JapaneseCharacterClassifier.containsKanji(headword) || reading.count >= 3) {
+            if !exactAndConjugatedForms.contains(reading) {
+                stemFallbackTerms.append(reading)
+            }
+        }
+
+        let exactForms = exactAndConjugatedForms
+        let stemTerms = stemFallbackTerms
+
+        return try await nextQueue().read { db in
+            try Task.checkCancellation()
+
+            var linkedIDs = Set<Int64>()
+            var candidatesByID: [Int64: ExampleSentence] = [:]
+
+            let linkedRows = try ExampleSentence.fetchAll(
+                db,
+                sql: """
+                SELECT e.*
+                FROM vocab_example_links l
+                JOIN examples e ON e.id = l.example_id
+                WHERE l.vocab_id = ?
+                ORDER BY e.id ASC
+                LIMIT ?
+                """,
+                arguments: [entry.id, poolTarget]
+            )
+            for row in linkedRows {
+                linkedIDs.insert(row.id)
+                candidatesByID[row.id] = row
+            }
+
+            if candidatesByID.count < limit * 2 {
+                let searchTerms = (exactForms + stemTerms).prefix(10)
+                for term in searchTerms {
+                    try Task.checkCancellation()
+                    if term.count >= 3 {
+                        let trigram = Self.buildTrigramQuery(term)
+                        guard !trigram.isEmpty else { continue }
+                        let rows = try ExampleSentence.fetchAll(
+                            db,
+                            sql: """
+                            SELECT e.*
+                            FROM examples_trigram_fts f
+                            JOIN examples e ON e.id = f.rowid
+                            WHERE examples_trigram_fts MATCH ?
+                            LIMIT 16
+                            """,
+                            arguments: [trigram]
+                        )
+                        for row in rows where candidatesByID[row.id] == nil {
+                            candidatesByID[row.id] = row
+                        }
+                    } else if term.count == 2 && JapaneseCharacterClassifier.containsKanji(term) {
+                        let pattern = "%" + Self.escapeLike(term) + "%"
+                        let rows = try ExampleSentence.fetchAll(
+                            db,
+                            sql: """
+                            SELECT * FROM examples
+                            WHERE jp_text LIKE ? ESCAPE '\\'
+                            LIMIT 16
+                            """,
+                            arguments: [pattern]
+                        )
+                        for row in rows where candidatesByID[row.id] == nil {
+                            candidatesByID[row.id] = row
+                        }
+                    }
+                    if candidatesByID.count >= poolTarget {
+                        break
+                    }
+                }
+            }
+
+            // Deduplicate identical Japanese sentences and score for learner usefulness.
+            var dedupedBySurface: [String: (score: Int, sentence: ExampleSentence)] = [:]
+            for ex in candidatesByID.values {
+                let jp = ex.jpText.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !jp.isEmpty else { continue }
+
+                let viClean = ex.viText.trimmingCharacters(in: .whitespacesAndNewlines)
+                let hasVietnamese = !viClean.isEmpty && !viClean.hasPrefix("[EN]")
+                let isLinked = linkedIDs.contains(ex.id)
+                let matchesExactOrConj = exactForms.contains { jp.contains($0) }
+                let len = jp.count
+
+                var score = 0
+                if hasVietnamese { score += 1000 }
+                if isLinked { score += 400 }
+                if matchesExactOrConj { score += 250 } else { score += 60 }
+                if (8...45).contains(len) {
+                    score += 120
+                } else if (4...60).contains(len) {
+                    score += 50
+                } else if len > 65 {
+                    score -= 40
+                }
+
+                if let existing = dedupedBySurface[jp] {
+                    if score > existing.score {
+                        dedupedBySurface[jp] = (score, ex)
+                    }
+                } else {
+                    dedupedBySurface[jp] = (score, ex)
+                }
+            }
+
+            let sortedPool = dedupedBySurface.values.sorted { lhs, rhs in
+                if lhs.score != rhs.score { return lhs.score > rhs.score }
+                return lhs.sentence.id < rhs.sentence.id
+            }
+
+            // Pick top diverse examples (softly penalizing identical opening prefixes).
+            var picked: [ExampleSentence] = []
+            var overflow: [ExampleSentence] = []
+            var seenPrefixes = Set<String>()
+
+            for item in sortedPool {
+                let prefix = String(item.sentence.jpText.prefix(3))
+                if seenPrefixes.insert(prefix).inserted || picked.count >= limit {
+                    picked.append(item.sentence)
+                    if picked.count == limit { break }
+                } else {
+                    overflow.append(item.sentence)
+                }
+            }
+            if picked.count < limit {
+                for extra in overflow {
+                    picked.append(extra)
+                    if picked.count == limit { break }
+                }
+            }
+
+            return picked
+        }
+    }
+
     public func fetchVocab(jlptLevel: Int, limit rawLimit: Int = 50, offset: Int = 0) async throws -> [VocabEntry] {
         let limit = min(max(1, rawLimit), 200)
         let safeOffset = max(0, offset)

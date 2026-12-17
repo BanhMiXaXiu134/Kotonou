@@ -247,7 +247,7 @@ public enum HandwritingScorer {
 
         // Signal 4: 16-Point Resampled Trajectory Scoring (Order-Aware Bonus + Hungarian Fallback)
         var geomPoolIndices = Set(fineRanked.prefix(160).map(\.index))
-        let maxDiffForGeom = strictStrokeCount ? 1 : 2
+        let maxDiffForGeom = strictStrokeCount ? 1 : (userCount <= 6 ? 1 : 2)
 
         if includeKana {
             for (idx, tmpl) in templates.enumerated() where tmpl.isKana && abs(tmpl.strokeCount - userCount) <= 1 {
@@ -587,10 +587,37 @@ public enum HandwritingScorer {
             }
 
             let orderedTotal = 0.80 * orderedStrokeCost + 0.20 * jumpCost
-            return min(hungarianCost + 0.03, 0.35 * hungarianCost + 0.65 * orderedTotal)
+            return min(hungarianCost + 0.03, 0.35 * hungarianCost + 0.65 * orderedTotal) + aspectPenalty(user: user, template: template)
         } else {
-            return hungarianCost + 0.04 * Double(unmatchedCount)
+            return hungarianCost + 0.04 * Double(unmatchedCount) + aspectPenalty(user: user, template: template)
         }
+    }
+
+    private static func aspectPenalty(
+        user: [HandwritingPreprocessor.StrokeTrajectory],
+        template: [HandwritingPreprocessor.StrokeTrajectory]
+    ) -> Double {
+        let uAspect = trajectoryAspectRatio(user)
+        let tAspect = trajectoryAspectRatio(template)
+        let ratio = max(0.05, uAspect) / max(0.05, tAspect)
+        return min(0.12, abs(log(ratio)) * 0.055)
+    }
+
+    private static func trajectoryAspectRatio(_ trajectories: [HandwritingPreprocessor.StrokeTrajectory]) -> Double {
+        var minX = 1.0, maxX = 0.0, minY = 1.0, maxY = 0.0
+        var hasPoint = false
+        for traj in trajectories {
+            for k in 0..<HandwritingPreprocessor.StrokeTrajectory.pointCount {
+                let pt = traj.point(at: k)
+                minX = min(minX, pt.x)
+                maxX = max(maxX, pt.x)
+                minY = min(minY, pt.y)
+                maxY = max(maxY, pt.y)
+                hasPoint = true
+            }
+        }
+        guard hasPoint else { return 1.0 }
+        return max(0.08, maxX - minX) / max(0.08, maxY - minY)
     }
 
     public static func strokeTrajectoryCost(
