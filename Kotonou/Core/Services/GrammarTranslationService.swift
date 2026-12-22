@@ -1,6 +1,28 @@
 import Foundation
 import Observation
 
+public struct GrammarNuanceAnalysis: Codable, Sendable, Equatable {
+    public let nuanceVi: String
+    public let comparisonVi: String
+    public let source: TranslationEngineSource
+    public let modelID: String?
+    public let updatedAt: Date
+
+    public init(
+        nuanceVi: String,
+        comparisonVi: String = "",
+        source: TranslationEngineSource,
+        modelID: String? = nil,
+        updatedAt: Date = Date()
+    ) {
+        self.nuanceVi = nuanceVi
+        self.comparisonVi = comparisonVi
+        self.source = source
+        self.modelID = modelID
+        self.updatedAt = updatedAt
+    }
+}
+
 public struct CachedGrammarTranslation: Codable, Sendable, Equatable {
     public let shortMeaningVi: String
     public let explanationVi: String
@@ -8,6 +30,7 @@ public struct CachedGrammarTranslation: Codable, Sendable, Equatable {
     public let exampleViByID: [Int64: String]
     public let formationVi: String
     public let engineSource: TranslationEngineSource?
+    public let modelID: String?
     public let updatedAt: Date
 
     enum CodingKeys: String, CodingKey {
@@ -17,6 +40,7 @@ public struct CachedGrammarTranslation: Codable, Sendable, Equatable {
         case exampleViByID
         case formationVi
         case engineSource
+        case modelID
         case updatedAt
     }
 
@@ -27,6 +51,7 @@ public struct CachedGrammarTranslation: Codable, Sendable, Equatable {
         exampleViByID: [Int64: String],
         formationVi: String = "",
         engineSource: TranslationEngineSource? = nil,
+        modelID: String? = nil,
         updatedAt: Date = Date()
     ) {
         self.shortMeaningVi = shortMeaningVi
@@ -35,6 +60,7 @@ public struct CachedGrammarTranslation: Codable, Sendable, Equatable {
         self.exampleViByID = exampleViByID
         self.formationVi = formationVi
         self.engineSource = engineSource
+        self.modelID = modelID
         self.updatedAt = updatedAt
     }
 
@@ -46,6 +72,7 @@ public struct CachedGrammarTranslation: Codable, Sendable, Equatable {
         self.exampleViByID = try c.decode([Int64: String].self, forKey: .exampleViByID)
         self.formationVi = try c.decodeIfPresent(String.self, forKey: .formationVi) ?? ""
         self.engineSource = try c.decodeIfPresent(TranslationEngineSource.self, forKey: .engineSource)
+        self.modelID = try c.decodeIfPresent(String.self, forKey: .modelID)
         self.updatedAt = try c.decode(Date.self, forKey: .updatedAt)
     }
 }
@@ -158,6 +185,39 @@ public final class GrammarTranslationService {
     public func hasCachedTranslation(for grammarID: Int64) -> Bool {
         _ = cacheRevision
         return cache[grammarID] != nil
+    }
+
+    /// Pure opt-in auto-localization gate:
+    /// - Always returns `cachedLocal` immediately with 0 router calls.
+    /// - Returns `nil` with 0 network calls when `autoTranslateEnabled == false`, `!isOnline`, or no English content exists.
+    /// - When opted in and online, strictly uses free engines (`allowGemini: false`).
+    public static func autoLocalizeIfOptedIn(
+        entry: GrammarEntry,
+        examples: [ExampleSentence],
+        autoTranslateEnabled: Bool,
+        isOnline: Bool,
+        router: TranslationRouter,
+        cachedLocal: CachedGrammarTranslation?
+    ) async -> CachedGrammarTranslation? {
+        if let cachedLocal {
+            return cachedLocal
+        }
+        guard autoTranslateEnabled,
+              isOnline,
+              entryHasEnglishContent(entry, examples: examples) else {
+            return nil
+        }
+        let outcome = await router.translateGrammarFull(
+            entry: entry,
+            examples: examples,
+            preference: .auto,
+            forceRefresh: false,
+            allowGemini: false
+        )
+        if case .resolved(let translated, _) = outcome {
+            return translated
+        }
+        return nil
     }
 
     public func cacheByteSize() -> Int64 {

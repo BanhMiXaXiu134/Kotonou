@@ -21,6 +21,8 @@
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.personal.kotovn.app</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>kotonou</string>
@@ -37,6 +39,8 @@
 	<string>Kotonou cần quyền truy cập ảnh để nhận diện chữ tiếng Nhật (OCR).</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Kotonou sử dụng nhận diện giọng nói để chuyển lời nói tiếng Nhật thành từ khoá tra cứu.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>

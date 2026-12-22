@@ -487,7 +487,7 @@ public final class SpeechRecognitionController {
                         for try await result in transcriber.results {
                             guard !Task.isCancelled else { break }
                             let text = String(result.text.characters)
-                            await self?.deliverAnalyzerChunk(
+                            self?.deliverAnalyzerChunk(
                                 text,
                                 isFinal: result.isFinal,
                                 generation: generation,
@@ -498,7 +498,7 @@ public final class SpeechRecognitionController {
                         for try await result in dictation.results {
                             guard !Task.isCancelled else { break }
                             let text = String(result.text.characters)
-                            await self?.deliverAnalyzerChunk(
+                            self?.deliverAnalyzerChunk(
                                 text,
                                 isFinal: result.isFinal,
                                 generation: generation,

@@ -8,6 +8,16 @@ import UIKit
 /// Centralized `@AppStorage` preference keys shared across views.
 public enum KotoSettingsKeys {
     public static let showJLPTBadges = "kotonou_show_jlpt_badges"
+    public static let autoTranslateEnglishEntries = "kotonou_auto_translate_english_entries"
+    public static let handwritingBackendPreference = "kotonou_handwriting_backend_preference"
+    public static let notificationsEnabled = "kotonou_notifications_enabled"
+    public static let notificationsPerDay = "kotonou_notifications_per_day"
+    public static let notificationContentMix = "kotonou_notification_content_mix"
+    public static let notificationHistoryIDs = "kotonou_notification_history_ids"
+
+    public static func autoTranslateEnglishEntriesEnabled(defaults: UserDefaults = .standard) -> Bool {
+        defaults.bool(forKey: autoTranslateEnglishEntries)
+    }
 }
 
 /// User-selectable color appearance stored via `@AppStorage("appAppearance")`.
@@ -290,7 +300,7 @@ public struct NintendoKeycapButtonStyle: ButtonStyle {
 }
 
 public extension View {
-    nonisolated func nintendoCard(
+    func nintendoCard(
         cornerRadius: CGFloat = KotoTheme.cardCornerRadius,
         borderColor: Color? = nil,
         lipColor: Color? = nil

@@ -81,6 +81,10 @@ public final class SentenceTokenizerService: @unchecked Sendable {
         "けど", "けれど", "ので", "のに", "ながら", "たり", "しか", "だけ", "ばかり"
     ]
 
+    private static let isolatedLeadingParticles: Set<String> = [
+        "で", "を", "が", "に", "は", "の", "と", "も"
+    ]
+
     private static let commonCopulaOrAux: [String: (reading: String, gloss: String, cat: SentenceTokenCategory)] = [
         "ます": ("ます", "trợ động từ lịch sự", .verb),
         "ました": ("ました", "đã (quá khứ lịch sự)", .verb),
@@ -134,7 +138,11 @@ public final class SentenceTokenizerService: @unchecked Sendable {
                     candidateSet.insert(String(firstChar))
                 }
                 if maxWindow >= 2 {
+                    let startsWithIsolatedParticle = Self.isolatedLeadingParticles.contains(String(firstChar))
                     for len in 2...maxWindow where i + len <= n {
+                        if startsWithIsolatedParticle && Self.containsKanji(String(chars[i + 1])) {
+                            break
+                        }
                         let sub = String(chars[i..<(i + len)])
                         if Self.containsBoundaryNoise(sub) {
                             break
@@ -243,7 +251,13 @@ public final class SentenceTokenizerService: @unchecked Sendable {
 
             let upper = min(8, n - idx)
             if upper >= 2 {
+                let firstCharStr = String(chars[idx])
+                let startsWithIsolatedParticle = Self.isolatedLeadingParticles.contains(firstCharStr)
                 for len in stride(from: upper, through: 2, by: -1) {
+                    // Never merge a leading particle like `で` into an adjacent kanji word like `働く`.
+                    if startsWithIsolatedParticle && containsKanji(String(chars[idx + 1])) {
+                        continue
+                    }
                     let sub = String(chars[idx..<(idx + len)])
                     if let entry = vocabMap[sub], containsKanji(sub) {
                         // Never merge a Kanji word with a trailing single-char particle (e.g. `今日` + `は`
@@ -271,9 +285,20 @@ public final class SentenceTokenizerService: @unchecked Sendable {
                 surface = cs
                 entry = chosenEntry
             } else if let apple = appleInfo, apple.len > 0 {
-                surface = apple.text
-                chosenLen = apple.len
-                entry = vocabMap[surface]
+                // Split off leading isolated particle if CFStringTokenizer merged e.g. `で働く` into one token.
+                let firstCharStr = String(chars[idx])
+                if apple.len >= 2,
+                   idx + 1 < n,
+                   Self.isolatedLeadingParticles.contains(firstCharStr),
+                   containsKanji(String(chars[idx + 1])) {
+                    surface = firstCharStr
+                    chosenLen = 1
+                    entry = vocabMap[surface]
+                } else {
+                    surface = apple.text
+                    chosenLen = apple.len
+                    entry = vocabMap[surface]
+                }
             } else {
                 surface = String(ch)
                 chosenLen = 1

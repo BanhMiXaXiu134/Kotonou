@@ -6,6 +6,7 @@ public struct SettingsView: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(SpeechService.self) private var speechService
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @Query(sort: \SavedItem.createdAt, order: .reverse) private var savedItems: [SavedItem]
@@ -20,6 +21,11 @@ public struct SettingsView: View {
     @AppStorage("appAppearance") private var appAppearanceRaw: String = AppAppearance.light.rawValue
     @AppStorage("targetJLPTLevel") private var targetJLPTLevel: Int = 5
     @AppStorage(KotoSettingsKeys.showJLPTBadges) private var showJLPTBadges: Bool = false
+    @AppStorage(KotoSettingsKeys.autoTranslateEnglishEntries) private var autoTranslateEnglishEntries: Bool = false
+    @AppStorage(KotoSettingsKeys.handwritingBackendPreference) private var handwritingBackendRaw: String = HandwritingBackendPreference.auto.rawValue
+    @AppStorage(KotoSettingsKeys.notificationsEnabled) private var notificationsEnabled: Bool = false
+    @AppStorage(KotoSettingsKeys.notificationsPerDay) private var notificationsPerDay: Int = 2
+    @AppStorage(KotoSettingsKeys.notificationContentMix) private var notificationContentMixRaw: String = StudyNotificationContentMix.mixed.rawValue
     @AppStorage(GeminiConfigStore.defaultEngineKey) private var defaultEngineRaw: String = TranslationEnginePreference.auto.rawValue
     @AppStorage(SupabaseConfig.authorNameKey) private var authorName: String = "Bạn học Kotonou"
     @AppStorage(SupabaseConfig.urlOverrideKey) private var supabaseURLOverride: String = ""
@@ -38,6 +44,9 @@ public struct SettingsView: View {
     @State private var customModelIDInput: String = ""
     @State private var isShowingGeminiAdvanced = false
     @State private var isTestingGemini = false
+    @State private var isRefreshingModels = false
+    @State private var discoveredModels: [DiscoveredGeminiModel] = []
+    @State private var modelsLastUpdated: Date?
     @State private var geminiStatusMessage: String?
     @State private var geminiStatusSuccess: Bool = false
     @State private var isShowingSupabaseAdvanced = false
@@ -47,6 +56,8 @@ public struct SettingsView: View {
     @State private var transferMessage: String?
     @State private var isTestingSupabase = false
     @State private var connectionResult: SupabaseConnectionResult?
+    @State private var notificationAuthStatus: StudyNotificationAuthorization = .notDetermined
+    @State private var isSendingTestNotification = false
 
     private let sampleSentence = "日本語の発音をテストしています。Kotonouへようこそ。"
 
@@ -149,12 +160,110 @@ public struct SettingsView: View {
 
                 Toggle("Hiển thị Furigana mặc định", isOn: $showFuriganaByDefault)
                 Toggle("Hiển thị nhãn JLPT (N5–N1)", isOn: $showJLPTBadges)
+
+                #if os(iOS)
+                Picker("Bộ nhận diện viết tay", selection: $handwritingBackendRaw) {
+                    ForEach(HandwritingBackendPreference.allCases) { pref in
+                        Text(pref.title).tag(pref.rawValue)
+                    }
+                }
+                #endif
             }
 
             Section {
+                Toggle("Gợi ý từ vựng & ngữ pháp mỗi ngày", isOn: $notificationsEnabled)
+                    .onChange(of: notificationsEnabled) { _, newValue in
+                        Task { await handleNotificationsToggle(enabled: newValue) }
+                    }
+
+                if notificationAuthStatus == .denied && notificationsEnabled {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Quyền thông báo đang bị tắt trong Cài đặt hệ thống.")
+                            .font(.caption)
+                            .foregroundStyle(KotoTheme.hanVietAccent)
+                        #if os(iOS)
+                        if let settingsURL = URL(string: UIApplication.openSettingsURLString) {
+                            Button("Mở Cài đặt") {
+                                openURL(settingsURL)
+                            }
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(KotoTheme.aizomeIndigo)
+                        }
+                        #endif
+                    }
+                }
+
+                Picker("Tần suất mỗi ngày", selection: Binding(
+                    get: { StudyNotificationManager.clampedFrequency(notificationsPerDay) },
+                    set: { next in
+                        notificationsPerDay = StudyNotificationManager.clampedFrequency(next)
+                        Task { await rescheduleStudyNotifications() }
+                    }
+                )) {
+                    Text("1 lần").tag(1)
+                    Text("2 lần").tag(2)
+                    Text("3 lần / ngày").tag(3)
+                }
+                .pickerStyle(.segmented)
+                .disabled(!notificationsEnabled)
+
+                Picker("Nội dung gợi ý", selection: $notificationContentMixRaw) {
+                    ForEach(StudyNotificationContentMix.allCases) { mix in
+                        Text(mix.title).tag(mix.rawValue)
+                    }
+                }
+                .disabled(!notificationsEnabled)
+                .onChange(of: notificationContentMixRaw) { _, _ in
+                    if notificationsEnabled {
+                        Task { await rescheduleStudyNotifications() }
+                    }
+                }
+
+                HStack {
+                    Text("Khung giờ nhẹ nhàng")
+                    Spacer()
+                    Text(StudyNotificationManager.slotSummary(forPerDay: notificationsPerDay))
+                        .font(.caption.monospacedDigit().weight(.medium))
+                        .foregroundStyle(KotoTheme.inkSecondary)
+                }
+
+                Button {
+                    Task { await sendPreviewNotification() }
+                } label: {
+                    HStack(spacing: 8) {
+                        Label(
+                            isSendingTestNotification ? "Đang lên lịch..." : "Gửi thử thông báo (sau 5 giây)",
+                            systemImage: "bell.badge"
+                        )
+                        Spacer()
+                        if isSendingTestNotification {
+                            ProgressView().controlSize(.small)
+                        }
+                    }
+                }
+                .disabled(isSendingTestNotification)
+            } header: {
+                Text("Nhắc học nhẹ nhàng")
+            } footer: {
+                Text("Tối đa 3 thông báo/ngày vào khung giờ ban ngày, tự tránh lặp lại 60 mục gần nhất.")
+            }
+
+            Section {
+                Toggle("Tự động dịch mục tiếng Anh sang tiếng Việt", isOn: $autoTranslateEnglishEntries)
+                Text("Khi tắt, mục [EN] hiển thị tức thì và giống hệt nhau cả ngoại tuyến lẫn trực tuyến (nút \"Dịch\" luôn sẵn sàng một chạm). Khi bật, mục [EN] tự động dịch qua bộ máy miễn phí (không tốn quota Gemini) khi có mạng và lưu cục bộ để xem ngoại tuyến.")
+                    .font(.caption)
+                    .foregroundStyle(KotoTheme.inkSecondary)
+
                 Picker("Mô hình dịch mặc định", selection: $defaultEngineRaw) {
                     ForEach(TranslationEnginePreference.allCases) { engine in
-                        Text("\(engine.title) • \(engine.subtitle)").tag(engine.rawValue)
+                        if engine == .customModel && customModelIDInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && defaultEngineRaw != engine.rawValue {
+                            EmptyView()
+                        } else {
+                            let label = engine.isCloudAI
+                                ? engine.resolvedDisplayLabel(configStore: dependencies.geminiConfigStore)
+                                : "\(engine.title) • \(engine.subtitle)"
+                            Text(label).tag(engine.rawValue)
+                        }
                     }
                 }
 
@@ -176,15 +285,74 @@ public struct SettingsView: View {
                 SecureField("Khoá API Google AI Studio (Keychain)", text: $geminiAPIKeyInput)
                     .autocorrectionDisabled()
 
+                HStack {
+                    Text("Danh mục model Google AI")
+                    Spacer()
+                    if discoveredModels.isEmpty {
+                        Text("Chưa làm mới")
+                            .font(.caption)
+                            .foregroundStyle(KotoTheme.inkSecondary)
+                    } else if let modelsLastUpdated {
+                        HStack(spacing: 4) {
+                            Text("\(discoveredModels.count) mô hình •")
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(KotoTheme.inkSecondary)
+                            Text(modelsLastUpdated, style: .relative)
+                                .font(.caption)
+                                .foregroundStyle(KotoTheme.inkSecondary)
+                        }
+                    } else {
+                        Text("\(discoveredModels.count) mô hình")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(KotoTheme.inkSecondary)
+                    }
+                }
+
+                Button {
+                    Task {
+                        await refreshGeminiModels(force: true)
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Label(
+                            isRefreshingModels ? "Đang làm mới danh sách..." : "Làm mới danh sách model",
+                            systemImage: "arrow.clockwise"
+                        )
+                        Spacer()
+                        if isRefreshingModels {
+                            ProgressView()
+                                .controlSize(.small)
+                        }
+                    }
+                }
+                .disabled(isRefreshingModels || geminiAPIKeyInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+
                 DisclosureGroup("Cấu hình nâng cao (Model & Proxy)", isExpanded: $isShowingGeminiAdvanced) {
-                    TextField("Custom Model ID (mặc định: gemma-4-31b-it)", text: $customModelIDInput)
+                    if !discoveredModels.isEmpty {
+                        Picker("Chọn model trực tiếp", selection: $customModelIDInput) {
+                            Text("Tự động theo nhóm").tag("")
+                            ForEach(discoveredModels) { model in
+                                Text("\(model.id) (\(model.displayName))").tag(model.id)
+                            }
+                        }
+                    }
+                    TextField("Custom Model ID (tuỳ chọn)", text: $customModelIDInput)
                         .autocorrectionDisabled()
                     TextField("Proxy HTTPS tuỳ chọn (https://...)", text: $geminiProxyURLInput)
                         .autocorrectionDisabled()
                 }
+                .onChange(of: isShowingGeminiAdvanced) { _, expanded in
+                    if expanded && dependencies.geminiConfigStore.isConfigured {
+                        Task {
+                            if await dependencies.geminiCatalogService.isExpired() {
+                                await refreshGeminiModels(force: false)
+                            }
+                        }
+                    }
+                }
 
                 Button {
-                    saveGeminiConfig()
+                    saveGeminiConfig(refreshIfExpired: true)
                 } label: {
                     Label("Lưu cấu hình", systemImage: "key.fill")
                 }
@@ -223,7 +391,7 @@ public struct SettingsView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                Text("Dùng chung 1 khoá Google AI Studio miễn phí cho Gemini 3.5 Flash-Lite, Gemini 3.8 Flash và Gemma 4. Apple Intelligence & Google Translate luôn khả dụng không tốn API quota.")
+                Text("Dùng chung 1 khoá Google AI Studio (lưu bảo mật trong Keychain). Kotonou tự động khám phá và cập nhật model mới khi bạn làm mới danh sách hoặc khi model cũ ngừng hoạt động. Apple Intelligence & Google Translate luôn khả dụng không tốn API quota.")
                     .font(.caption)
                     .foregroundStyle(KotoTheme.inkSecondary)
 
@@ -466,6 +634,11 @@ public struct SettingsView: View {
             refreshRuntimeCacheSizes()
         }
         .task {
+            notificationAuthStatus = await dependencies.studyNotificationManager.authorizationStatus()
+            if let snapshot = await dependencies.geminiCatalogService.cachedSnapshot() {
+                discoveredModels = snapshot.models
+                modelsLastUpdated = snapshot.fetchedAt
+            }
             if stats == nil, let db = dependencies.database {
                 stats = try? await db.fetchStats()
             }
@@ -520,7 +693,7 @@ public struct SettingsView: View {
         if pref.isCloudAI {
             return dependencies.geminiConfigStore.resolvedModelID(for: pref)
         }
-        return GeminiConfigStore.defaultModel
+        return dependencies.geminiConfigStore.resolvedModelID(for: .fast)
     }
 
     private func loadGeminiInputs() {
@@ -529,7 +702,9 @@ public struct SettingsView: View {
         customModelIDInput = dependencies.geminiConfigStore.customModelID
     }
 
-    private func saveGeminiConfig() {
+    private func saveGeminiConfig(refreshIfExpired: Bool = false) {
+        let trimmedNewKey = geminiAPIKeyInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        let keyChanged = trimmedNewKey != dependencies.geminiConfigStore.apiKey
         dependencies.geminiConfigStore.apiKey = geminiAPIKeyInput
         dependencies.geminiConfigStore.proxyURLString = geminiProxyURLInput
         dependencies.geminiConfigStore.customModelID = customModelIDInput
@@ -537,6 +712,31 @@ public struct SettingsView: View {
         geminiStatusMessage = dependencies.geminiConfigStore.isConfigured
             ? "Đã lưu cấu hình vào Keychain (\(activeTestModelID))."
             : "Đã xoá khoá API; hệ thống dùng Apple Intelligence, Google Online & Apple Offline."
+
+        if refreshIfExpired && !trimmedNewKey.isEmpty && keyChanged {
+            Task {
+                await refreshGeminiModels(force: true)
+            }
+        }
+    }
+
+    private func refreshGeminiModels(force: Bool) async {
+        dependencies.geminiConfigStore.apiKey = geminiAPIKeyInput
+        guard !dependencies.geminiConfigStore.apiKey.isEmpty else { return }
+        isRefreshingModels = true
+        defer { isRefreshingModels = false }
+        do {
+            let snapshot = try await dependencies.geminiCatalogService.refreshCatalog(force: force)
+            discoveredModels = snapshot.models
+            modelsLastUpdated = snapshot.fetchedAt
+            let fastID = dependencies.geminiConfigStore.resolvedModelID(for: .fast)
+            let balancedID = dependencies.geminiConfigStore.resolvedModelID(for: .balanced)
+            geminiStatusSuccess = true
+            geminiStatusMessage = "Đã cập nhật \(snapshot.models.count) model • Nhanh: \(fastID) • Chuyên sâu: \(balancedID)"
+        } catch {
+            geminiStatusSuccess = false
+            geminiStatusMessage = error.localizedDescription
+        }
     }
 
     private func clearGeminiConfig() {
@@ -549,8 +749,15 @@ public struct SettingsView: View {
     }
 
     private func testGeminiConnection() async {
-        saveGeminiConfig()
+        saveGeminiConfig(refreshIfExpired: false)
         isTestingGemini = true
+        if !dependencies.geminiConfigStore.apiKey.isEmpty {
+            let expired = await dependencies.geminiCatalogService.isExpired()
+            if expired, let snapshot = try? await dependencies.geminiCatalogService.refreshCatalog(force: false) {
+                discoveredModels = snapshot.models
+                modelsLastUpdated = snapshot.fetchedAt
+            }
+        }
         let result = await dependencies.geminiClient.testConnection(modelID: activeTestModelID)
         isTestingGemini = false
         geminiStatusSuccess = result.isSuccess
@@ -594,6 +801,49 @@ public struct SettingsView: View {
             try? await Task.sleep(for: .seconds(2.2))
             guard !Task.isCancelled else { return }
             toastMessage = nil
+        }
+    }
+
+    private func handleNotificationsToggle(enabled: Bool) async {
+        if !enabled {
+            await dependencies.studyNotificationManager.cancelAllStudyNotifications()
+            return
+        }
+        var status = await dependencies.studyNotificationManager.authorizationStatus()
+        if status == .notDetermined {
+            let granted = await dependencies.studyNotificationManager.requestAuthorization()
+            status = granted ? .authorized : .denied
+        }
+        notificationAuthStatus = status
+        if status == .authorized {
+            await rescheduleStudyNotifications()
+            showToast("Đã bật nhắc học nhẹ nhàng")
+        }
+    }
+
+    private func rescheduleStudyNotifications() async {
+        let mix = StudyNotificationContentMix(rawValue: notificationContentMixRaw) ?? .mixed
+        await dependencies.studyNotificationManager.reschedule(
+            database: dependencies.database,
+            enabled: notificationsEnabled && notificationAuthStatus == .authorized,
+            perDay: StudyNotificationManager.clampedFrequency(notificationsPerDay),
+            mix: mix
+        )
+    }
+
+    private func sendPreviewNotification() async {
+        isSendingTestNotification = true
+        defer { isSendingTestNotification = false }
+        let mix = StudyNotificationContentMix(rawValue: notificationContentMixRaw) ?? .mixed
+        let ok = await dependencies.studyNotificationManager.schedulePreviewNotification(
+            database: dependencies.database,
+            mix: mix
+        )
+        notificationAuthStatus = await dependencies.studyNotificationManager.authorizationStatus()
+        if ok {
+            showToast("Sẽ gửi thông báo thử sau 5 giây")
+        } else {
+            showToast("Chưa thể gửi thông báo thử")
         }
     }
 

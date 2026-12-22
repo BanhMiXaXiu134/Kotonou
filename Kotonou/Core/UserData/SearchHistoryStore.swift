@@ -166,7 +166,7 @@ private actor HistoryDiskActor {
 
     func load() -> [SearchHistoryEntry] {
         guard FileManager.default.fileExists(atPath: storageURL.path) else {
-            logger.info("No existing search history file at \(self.storageURL.path, privacy: .public); starting empty")
+            logger.info("No existing search history file at \(self.storageURL.path, privacy: .private); starting empty")
             return []
         }
         do {
@@ -174,10 +174,10 @@ private actor HistoryDiskActor {
             let decoder = JSONDecoder()
             decoder.dateDecodingStrategy = .iso8601
             let decoded = try decoder.decode([SearchHistoryEntry].self, from: data)
-            logger.info("Loaded \(decoded.count) search history entries from \(self.storageURL.path, privacy: .public)")
+            logger.info("Loaded \(decoded.count) search history entries from \(self.storageURL.path, privacy: .private)")
             return decoded
         } catch {
-            logger.error("Failed to load search history from \(self.storageURL.path, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            logger.error("Failed to load search history from \(self.storageURL.path, privacy: .private): \(error.localizedDescription, privacy: .private)")
             return []
         }
     }
@@ -214,7 +214,7 @@ private actor HistoryDiskActor {
             let data = try encoder.encode(snapshot)
             try data.write(to: storageURL, options: .atomic)
         } catch {
-            logger.error("Failed to persist search history to \(self.storageURL.path, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            logger.error("Failed to persist search history to \(self.storageURL.path, privacy: .private): \(error.localizedDescription, privacy: .private)")
         }
     }
 }

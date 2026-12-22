@@ -185,7 +185,10 @@ CREATE TABLE IF NOT EXISTS grammar (
     explanation_vi       TEXT NOT NULL,             -- Full Vietnamese explanation
     explanation_vi_ascii TEXT NOT NULL,             -- Diacritic-stripped explanation
     formation            TEXT NOT NULL DEFAULT '',  -- Attachment rule (e.g., "V-て + しまう")
-    notes_vi             TEXT NOT NULL DEFAULT ''   -- Usage nuances / cautions
+    notes_vi             TEXT NOT NULL DEFAULT '',  -- Usage nuances / cautions
+    nuance_vi            TEXT NOT NULL DEFAULT '',  -- Register, usage & contrast notes in Vietnamese
+    related_patterns     TEXT NOT NULL DEFAULT '[]',-- Compact JSON array of related grammar patterns
+    register_tag         TEXT NOT NULL DEFAULT ''   -- casual, polite, spoken, written, literary, colloquial
 );
 
 CREATE INDEX IF NOT EXISTS idx_grammar_jlpt    ON grammar(jlpt_level);
@@ -246,7 +249,8 @@ CREATE TABLE IF NOT EXISTS examples (
     jp_reading        TEXT NOT NULL DEFAULT '',     -- Plain kana reading if available
     vi_text           TEXT NOT NULL,
     vi_text_ascii     TEXT NOT NULL,
-    source            TEXT NOT NULL DEFAULT 'tatoeba'
+    source            TEXT NOT NULL DEFAULT 'tatoeba',
+    register_tag      TEXT NOT NULL DEFAULT ''      -- daily, polite, casual, written, idiom
 );
 
 CREATE VIRTUAL TABLE IF NOT EXISTS examples_fts USING fts5(

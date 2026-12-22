@@ -123,6 +123,7 @@ public struct TranslateView: View {
             )
         }
         .task {
+            await vm.loadCachedModels(from: dependencies.geminiCatalogService)
             let trimmed = TranslationRouter.normalizeText(initialText)
             guard !trimmed.isEmpty, trimmed != lastHandledInitialText, vm.translatedText.isEmpty else { return }
             lastHandledInitialText = trimmed
@@ -202,7 +203,7 @@ public struct TranslateView: View {
     }
 
     private var ocrScannerSheet: some View {
-        OCRScannerView(
+        CameraOCRView(
             onSelectWord: { word in
                 Task {
                     if let entry = try? await dependencies.database?.searchVocab(query: word, limit: 1).first {
@@ -263,24 +264,50 @@ public struct TranslateView: View {
 
                     Section("AI Chất lượng cao (Google AI Studio)") {
                         ForEach(TranslationEnginePreference.cloudAIEngines) { engine in
+                            let label = engine.resolvedDisplayLabel(configStore: dependencies.geminiConfigStore)
                             Button {
                                 feedbackTick += 1
                                 HapticService.selection()
                                 vm.selectEngine(engine, dependencies: dependencies, historyItems: historyItems, modelContext: modelContext)
                             } label: {
                                 Label(
-                                    "\(engine.title) • \(engine.subtitle)",
+                                    label,
                                     systemImage: vm.selectedEngine == engine ? "checkmark" : engine.systemImage
                                 )
                             }
                         }
                     }
+
+                    if !vm.discoveredModels.isEmpty {
+                        Section("Mô hình đã khám phá") {
+                            ForEach(vm.discoveredModels.prefix(20)) { model in
+                                let isActiveCustom = vm.selectedEngine == .customModel
+                                    && dependencies.geminiConfigStore.customModelID == model.id
+                                Button {
+                                    feedbackTick += 1
+                                    HapticService.selection()
+                                    vm.selectDiscoveredModel(
+                                        model.id,
+                                        dependencies: dependencies,
+                                        historyItems: historyItems,
+                                        modelContext: modelContext
+                                    )
+                                } label: {
+                                    Label(
+                                        model.id,
+                                        systemImage: isActiveCustom ? "checkmark" : "sparkles"
+                                    )
+                                }
+                            }
+                        }
+                    }
                 } label: {
+                    let activeLabel = vm.selectedEngine.resolvedDisplayLabel(configStore: dependencies.geminiConfigStore)
                     HStack(spacing: 6) {
                         Image(systemName: vm.selectedEngine.systemImage)
                             .font(.caption.weight(.bold))
                             .foregroundStyle(KotoTheme.aizomeIndigo)
-                        Text(vm.selectedEngine.title)
+                        Text(activeLabel)
                             .font(.caption.weight(.bold))
                             .foregroundStyle(KotoTheme.inkPrimary)
                             .lineLimit(1)
@@ -295,7 +322,7 @@ public struct TranslateView: View {
                         interactive: true
                     )
                 }
-                .accessibilityLabel("Chọn mô hình dịch: \(vm.selectedEngine.title)")
+                .accessibilityLabel("Chọn mô hình dịch: \(vm.selectedEngine.resolvedDisplayLabel(configStore: dependencies.geminiConfigStore))")
             }
 
             Spacer(minLength: 4)
@@ -574,24 +601,45 @@ public struct TranslateView: View {
                         .foregroundStyle(KotoTheme.hanVietAccent)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    if vm.canOfferFreeFallback {
-                        let freeName = dependencies.appleFoundationClient.isAvailable ? "Apple Intelligence" : "Google Translate"
-                        Button {
-                            HapticService.selection()
-                            vm.fallbackToFreeEngine(
-                                dependencies: dependencies,
-                                historyItems: historyItems,
-                                modelContext: modelContext
-                            )
-                        } label: {
-                            Label("Chuyển sang \(freeName)", systemImage: "arrow.triangle.2.circlepath")
+                    HStack(spacing: 8) {
+                        if vm.canOfferFreeFallback {
+                            let freeName = dependencies.appleFoundationClient.isAvailable ? "Apple Intelligence" : "Google Translate"
+                            Button {
+                                HapticService.selection()
+                                vm.fallbackToFreeEngine(
+                                    dependencies: dependencies,
+                                    historyItems: historyItems,
+                                    modelContext: modelContext
+                                )
+                            } label: {
+                                Label("Chuyển sang \(freeName)", systemImage: "arrow.triangle.2.circlepath")
+                                    .font(.caption.weight(.bold))
+                                    .foregroundStyle(KotoTheme.aizomeIndigo)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 5)
+                                    .liquidGlassCapsule(tint: KotoTheme.aizomeIndigo.opacity(0.14), interactive: true)
+                            }
+                            .buttonStyle(.tactile)
+                        }
+
+                        if vm.canRefreshModelsFromError && dependencies.geminiConfigStore.isConfigured {
+                            Button {
+                                HapticService.selection()
+                                Task { await vm.refreshModelsCatalog(dependencies: dependencies) }
+                            } label: {
+                                Label(
+                                    vm.isRefreshingModels ? "Đang làm mới..." : "Làm mới model",
+                                    systemImage: "arrow.clockwise"
+                                )
                                 .font(.caption.weight(.bold))
-                                .foregroundStyle(KotoTheme.aizomeIndigo)
+                                .foregroundStyle(KotoTheme.inkPrimary)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 5)
-                                .liquidGlassCapsule(tint: KotoTheme.aizomeIndigo.opacity(0.14), interactive: true)
+                                .liquidGlassCapsule(interactive: true)
+                            }
+                            .buttonStyle(.tactile)
+                            .disabled(vm.isRefreshingModels)
                         }
-                        .buttonStyle(.tactile)
                     }
                 }
             }
@@ -909,7 +957,7 @@ private struct NativeTranslationAvailableModifier: ViewModifier {
 
 @available(iOS 18.0, macOS 15.0, *)
 private struct NonisolatedTranslationTaskWrapper: ViewModifier {
-    let configuration: TranslationSession.Configuration?
+    nonisolated(unsafe) let configuration: TranslationSession.Configuration?
     let sourceText: String
     let onCompleted: @MainActor (String, Result<String, Error>) -> Void
 

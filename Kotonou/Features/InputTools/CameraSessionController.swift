@@ -2,6 +2,7 @@ import SwiftUI
 #if os(iOS)
 @preconcurrency import AVFoundation
 import CoreImage
+import ImageIO
 import UIKit
 
 public enum CameraAuthorizationState: Equatable, Sendable {
@@ -13,22 +14,25 @@ public enum CameraAuthorizationState: Equatable, Sendable {
 
 private final class CameraSessionBridge: NSObject, AVCapturePhotoCaptureDelegate, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
     let session = AVCaptureSession()
-    private let sessionQueue = DispatchQueue(label: "com.personal.kotonou.camera.session")
-    private let videoQueue = DispatchQueue(label: "com.personal.kotonou.camera.video")
+    private let sessionQueue = DispatchQueue(label: "com.personal.kotonou.camera.session", qos: .userInitiated)
+    private let videoQueue = DispatchQueue(label: "com.personal.kotonou.camera.video", qos: .userInitiated)
     private let photoOutput = AVCapturePhotoOutput()
     private let videoOutput = AVCaptureVideoDataOutput()
     private let ciContext = CIContext()
 
     private var videoDevice: AVCaptureDevice?
     private var isConfigured = false
-    private var liveScanEnabled = false
+    private var liveScanEnabled = true
     private var lastFrameTimestamp: CFTimeInterval = 0
     private var raw1xFactor: CGFloat = 1.0
     private var hasUltraWideLens = false
     private var baseZoomFactor: CGFloat = 1.0
+    private var latestFrameCGImage: CGImage?
 
     var photoCompletion: ((Result<UIImage, Error>) -> Void)?
-    var liveFrameHandler: (@Sendable (CGImage) -> Void)?
+    var liveFrameHandler: (@Sendable (CGImage, CGSize) -> Void)?
+
+    private static let liveFrameIntervalSeconds: CFTimeInterval = 0.35
 
     private func discoverBestBackCamera() -> (device: AVCaptureDevice, hasUltraWide: Bool, raw1x: CGFloat)? {
         let discovery = AVCaptureDevice.DiscoverySession(
@@ -48,7 +52,7 @@ private final class CameraSessionBridge: NSObject, AVCapturePhotoCaptureDelegate
         return (device, hasUltraWide, max(1.0, raw1x))
     }
 
-    func configureAndStart(completion: @escaping @Sendable (Bool, Bool, Bool, CGFloat, Float, Float) -> Void) {
+    func configureAndStart(completion: @escaping @Sendable (Bool, Bool, Bool, CGFloat) -> Void) {
         sessionQueue.async { [self] in
             if !isConfigured {
                 session.beginConfiguration()
@@ -59,7 +63,7 @@ private final class CameraSessionBridge: NSObject, AVCapturePhotoCaptureDelegate
                       session.canAddInput(input),
                       session.canAddOutput(photoOutput) else {
                     session.commitConfiguration()
-                    completion(false, false, false, 1.0, -2.0, 2.0)
+                    completion(false, false, false, 1.0)
                     return
                 }
 
@@ -70,6 +74,9 @@ private final class CameraSessionBridge: NSObject, AVCapturePhotoCaptureDelegate
                 videoOutput.setSampleBufferDelegate(self, queue: videoQueue)
                 if session.canAddOutput(videoOutput) {
                     session.addOutput(videoOutput)
+                    if let conn = videoOutput.connection(with: .video), conn.isVideoRotationAngleSupported(90) {
+                        conn.videoRotationAngle = 90
+                    }
                 }
 
                 session.commitConfiguration()
@@ -91,9 +98,7 @@ private final class CameraSessionBridge: NSObject, AVCapturePhotoCaptureDelegate
             }
             let hasTorch = videoDevice?.hasTorch ?? false
             let currentDisplay = (videoDevice?.videoZoomFactor ?? raw1xFactor) / max(1.0, raw1xFactor)
-            let minBias = videoDevice?.minExposureTargetBias ?? -2.0
-            let maxBias = videoDevice?.maxExposureTargetBias ?? 2.0
-            completion(true, hasTorch, hasUltraWideLens, currentDisplay, minBias, maxBias)
+            completion(true, hasTorch, hasUltraWideLens, currentDisplay)
         }
     }
 
@@ -105,7 +110,7 @@ private final class CameraSessionBridge: NSObject, AVCapturePhotoCaptureDelegate
         }
     }
 
-    func stopRunning(turnOffTorch: Bool = true) {
+    func stopRunning(turnOffTorch: Bool = true, clearBuffers: Bool = false) {
         sessionQueue.async { [self] in
             if turnOffTorch, let device = videoDevice, device.hasTorch, device.torchMode != .off {
                 try? device.lockForConfiguration()
@@ -114,6 +119,10 @@ private final class CameraSessionBridge: NSObject, AVCapturePhotoCaptureDelegate
             }
             if session.isRunning {
                 session.stopRunning()
+            }
+            if clearBuffers {
+                latestFrameCGImage = nil
+                photoCompletion = nil
             }
         }
     }
@@ -183,7 +192,7 @@ private final class CameraSessionBridge: NSObject, AVCapturePhotoCaptureDelegate
         }
     }
 
-    func focus(at devicePoint: CGPoint, resetExposure: Bool = true) {
+    func focus(at devicePoint: CGPoint) {
         sessionQueue.async { [self] in
             guard let device = videoDevice else { return }
             do {
@@ -196,26 +205,9 @@ private final class CameraSessionBridge: NSObject, AVCapturePhotoCaptureDelegate
                     device.exposurePointOfInterest = devicePoint
                     device.exposureMode = .continuousAutoExposure
                 }
-                if resetExposure {
-                    device.setExposureTargetBias(0.0, completionHandler: nil)
-                }
                 device.unlockForConfiguration()
             } catch {
-                // Ignore transient lock errors
-            }
-        }
-    }
-
-    func setExposureBias(_ bias: Float) {
-        sessionQueue.async { [self] in
-            guard let device = videoDevice else { return }
-            let clamped = max(device.minExposureTargetBias, min(device.maxExposureTargetBias, bias))
-            do {
-                try device.lockForConfiguration()
-                device.setExposureTargetBias(clamped, completionHandler: nil)
-                device.unlockForConfiguration()
-            } catch {
-                // Ignore transient exposure errors
+                // Ignore transient focus lock errors
             }
         }
     }
@@ -223,7 +215,15 @@ private final class CameraSessionBridge: NSObject, AVCapturePhotoCaptureDelegate
     func capturePhoto(completion: @escaping @Sendable (Result<UIImage, Error>) -> Void) {
         sessionQueue.async { [self] in
             guard isConfigured, session.isRunning else {
-                completion(.failure(NSError(domain: "Kotonou.OCR", code: -1, userInfo: [NSLocalizedDescriptionKey: "Camera chưa sẵn sàng."])))
+                if let fallback = latestFrameCGImage {
+                    completion(.success(UIImage(cgImage: fallback)))
+                } else {
+                    completion(.failure(NSError(
+                        domain: "Kotonou.OCR",
+                        code: -1,
+                        userInfo: [NSLocalizedDescriptionKey: "Camera chưa sẵn sàng."]
+                    )))
+                }
                 return
             }
             photoCompletion = completion
@@ -231,16 +231,32 @@ private final class CameraSessionBridge: NSObject, AVCapturePhotoCaptureDelegate
         }
     }
 
+    func snapshotLatestFrame() -> UIImage? {
+        latestFrameCGImage.map { UIImage(cgImage: $0) }
+    }
+
     func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
         let handler = photoCompletion
         photoCompletion = nil
         if let error {
-            handler?(.failure(error))
+            if let fallback = latestFrameCGImage {
+                handler?(.success(UIImage(cgImage: fallback)))
+            } else {
+                handler?(.failure(error))
+            }
             return
         }
         guard let data = photo.fileDataRepresentation(),
-              let image = UIImage(data: data) else {
-            handler?(.failure(NSError(domain: "Kotonou.OCR", code: -2, userInfo: [NSLocalizedDescriptionKey: "Không thể giải mã ảnh chụp."])))
+              let image = UIImage.downsampledUpright(from: data, maxPixelSize: 2048) else {
+            if let fallback = latestFrameCGImage {
+                handler?(.success(UIImage(cgImage: fallback)))
+            } else {
+                handler?(.failure(NSError(
+                    domain: "Kotonou.OCR",
+                    code: -2,
+                    userInfo: [NSLocalizedDescriptionKey: "Không thể giải mã ảnh chụp."]
+                )))
+            }
             return
         }
         handler?(.success(image))
@@ -249,16 +265,18 @@ private final class CameraSessionBridge: NSObject, AVCapturePhotoCaptureDelegate
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
         guard liveScanEnabled, let handler = liveFrameHandler else { return }
         let now = CACurrentMediaTime()
-        guard now - lastFrameTimestamp >= 1.35 else { return }
+        guard now - lastFrameTimestamp >= Self.liveFrameIntervalSeconds else { return }
         lastFrameTimestamp = now
 
         guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
         let ciImage = CIImage(cvPixelBuffer: pixelBuffer)
         guard let cgImage = ciContext.createCGImage(ciImage, from: ciImage.extent) else { return }
-        handler(cgImage)
+        latestFrameCGImage = cgImage
+        handler(cgImage, CGSize(width: cgImage.width, height: cgImage.height))
     }
 }
 
+/// Manages `AVCaptureSession`, torch, zoom, focus, and throttled `~350ms` live video frames off `@MainActor`.
 @MainActor
 @Observable
 public final class CameraSessionController {
@@ -267,9 +285,6 @@ public final class CameraSessionController {
     public var isTorchOn: Bool = false
     public var hasUltraWide: Bool = false
     public var displayZoomFactor: Double = 1.0
-    public var exposureBias: Float = 0.0
-    public var minExposureBias: Float = -2.0
-    public var maxExposureBias: Float = 2.0
 
     public var availableZoomPresets: [Double] {
         hasUltraWide ? [0.5, 1.0, 2.0] : [1.0, 2.0]
@@ -280,7 +295,7 @@ public final class CameraSessionController {
 
     public init() {}
 
-    public func requestAndConfigure(onLiveFrame: @escaping @Sendable (CGImage) -> Void) async {
+    public func requestAndConfigure(onLiveFrame: @escaping @Sendable (CGImage, CGSize) -> Void) async {
         bridge.liveFrameHandler = onLiveFrame
 
         guard UIImagePickerController.isSourceTypeAvailable(.camera) else {
@@ -304,31 +319,33 @@ public final class CameraSessionController {
             return
         }
 
-        bridge.configureAndStart { [weak self] ok, torchAvailable, ultraWide, initialZoom, minExp, maxExp in
+        bridge.configureAndStart { [weak self] ok, torchAvailable, ultraWide, initialZoom in
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 self.authorizationState = ok ? .authorized : .unavailable
                 self.hasTorch = torchAvailable
                 self.hasUltraWide = ultraWide
                 self.displayZoomFactor = Double(initialZoom)
-                self.minExposureBias = minExp
-                self.maxExposureBias = maxExp
             }
         }
     }
 
     public func resumeIfAuthorized() {
         guard authorizationState == .authorized else { return }
+        bridge.setLiveScan(true)
         bridge.startRunning()
     }
 
     public func pause() {
+        bridge.setLiveScan(false)
         bridge.stopRunning(turnOffTorch: true)
         isTorchOn = false
     }
 
     public func stop() {
-        bridge.stopRunning(turnOffTorch: true)
+        bridge.liveFrameHandler = nil
+        bridge.setLiveScan(false)
+        bridge.stopRunning(turnOffTorch: true, clearBuffers: true)
         isTorchOn = false
     }
 
@@ -366,13 +383,11 @@ public final class CameraSessionController {
     }
 
     public func focus(at devicePoint: CGPoint) {
-        exposureBias = 0.0
-        bridge.focus(at: devicePoint, resetExposure: true)
+        bridge.focus(at: devicePoint)
     }
 
-    public func setExposureBias(_ bias: Float) {
-        exposureBias = max(-2.0, min(2.0, bias))
-        bridge.setExposureBias(exposureBias)
+    public func snapshotLatestFrame() -> UIImage? {
+        bridge.snapshotLatestFrame()
     }
 
     public func capturePhoto(completion: @escaping @Sendable (Result<UIImage, Error>) -> Void) {
@@ -386,10 +401,22 @@ public struct CameraPreviewRepresentable: UIViewRepresentable {
     public let onPinchEnded: () -> Void
     public let onTapFocus: (CGPoint, CGPoint) -> Void
 
+    public init(
+        session: AVCaptureSession,
+        onPinchZoom: @escaping (CGFloat) -> Void,
+        onPinchEnded: @escaping () -> Void,
+        onTapFocus: @escaping (CGPoint, CGPoint) -> Void
+    ) {
+        self.session = session
+        self.onPinchZoom = onPinchZoom
+        self.onPinchEnded = onPinchEnded
+        self.onTapFocus = onTapFocus
+    }
+
     public func makeUIView(context: Context) -> PreviewUIView {
         let view = PreviewUIView()
-        view.previewLayer.session = session
-        view.previewLayer.videoGravity = .resizeAspectFill
+        view.previewLayer?.session = session
+        view.previewLayer?.videoGravity = .resizeAspectFill
 
         let pinch = UIPinchGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handlePinch(_:)))
         let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handleTap(_:)))
@@ -399,8 +426,8 @@ public struct CameraPreviewRepresentable: UIViewRepresentable {
     }
 
     public func updateUIView(_ uiView: PreviewUIView, context: Context) {
-        if uiView.previewLayer.session !== session {
-            uiView.previewLayer.session = session
+        if let previewLayer = uiView.previewLayer, previewLayer.session !== session {
+            previewLayer.session = session
         }
     }
 
@@ -410,9 +437,10 @@ public struct CameraPreviewRepresentable: UIViewRepresentable {
 
     public final class PreviewUIView: UIView {
         public override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
-        var previewLayer: AVCaptureVideoPreviewLayer { layer as! AVCaptureVideoPreviewLayer }
+        var previewLayer: AVCaptureVideoPreviewLayer? { layer as? AVCaptureVideoPreviewLayer }
     }
 
+    @MainActor
     public final class Coordinator: NSObject {
         let parent: CameraPreviewRepresentable
         init(_ parent: CameraPreviewRepresentable) { self.parent = parent }
@@ -429,15 +457,38 @@ public struct CameraPreviewRepresentable: UIViewRepresentable {
         }
 
         @objc func handleTap(_ gesture: UITapGestureRecognizer) {
-            guard let previewView = gesture.view as? PreviewUIView else { return }
+            guard let previewView = gesture.view as? PreviewUIView,
+                  let previewLayer = previewView.previewLayer else { return }
             let viewPoint = gesture.location(in: previewView)
-            let devicePoint = previewView.previewLayer.captureDevicePointConverted(fromLayerPoint: viewPoint)
+            let devicePoint = previewLayer.captureDevicePointConverted(fromLayerPoint: viewPoint)
             parent.onTapFocus(devicePoint, viewPoint)
         }
     }
 }
 
 public extension UIImage {
+    /// Decodes and downsamples image bytes directly via `ImageIO` with EXIF orientation applied,
+    /// avoiding full-resolution RGBA allocations for 48MP captures before Vision OCR.
+    static func downsampledUpright(from data: Data, maxPixelSize: CGFloat = 2048) -> UIImage? {
+        autoreleasepool {
+            let sourceOptions: [CFString: Any] = [
+                kCGImageSourceShouldCache: false
+            ]
+            if let source = CGImageSourceCreateWithData(data as CFData, sourceOptions as CFDictionary) {
+                let thumbnailOptions: [CFString: Any] = [
+                    kCGImageSourceCreateThumbnailFromImageAlways: true,
+                    kCGImageSourceCreateThumbnailWithTransform: true,
+                    kCGImageSourceShouldCacheImmediately: true,
+                    kCGImageSourceThumbnailMaxPixelSize: maxPixelSize
+                ]
+                if let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, thumbnailOptions as CFDictionary) {
+                    return UIImage(cgImage: cgImage)
+                }
+            }
+            return UIImage(data: data)?.normalizedUpright(maxDimension: maxPixelSize)
+        }
+    }
+
     func normalizedUpright(maxDimension: CGFloat) -> UIImage {
         let currentSize = size
         guard currentSize.width > 0, currentSize.height > 0 else { return self }

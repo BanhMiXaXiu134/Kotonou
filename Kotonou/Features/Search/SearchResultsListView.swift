@@ -91,7 +91,7 @@ public struct SearchResultsListView: View {
                     Spacer(minLength: 4)
                     Button {
                         HapticService.selection()
-                        withAnimation(reduceMotion ? .easeOut(duration: 0.16) : Motion.safariMorph) {
+                        withAnimation(Motion.adaptiveSmooth(reduceMotion: reduceMotion)) {
                             viewModel.browseJLPTLevel(nil)
                         }
                     } label: {

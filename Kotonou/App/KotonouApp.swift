@@ -1,5 +1,6 @@
 import SwiftData
 import SwiftUI
+import UserNotifications
 
 #if !SWIFT_PACKAGE
 @main
@@ -7,6 +8,7 @@ import SwiftUI
 public struct KotonouApp: App {
     @AppStorage("appAppearance") private var appAppearanceRaw: String = AppAppearance.light.rawValue
     @State private var dependencies = AppDependencies()
+    @State private var notificationDelegate: StudyNotificationDelegate?
     @State private var focusSearchTrigger = 0
     private let modelContainer: ModelContainer
 
@@ -31,6 +33,7 @@ public struct KotonouApp: App {
                 .modelContainer(modelContainer)
                 .preferredColorScheme(preferredColorScheme)
                 .task {
+                    installNotificationDelegateIfNeeded()
                     consumeLaunchURLArgumentIfNeeded()
                 }
                 .onOpenURL { url in
@@ -107,31 +110,49 @@ public struct KotonouApp: App {
         #endif
     }
 
+    private func sanitizedDeepLinkSegment(from url: URL, maxLength: Int) -> String? {
+        let segments = url.pathComponents.filter { $0 != "/" }
+        guard segments.count == 1 else { return nil }
+        let raw = segments[0]
+        let decoded = raw.removingPercentEncoding ?? raw
+        let scalars = decoded.unicodeScalars.filter { scalar in
+            scalar.value != 0 && !CharacterSet.controlCharacters.contains(scalar)
+        }
+        let cleaned = String(String.UnicodeScalarView(scalars))
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleaned.isEmpty, cleaned.count <= maxLength else { return nil }
+        return cleaned
+    }
+
     private func handleDeepLink(_ url: URL) {
+        if let studyPin = StudyPinDeepLink.parse(url) {
+            dependencies.pendingStudyPinDeepLink = studyPin
+            return
+        }
         guard url.scheme?.lowercased() == "kotonou" else { return }
         let host = url.host?.lowercased() ?? ""
 
         if host == "review" {
+            guard url.pathComponents.filter({ $0 != "/" }).isEmpty else { return }
             dependencies.requestedReviewTrigger += 1
             return
         }
 
         if host == "handwriting" {
+            guard url.pathComponents.filter({ $0 != "/" }).isEmpty else { return }
             dependencies.requestedHandwritingTrigger += 1
             return
         }
 
         if host == "search" {
-            let rawQuery = url.pathComponents.dropFirst().first ?? ""
-            let decoded = rawQuery.removingPercentEncoding ?? rawQuery
+            guard let decoded = sanitizedDeepLinkSegment(from: url, maxLength: 200) else { return }
             dependencies.requestedSearchQuery = decoded
             return
         }
 
         if host == "vocab" {
-            let rawWord = url.pathComponents.dropFirst().first ?? ""
-            let decoded = rawWord.removingPercentEncoding ?? rawWord
-            guard !decoded.isEmpty, let db = dependencies.database else { return }
+            guard let decoded = sanitizedDeepLinkSegment(from: url, maxLength: 128),
+                  let db = dependencies.database else { return }
             Task {
                 if let vocab = try? await db.searchVocab(query: decoded, limit: 1).first {
                     dependencies.pendingSelection = .vocab(vocab)
@@ -141,15 +162,24 @@ public struct KotonouApp: App {
         }
 
         if host == "kanji" {
-            let rawLiteral = url.pathComponents.dropFirst().first ?? ""
-            let decoded = rawLiteral.removingPercentEncoding ?? rawLiteral
-            guard !decoded.isEmpty, let db = dependencies.database else { return }
+            guard let decoded = sanitizedDeepLinkSegment(from: url, maxLength: 8),
+                  let db = dependencies.database else { return }
             Task {
                 if let kanji = try? await db.searchKanji(query: decoded, limit: 1).first {
                     dependencies.pendingSelection = .kanji(kanji)
                 }
             }
         }
+    }
+
+    private func installNotificationDelegateIfNeeded() {
+        guard notificationDelegate == nil else { return }
+        let deps = dependencies
+        let delegate = StudyNotificationDelegate { link in
+            deps.pendingNotificationDeepLink = link
+        }
+        self.notificationDelegate = delegate
+        UNUserNotificationCenter.current().delegate = delegate
     }
 
     private func consumeLaunchURLArgumentIfNeeded() {

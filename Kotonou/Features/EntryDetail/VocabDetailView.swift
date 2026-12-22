@@ -64,7 +64,7 @@ public struct VocabDetailView: View {
             }
             .id(entry.id)
             .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 8)))
-            .animation(reduceMotion ? nil : Motion.gentle, value: entry.id)
+            .animation(Motion.adaptiveGentle(reduceMotion: reduceMotion), value: entry.id)
             .padding(.horizontal, 18)
             .padding(.top, 16)
             .padding(.bottom, 36)
@@ -80,6 +80,38 @@ public struct VocabDetailView: View {
         .sensoryFeedback(.selection, trigger: actionFeedbackTrigger)
         #endif
         .navigationTitle(entry.headword)
+        #if os(iOS)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                let isPinned = dependencies.studyPinManager.isPinned(kind: .vocab, entryID: String(entry.id))
+                Button {
+                    HapticService.selection()
+                    Task {
+                        let outcome = await dependencies.studyPinManager.togglePin(
+                            kind: .vocab,
+                            entryID: String(entry.id),
+                            term: entry.headword,
+                            reading: entry.reading,
+                            meaningVi: entry.cleanPrimaryGlossVi
+                        )
+                        switch outcome {
+                        case .pinned:
+                            dependencies.islandToastManager.show("Đã ghim lên Island", icon: "pin.fill", accent: .success)
+                        case .unpinned:
+                            dependencies.islandToastManager.show("Đã bỏ ghim", icon: "pin.slash", accent: .neutral)
+                        case .unavailable(let reason):
+                            dependencies.islandToastManager.show(reason, icon: "info.circle", accent: .warning)
+                        }
+                    }
+                } label: {
+                    Image(systemName: isPinned ? "pin.fill" : "pin")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(isPinned ? KotoTheme.hanVietAccent : KotoTheme.aizomeIndigo)
+                }
+                .accessibilityLabel(isPinned ? "Bỏ ghim Island" : "Ghim lên Dynamic Island")
+            }
+        }
+        #endif
         .task(id: entry.id) {
             viewModel = VocabDetailViewModel(entry: entry)
             await viewModel.load(dependencies: dependencies)
@@ -197,6 +229,10 @@ public struct VocabDetailView: View {
                 onSelectEntry: onSelectEntry,
                 onGenerateAI: {
                     HapticService.selection()
+                    if !dependencies.networkMonitor.isConnected {
+                        dependencies.islandToastManager.show("Cần kết nối mạng để dùng AI", icon: "sparkles", accent: .warning)
+                        return
+                    }
                     Task { await viewModel.generateAIExamples(dependencies: dependencies) }
                 }
             )
@@ -239,10 +275,10 @@ public struct VocabDetailView: View {
                                 if #available(iOS 18.0, macOS 15.0, *) {
                                     fallbackGlossTrigger &+= 1
                                 } else {
-                                    viewModel.markOfflineFallbackGlossFailed()
+                                    viewModel.markOfflineFallbackGlossFailed(toastManager: dependencies.islandToastManager)
                                 }
                                 #else
-                                viewModel.markOfflineFallbackGlossFailed()
+                                viewModel.markOfflineFallbackGlossFailed(toastManager: dependencies.islandToastManager)
                                 #endif
                             }
                         }
@@ -256,6 +292,7 @@ public struct VocabDetailView: View {
                             Text(viewModel.isTranslatingGloss ? "Đang dịch..." : "Dịch sang Tiếng Việt")
                                 .font(.caption.weight(.semibold))
                         }
+                        .foregroundStyle(KotoTheme.aizomeIndigo)
                     }
                     .adaptiveGlassButtonStyle()
                     .disabled(viewModel.isTranslatingGloss)
@@ -275,7 +312,7 @@ public struct VocabDetailView: View {
             case .success(let translated):
                 Task { await viewModel.recordOfflineFallbackGloss(translated, dependencies: dependencies) }
             case .failure:
-                viewModel.markOfflineFallbackGlossFailed()
+                viewModel.markOfflineFallbackGlossFailed(toastManager: dependencies.islandToastManager)
             }
         })
     }
@@ -283,7 +320,8 @@ public struct VocabDetailView: View {
     // MARK: - Conjugation, Kanji Breakdown & Related Words
 
     private var conjugationSection: some View {
-        VocabConjugationSection(
+        VerbConjugationStudioView(
+            entry: entry,
             conjugations: viewModel.conjugations,
             isExpanded: $isConjugationExpanded
         )
@@ -314,10 +352,11 @@ public struct VocabDetailView: View {
                     actionFeedbackTrigger += 1
                     HapticService.selection()
                     ClipboardHelper.copy(entry.headword)
-                    withAnimation(reduceMotion ? nil : Motion.snappy) { didCopy = true }
+                    dependencies.islandToastManager.show("Đã chép", icon: "doc.on.doc", accent: .success)
+                    withAnimation(Motion.adaptiveQuick(reduceMotion: reduceMotion)) { didCopy = true }
                     Task {
                         try? await Task.sleep(nanoseconds: 1_400_000_000)
-                        withAnimation(reduceMotion ? nil : Motion.snappy) { didCopy = false }
+                        withAnimation(Motion.adaptiveQuick(reduceMotion: reduceMotion)) { didCopy = false }
                     }
                 } label: {
                     HStack(spacing: 5) {

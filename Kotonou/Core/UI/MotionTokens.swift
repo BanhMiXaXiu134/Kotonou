@@ -1,6 +1,102 @@
+import Foundation
+import Observation
 import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
 
-/// Spring physics & kinetic feedback tokens inspired by tactile Japanese game craft.
+public enum AdaptiveMotionPreset: Sendable {
+    case quick
+    case smooth
+    case gentle
+}
+
+public struct MotionSpringParameters: Equatable, Sendable {
+    public let response: Double
+    public let dampingFraction: Double
+
+    public init(response: Double, dampingFraction: Double) {
+        self.response = response
+        self.dampingFraction = dampingFraction
+    }
+}
+
+/// Observes active display refresh rate and Low Power Mode so springs adapt automatically
+/// between 120Hz ProMotion and 60Hz / Low Power Mode displays.
+@MainActor
+@Observable
+public final class DisplayMotionProfile {
+    public static let shared = DisplayMotionProfile()
+
+    public private(set) var isSixtyHzOrLowPower: Bool = false
+
+    @ObservationIgnored
+    nonisolated(unsafe) private var powerObserver: NSObjectProtocol?
+    @ObservationIgnored
+    nonisolated(unsafe) private var sceneObserver: NSObjectProtocol?
+
+    public init(observeSystemNotifications: Bool = true) {
+        self.isSixtyHzOrLowPower = Self.evaluateCurrentState()
+        guard observeSystemNotifications else { return }
+        powerObserver = NotificationCenter.default.addObserver(
+            forName: .NSProcessInfoPowerStateDidChange,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.refresh()
+            }
+        }
+        #if os(iOS)
+        sceneObserver = NotificationCenter.default.addObserver(
+            forName: UIScene.didActivateNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.refresh()
+            }
+        }
+        #endif
+    }
+
+    deinit {
+        if let powerObserver {
+            NotificationCenter.default.removeObserver(powerObserver)
+        }
+        if let sceneObserver {
+            NotificationCenter.default.removeObserver(sceneObserver)
+        }
+    }
+
+    public func refresh() {
+        let next = Self.evaluateCurrentState()
+        if next != isSixtyHzOrLowPower {
+            isSixtyHzOrLowPower = next
+        }
+    }
+
+    private static func evaluateCurrentState() -> Bool {
+        if ProcessInfo.processInfo.isLowPowerModeEnabled {
+            return true
+        }
+        #if os(iOS)
+        let activeWindowScene = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first(where: { $0.activationState == .foregroundActive })
+            ?? UIApplication.shared.connectedScenes
+                .compactMap { $0 as? UIWindowScene }
+                .first
+        let maxFPS = activeWindowScene?.screen.maximumFramesPerSecond ?? UIScreen.main.maximumFramesPerSecond
+        return maxFPS <= 60
+        #else
+        return false
+        #endif
+    }
+}
+
+/// Spring physics & kinetic feedback tokens inspired by tactile Japanese game craft,
+/// with adaptive 120Hz / 60Hz / Low Power Mode spring tuning.
 public enum Motion {
     public static let snappy = Animation.spring(duration: 0.25, bounce: 0.18)
     public static let glassMorph = Animation.snappy(duration: 0.28, extraBounce: 0.08)
@@ -9,7 +105,70 @@ public enum Motion {
     public static let nintendoSnap = Animation.spring(response: 0.23, dampingFraction: 0.68)
     public static let fluid = Animation.spring(duration: 0.38, bounce: 0.16)
     public static let gentle = Animation.spring(duration: 0.45, bounce: 0.05)
+
+    /// Pure spring parameter helper for 120Hz ProMotion vs 60Hz / Low Power Mode calibration.
+    public static func springParameters(for preset: AdaptiveMotionPreset, isSixtyHz: Bool) -> MotionSpringParameters {
+        switch (preset, isSixtyHz) {
+        case (.quick, false):
+            return MotionSpringParameters(response: 0.24, dampingFraction: 0.84)
+        case (.smooth, false):
+            return MotionSpringParameters(response: 0.34, dampingFraction: 0.86)
+        case (.gentle, false):
+            return MotionSpringParameters(response: 0.44, dampingFraction: 0.88)
+        case (.quick, true):
+            return MotionSpringParameters(response: 0.29, dampingFraction: 0.88)
+        case (.smooth, true):
+            return MotionSpringParameters(response: 0.40, dampingFraction: 0.90)
+        case (.gentle, true):
+            return MotionSpringParameters(response: 0.50, dampingFraction: 0.92)
+        }
+    }
+
+    /// Pure animation resolver honoring `isSixtyHz` and `reduceMotion`.
+    public static func adaptiveAnimation(
+        _ preset: AdaptiveMotionPreset,
+        isSixtyHz: Bool,
+        reduceMotion: Bool
+    ) -> Animation {
+        if reduceMotion {
+            return .easeOut(duration: 0.16)
+        }
+        let params = springParameters(for: preset, isSixtyHz: isSixtyHz)
+        return .spring(response: params.response, dampingFraction: params.dampingFraction)
+    }
+
+    @MainActor
+    public static var adaptiveQuick: Animation {
+        adaptiveQuick(reduceMotion: false)
+    }
+
+    @MainActor
+    public static var adaptiveSmooth: Animation {
+        adaptiveSmooth(reduceMotion: false)
+    }
+
+    @MainActor
+    public static var adaptiveGentle: Animation {
+        adaptiveGentle(reduceMotion: false)
+    }
+
+    @MainActor
+    public static func adaptiveQuick(reduceMotion: Bool) -> Animation {
+        adaptiveAnimation(.quick, isSixtyHz: DisplayMotionProfile.shared.isSixtyHzOrLowPower, reduceMotion: reduceMotion)
+    }
+
+    @MainActor
+    public static func adaptiveSmooth(reduceMotion: Bool) -> Animation {
+        adaptiveAnimation(.smooth, isSixtyHz: DisplayMotionProfile.shared.isSixtyHzOrLowPower, reduceMotion: reduceMotion)
+    }
+
+    @MainActor
+    public static func adaptiveGentle(reduceMotion: Bool) -> Animation {
+        adaptiveAnimation(.gentle, isSixtyHz: DisplayMotionProfile.shared.isSixtyHzOrLowPower, reduceMotion: reduceMotion)
+    }
 }
+
+public typealias MotionTokens = Motion
 
 /// Tactile RPG-inspired button press style with subtle scale compression and glow,
 /// respecting `@Environment(\.accessibilityReduceMotion)`.
@@ -81,143 +240,4 @@ public struct SeigaihaPatternView: View {
     }
 }
 
-/// Whisper-light procedural Japanese *asanoha* (hemp-leaf star lattice) motif
-/// for lacquer JLPT deck cards and editorial banners.
-public struct AsanohaPatternView: View {
-    public var opacity: Double
-    public var tint: Color
 
-    public init(opacity: Double = 0.045, tint: Color = .white) {
-        self.opacity = opacity
-        self.tint = tint
-    }
-
-    public var body: some View {
-        Canvas { context, size in
-            let cell: CGFloat = 34
-            let half = cell * 0.5
-            let cols = Int(ceil(size.width / cell)) + 2
-            let rows = Int(ceil(size.height / cell)) + 2
-            let strokeColor = tint.opacity(opacity)
-
-            for row in 0..<rows {
-                for col in 0..<cols {
-                    let x0 = CGFloat(col) * cell
-                    let y0 = CGFloat(row) * cell
-                    let cx = x0 + half
-                    let cy = y0 + half
-
-                    var p = Path()
-                    // Outer diamond + star diagonals
-                    p.move(to: CGPoint(x: cx, y: y0))
-                    p.addLine(to: CGPoint(x: x0 + cell, y: cy))
-                    p.addLine(to: CGPoint(x: cx, y: y0 + cell))
-                    p.addLine(to: CGPoint(x: x0, y: cy))
-                    p.closeSubpath()
-
-                    p.move(to: CGPoint(x: cx, y: y0))
-                    p.addLine(to: CGPoint(x: cx, y: y0 + cell))
-                    p.move(to: CGPoint(x: x0, y: cy))
-                    p.addLine(to: CGPoint(x: x0 + cell, y: cy))
-                    p.move(to: CGPoint(x: x0, y: y0))
-                    p.addLine(to: CGPoint(x: x0 + cell, y: y0 + cell))
-                    p.move(to: CGPoint(x: x0 + cell, y: y0))
-                    p.addLine(to: CGPoint(x: x0, y: y0 + cell))
-
-                    context.stroke(p, with: .color(strokeColor), lineWidth: 0.75)
-                }
-            }
-        }
-        .drawingGroup()
-        .allowsHitTesting(false)
-    }
-}
-
-/// Lightweight SwiftUI Canvas sakura petal & sparkle celebration burst triggered
-/// on SRS card completion or positive review ratings.
-public struct SakuraBurstView: View {
-    public let trigger: Int
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var startDate: Date?
-
-    private struct Particle {
-        let angle: Double
-        let speed: Double
-        let size: CGFloat
-        let spin: Double
-        let isPetal: Bool
-        let tintIndex: Int
-    }
-
-    private let particles: [Particle] = (0..<22).map { idx in
-        let angle = (Double(idx) / 22.0) * (.pi * 2.0) + Double((idx * 37) % 10) * 0.04
-        let speed = 75.0 + Double((idx * 53) % 115)
-        let size = CGFloat(6 + (idx * 3) % 8)
-        let spin = Double((idx % 2 == 0 ? 1 : -1)) * (1.8 + Double(idx % 5) * 0.5)
-        return Particle(angle: angle, speed: speed, size: size, spin: spin, isPetal: idx % 3 != 0, tintIndex: idx % 3)
-    }
-
-    public init(trigger: Int) {
-        self.trigger = trigger
-    }
-
-    public var body: some View {
-        Group {
-            if let startDate, !reduceMotion {
-                TimelineView(.animation) { timeline in
-                    let elapsed = timeline.date.timeIntervalSince(startDate)
-                    if elapsed < 1.15 {
-                        Canvas { context, size in
-                            let progress = elapsed / 1.15
-                            let alpha = max(0.0, 1.0 - pow(progress, 1.8))
-                            let center = CGPoint(x: size.width * 0.5, y: size.height * 0.48)
-
-                            for p in particles {
-                                let dist = p.speed * elapsed * (1.0 - progress * 0.25)
-                                let gravity = 46.0 * elapsed * elapsed
-                                let x = center.x + CGFloat(cos(p.angle) * dist)
-                                let y = center.y + CGFloat(sin(p.angle) * dist + gravity)
-
-                                var ctx = context
-                                ctx.translateBy(x: x, y: y)
-                                ctx.rotate(by: .radians(p.spin * elapsed))
-
-                                let color: Color
-                                switch p.tintIndex {
-                                case 0: color = Color(red: 1.0, green: 0.68, blue: 0.78).opacity(alpha)
-                                case 1: color = Color(red: 1.0, green: 0.85, blue: 0.45).opacity(alpha)
-                                default: color = Color(red: 0.52, green: 0.72, blue: 1.0).opacity(alpha)
-                                }
-
-                                if p.isPetal {
-                                    var petal = Path()
-                                    let w = p.size
-                                    let h = p.size * 1.45
-                                    petal.move(to: CGPoint(x: 0, y: -h * 0.5))
-                                    petal.addQuadCurve(
-                                        to: CGPoint(x: 0, y: h * 0.5),
-                                        control: CGPoint(x: w * 0.85, y: 0)
-                                    )
-                                    petal.addQuadCurve(
-                                        to: CGPoint(x: 0, y: -h * 0.5),
-                                        control: CGPoint(x: -w * 0.85, y: 0)
-                                    )
-                                    ctx.fill(petal, with: .color(color))
-                                } else {
-                                    let r = p.size * 0.38
-                                    let spark = Path(ellipseIn: CGRect(x: -r, y: -r, width: r * 2, height: r * 2))
-                                    ctx.fill(spark, with: .color(color))
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        .allowsHitTesting(false)
-        .onChange(of: trigger) { _, newVal in
-            guard newVal > 0, !reduceMotion else { return }
-            startDate = Date()
-        }
-    }
-}

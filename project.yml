@@ -25,6 +25,8 @@ targets:
         buildPhase: resources
       - path: Kotonou/Resources/Assets.xcassets
         buildPhase: resources
+      - path: Kotonou/Resources/PrivacyInfo.xcprivacy
+        buildPhase: resources
     settings:
       base:
         PRODUCT_NAME: Kotonou
@@ -59,6 +61,7 @@ targets:
         CFBundleDisplayName: Kotonou
         CFBundleShortVersionString: "1.1"
         CFBundleVersion: "2"
+        NSSupportsLiveActivities: true
         UILaunchScreen:
           UIColorName: LaunchBackground
         NSCameraUsageDescription: "Kotonou sử dụng camera để quét và tra cứu chữ tiếng Nhật (OCR)."
@@ -66,7 +69,8 @@ targets:
         NSMicrophoneUsageDescription: "Kotonou sử dụng micro để tìm kiếm từ vựng tiếng Nhật bằng giọng nói."
         NSSpeechRecognitionUsageDescription: "Kotonou sử dụng nhận diện giọng nói để chuyển lời nói tiếng Nhật thành từ khoá tra cứu."
         CFBundleURLTypes:
-          - CFBundleURLSchemes:
+          - CFBundleURLName: com.personal.kotovn.app
+            CFBundleURLSchemes:
               - kotonou
     entitlements:
       path: Kotonou/Kotonou.entitlements
@@ -89,7 +93,10 @@ targets:
           - Info.plist
           - KotonouWidgets.entitlements
       - path: Kotonou/Core/Services/WidgetSummaryStore.swift
+      - path: Kotonou/Shared/KotonouStudyPinAttributes.swift
       - path: KotonouWidgets/Resources/widget_kanji.json
+        buildPhase: resources
+      - path: KotonouWidgets/Resources/PrivacyInfo.xcprivacy
         buildPhase: resources
     settings:
       base:

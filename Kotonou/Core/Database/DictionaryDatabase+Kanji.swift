@@ -196,23 +196,27 @@ extension DictionaryDatabase {
 
         return try await nextQueue().read { db in
             var output: [String: String] = [:]
+            let chunkSize = 180
 
-            let wordPlaceholders = Array(repeating: "?", count: uniqueWords.count).joined(separator: ",")
-            let vocabRows = try Row.fetchAll(
-                db,
-                sql: """
-                SELECT headword, han_viet
-                FROM vocab
-                WHERE headword IN (\(wordPlaceholders)) AND han_viet != ''
-                ORDER BY is_common DESC, COALESCE(frequency_rank, 999999) ASC
-                """,
-                arguments: StatementArguments(uniqueWords)
-            )
-            for row in vocabRows {
-                let hw: String = row["headword"]
-                let hv: String = row["han_viet"]
-                if output[hw] == nil && !hv.isEmpty {
-                    output[hw] = hv
+            for start in stride(from: 0, to: uniqueWords.count, by: chunkSize) {
+                let slice = Array(uniqueWords[start..<min(start + chunkSize, uniqueWords.count)])
+                let wordPlaceholders = Array(repeating: "?", count: slice.count).joined(separator: ",")
+                let vocabRows = try Row.fetchAll(
+                    db,
+                    sql: """
+                    SELECT headword, han_viet
+                    FROM vocab
+                    WHERE headword IN (\(wordPlaceholders)) AND han_viet != ''
+                    ORDER BY is_common DESC, COALESCE(frequency_rank, 999999) ASC
+                    """,
+                    arguments: StatementArguments(slice)
+                )
+                for row in vocabRows {
+                    let hw: String = row["headword"]
+                    let hv: String = row["han_viet"]
+                    if output[hw] == nil && !hv.isEmpty {
+                        output[hw] = hv
+                    }
                 }
             }
 
@@ -228,19 +232,22 @@ extension DictionaryDatabase {
             guard !uniqueChars.isEmpty else { return output }
 
             let charList = Array(uniqueChars)
-            let charPlaceholders = Array(repeating: "?", count: charList.count).joined(separator: ",")
-            let kanjiRows = try Row.fetchAll(
-                db,
-                sql: "SELECT literal, han_viet FROM kanji WHERE literal IN (\(charPlaceholders)) AND han_viet != ''",
-                arguments: StatementArguments(charList)
-            )
             var charMap: [String: String] = [:]
-            for row in kanjiRows {
-                let lit: String = row["literal"]
-                let hv: String = row["han_viet"]
-                let primary = hv.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !primary.isEmpty {
-                    charMap[lit] = primary
+            for start in stride(from: 0, to: charList.count, by: chunkSize) {
+                let slice = Array(charList[start..<min(start + chunkSize, charList.count)])
+                let charPlaceholders = Array(repeating: "?", count: slice.count).joined(separator: ",")
+                let kanjiRows = try Row.fetchAll(
+                    db,
+                    sql: "SELECT literal, han_viet FROM kanji WHERE literal IN (\(charPlaceholders)) AND han_viet != ''",
+                    arguments: StatementArguments(slice)
+                )
+                for row in kanjiRows {
+                    let lit: String = row["literal"]
+                    let hv: String = row["han_viet"]
+                    let primary = hv.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !primary.isEmpty {
+                        charMap[lit] = primary
+                    }
                 }
             }
 

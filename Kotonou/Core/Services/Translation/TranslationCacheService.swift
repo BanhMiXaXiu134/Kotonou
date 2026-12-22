@@ -5,6 +5,7 @@ public enum TranslationCacheKey: Hashable, Sendable {
     case sentence(direction: String, text: String, engineTag: String = "auto")
     case exampleTranslation(jpText: String, engineTag: String = "auto")
     case grammarFull(grammarID: Int64, engineTag: String = "auto")
+    case grammarNuance(grammarID: Int64)
     case vocabExamples(vocabID: Int64)
     case vocabFallback(vocabID: Int64)
 
@@ -22,6 +23,8 @@ public enum TranslationCacheKey: Hashable, Sendable {
                 return "grammarFull:\(grammarID)"
             }
             return "grammarFull:\(engineTag):\(grammarID)"
+        case .grammarNuance(let grammarID):
+            return "grammarNuance:\(grammarID)"
         case .vocabExamples(let vocabID):
             return "vocabExamples:\(vocabID)"
         case .vocabFallback(let vocabID):
@@ -32,6 +35,7 @@ public enum TranslationCacheKey: Hashable, Sendable {
 
 public actor TranslationCacheService {
     public static let maxEntries: Int = 1500
+    public static let defaultMaxPayloadBytes: Int = 8 * 1024 * 1024
     private static let logger = Logger(subsystem: "com.kotonou.app", category: "Translation")
     private static let legacyVocabTranslationPrefix = "kotonou.vi_translation."
     private static let legacyMigrationDoneKey = "kotonou.translation_cache_v2_migrated"
@@ -48,14 +52,22 @@ public actor TranslationCacheService {
     }
 
     private let cacheFileURL: URL?
+    private let maxEntriesLimit: Int
+    private let maxPayloadBytesLimit: Int
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
     private var records: [String: CachedRecord] = [:]
     private var isLoaded = false
     private var pendingPersistTask: Task<Void, Never>?
 
-    public init(cacheFileURL: URL? = TranslationCacheService.defaultCacheFileURL()) {
+    public init(
+        cacheFileURL: URL? = TranslationCacheService.defaultCacheFileURL(),
+        maxEntries: Int = TranslationCacheService.maxEntries,
+        maxPayloadBytes: Int = TranslationCacheService.defaultMaxPayloadBytes
+    ) {
         self.cacheFileURL = cacheFileURL
+        self.maxEntriesLimit = max(1, maxEntries)
+        self.maxPayloadBytesLimit = max(1, maxPayloadBytes)
     }
 
     public static func defaultCacheFileURL() -> URL? {
@@ -74,7 +86,7 @@ public actor TranslationCacheService {
             records[rawKey] = record
             return (value, record.source)
         } catch {
-            Self.logger.error("Failed to decode cached entry for key \(rawKey, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            Self.logger.error("Failed to decode cached entry for key \(rawKey, privacy: .private): \(error.localizedDescription, privacy: .private)")
             records.removeValue(forKey: rawKey)
             return nil
         }
@@ -101,7 +113,7 @@ public actor TranslationCacheService {
                 scheduleDebouncedPersist()
             }
         } catch {
-            Self.logger.error("Failed to encode cached entry for key \(key.storageKey, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            Self.logger.error("Failed to encode cached entry for key \(key.storageKey, privacy: .private): \(error.localizedDescription, privacy: .private)")
         }
     }
 
@@ -122,6 +134,16 @@ public actor TranslationCacheService {
                 Self.logger.error("Failed to clear translation cache: \(error.localizedDescription, privacy: .public)")
             }
         }
+    }
+
+    public func entryCount() -> Int {
+        ensureLoaded()
+        return records.count
+    }
+
+    public func totalPayloadBytes() -> Int {
+        ensureLoaded()
+        return records.values.reduce(0) { $0 + $1.payload.count }
     }
 
     public func cacheByteSize() -> Int64 {
@@ -207,18 +229,25 @@ public actor TranslationCacheService {
             let data = try Data(contentsOf: url)
             let envelope = try decoder.decode(DiskEnvelope.self, from: data)
             records = envelope.records
+            evictIfNeeded()
         } catch {
-            Self.logger.error("Failed loading translation cache at \(url.path, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            Self.logger.error("Failed loading translation cache at \(url.path, privacy: .private): \(error.localizedDescription, privacy: .private)")
             records = [:]
         }
     }
 
     private func evictIfNeeded() {
-        guard records.count > Self.maxEntries else { return }
+        var totalBytes = records.values.reduce(0) { $0 + $1.payload.count }
+        guard records.count > maxEntriesLimit || totalBytes > maxPayloadBytesLimit else { return }
         let sortedByOldest = records.sorted { $0.value.lastAccessed < $1.value.lastAccessed }
-        let excess = records.count - Self.maxEntries
-        for (key, _) in sortedByOldest.prefix(excess) {
+        for (key, record) in sortedByOldest {
+            let overCount = records.count > maxEntriesLimit
+            let overBytes = totalBytes > maxPayloadBytesLimit && records.count > 1
+            if !overCount && !overBytes {
+                break
+            }
             records.removeValue(forKey: key)
+            totalBytes -= record.payload.count
         }
     }
 
@@ -241,7 +270,7 @@ public actor TranslationCacheService {
             let data = try encoder.encode(DiskEnvelope(records: records))
             try data.write(to: url, options: .atomic)
         } catch {
-            Self.logger.error("Failed persisting translation cache at \(url.path, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            Self.logger.error("Failed persisting translation cache at \(url.path, privacy: .private): \(error.localizedDescription, privacy: .private)")
         }
     }
 }

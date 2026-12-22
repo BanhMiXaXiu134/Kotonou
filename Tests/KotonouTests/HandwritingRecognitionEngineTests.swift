@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 import Testing
 #if SWIFT_PACKAGE
 @testable import KotonouKit
@@ -142,5 +143,112 @@ struct HandwritingRecognitionEngineTests {
         ]
         let orderTolerant = await engine.recognizeSingle(strokes: reversedTen, limit: 4, includeKana: false, requestID: 3)
         #expect(orderTolerant?.candidates.contains(where: { $0.literal == "十" }) == true)
+    }
+
+    @Test("Real-dataset two-stage recognition finishes < 100ms (targeting < 50ms) and honors task cancellation")
+    func realDatasetLatencyAndCooperativeCancellation() async throws {
+        let db = try DictionaryDatabase.openBundled()
+        let engine = HandwritingRecognitionEngine()
+        let warmed = await engine.warmUp(database: db)
+        #expect(warmed == true)
+
+        // Verify multi-stroke Kanji accuracy & latency against full read-only bundled dataset
+        for (idx, literal) in ["一", "十", "愛", "語", "漢"].enumerated() {
+            guard let entry = try await db.searchKanji(query: literal, limit: 1).first else {
+                Issue.record("Missing KanjiVG entry for \(literal)")
+                continue
+            }
+            let drawn = entry.strokePaths.map { d in
+                SVGPathParser.samplePoints(d, count: 24).map { CGPoint(x: $0.x * 2.6 + 20, y: $0.y * 2.6 + 20) }
+            }
+            let start = CFAbsoluteTimeGetCurrent()
+            let res = await engine.recognizeSingle(strokes: drawn, limit: 8, includeKana: false, requestID: UInt64(10 + idx))
+            let elapsedMs = (CFAbsoluteTimeGetCurrent() - start) * 1000.0
+            print(String(format: "[Engine Latency] '%@' (%d strokes): %.2fms", literal, entry.strokeCount, elapsedMs))
+            #expect(res?.candidates.prefix(3).contains(where: { $0.literal == literal }) == true)
+            #expect(elapsedMs < 100.0, "Expected '\(literal)' recognition < 100ms, got \(elapsedMs)ms")
+        }
+
+        // Verify cooperative cancellation cleanly aborts superseded tasks
+        if let entry = try await db.searchKanji(query: "漢", limit: 1).first {
+            let drawn = entry.strokePaths.map { d in
+                SVGPathParser.samplePoints(d, count: 24).map { CGPoint(x: $0.x * 2.6 + 20, y: $0.y * 2.6 + 20) }
+            }
+            let cancelledTask = Task {
+                try? await Task.sleep(for: .milliseconds(1))
+                return await engine.recognizeSequence(strokes: drawn, database: db, limit: 8, requestID: 100)
+            }
+            cancelledTask.cancel()
+            let res = await cancelledTask.value
+            #expect(res == nil)
+        }
+    }
+
+    @Test("Backend routing honors preference and gracefully falls back to geometric backend")
+    func backendRoutingAndGracefulFallback() async {
+        struct StubBackend: HandwritingRecognitionBackend {
+            let id: String
+            let displayName: String
+            let available: Bool
+            let shouldThrow: Bool
+            let result: [HandwritingCandidate]
+
+            func isAvailable() async -> Bool { available }
+            func warmUp(database _: DictionaryDatabase?) async -> Bool { available }
+            func recognize(
+                strokes _: [[CGPoint]],
+                database _: DictionaryDatabase?,
+                includeKana _: Bool,
+                strictStrokeCount _: Bool,
+                limit _: Int
+            ) async throws -> [HandwritingCandidate] {
+                if shouldThrow {
+                    throw NSError(domain: "Stub", code: 1)
+                }
+                return result
+            }
+        }
+
+        let recognizer = KanjiHandwritingRecognizer(kanjiEntries: sampleEntries())
+        let tenStrokes: [[CGPoint]] = [
+            SVGPathParser.samplePoints("M 16,52 L 92,52", count: 20).map { CGPoint(x: $0.x * 2, y: $0.y * 2) },
+            SVGPathParser.samplePoints("M 54,14 L 54,94", count: 20).map { CGPoint(x: $0.x * 2, y: $0.y * 2) }
+        ]
+
+        // Unavailable secondary falls back cleanly to geometric
+        let unavailableEngine = HandwritingRecognitionEngine(
+            secondaryBackend: StubBackend(id: "stub", displayName: "Stub", available: false, shouldThrow: false, result: []),
+            useDefaultSecondary: false
+        )
+        await unavailableEngine.installForTesting(recognizer)
+        #expect(await unavailableEngine.resolvedBackendDisplayName(for: .auto) == "Hình học (Kotonou)")
+        let r1 = await unavailableEngine.recognizeSequence(strokes: tenStrokes, database: nil, backendPreference: .auto, requestID: 1)
+        #expect(r1?.candidates.contains(where: { $0.text == "十" }) == true)
+
+        // Throwing secondary falls back silently to geometric
+        let throwingEngine = HandwritingRecognitionEngine(
+            secondaryBackend: StubBackend(id: "stub", displayName: "Stub", available: true, shouldThrow: true, result: []),
+            useDefaultSecondary: false
+        )
+        await throwingEngine.installForTesting(recognizer)
+        let r2 = await throwingEngine.recognizeSequence(strokes: tenStrokes, database: nil, backendPreference: .pencilKit, requestID: 2)
+        #expect(r2?.candidates.contains(where: { $0.text == "十" }) == true)
+
+        // Working secondary prepends its candidate while honoring .geometric override
+        let workingEngine = HandwritingRecognitionEngine(
+            secondaryBackend: StubBackend(
+                id: "stub",
+                displayName: "StubPK",
+                available: true,
+                shouldThrow: false,
+                result: [HandwritingCandidate(text: "漢字", isMultiChar: true)]
+            ),
+            useDefaultSecondary: false
+        )
+        await workingEngine.installForTesting(recognizer)
+        let rAuto = await workingEngine.recognizeSequence(strokes: tenStrokes, database: nil, backendPreference: .auto, requestID: 3)
+        #expect(rAuto?.candidates.first?.text == "漢字")
+        let rGeo = await workingEngine.recognizeSequence(strokes: tenStrokes, database: nil, backendPreference: .geometric, requestID: 4)
+        #expect(rGeo?.candidates.contains(where: { $0.text == "漢字" }) == false)
     }
 }

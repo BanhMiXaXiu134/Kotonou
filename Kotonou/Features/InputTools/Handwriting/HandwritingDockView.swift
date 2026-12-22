@@ -7,6 +7,7 @@ public struct HandwritingDockView: View {
     @Binding public var query: String
     public let onSwitchToKeyboard: () -> Void
     public let onFinishSearch: () -> Void
+    public var onOpenRadicalPicker: (() -> Void)?
 
     @Environment(AppDependencies.self) private var dependencies
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -28,11 +29,13 @@ public struct HandwritingDockView: View {
     public init(
         query: Binding<String>,
         onSwitchToKeyboard: @escaping () -> Void,
-        onFinishSearch: @escaping () -> Void
+        onFinishSearch: @escaping () -> Void,
+        onOpenRadicalPicker: (() -> Void)? = nil
     ) {
         self._query = query
         self.onSwitchToKeyboard = onSwitchToKeyboard
         self.onFinishSearch = onFinishSearch
+        self.onOpenRadicalPicker = onOpenRadicalPicker
     }
 
     public var body: some View {
@@ -121,14 +124,14 @@ public struct HandwritingDockView: View {
                         ForEach(Array(candidates.prefix(12).enumerated()), id: \.element.id) { idx, cand in
                             let isTop = idx == 0
                             Button {
-                                HapticService.selection()
+                                HapticService.impact(.light)
                                 query.append(cand.text)
                                 clearPadWithFeedback()
                             } label: {
                                 VStack(spacing: 1) {
                                     HStack(spacing: 4) {
                                         Text(cand.text)
-                                            .font(KotoTheme.minchoFont(size: cand.isMultiChar ? 19 : 22, weight: .bold))
+                                            .font(KotoTheme.minchoFont(size: cand.isMultiChar ? 20 : 24, weight: .bold))
                                             .foregroundStyle(isTop ? KotoTheme.aizomeIndigo : KotoTheme.inkPrimary)
                                             .lineLimit(1)
 
@@ -147,9 +150,9 @@ public struct HandwritingDockView: View {
                                     }
                                 }
                                 .padding(.horizontal, cand.isMultiChar ? 14 : 10)
-                                .frame(minWidth: 48, minHeight: 42, maxHeight: 42)
+                                .frame(minWidth: 52, minHeight: 48, maxHeight: 48)
                                 .liquidGlassCard(
-                                    cornerRadius: 11,
+                                    cornerRadius: 12,
                                     tint: isTop ? KotoTheme.aizomeIndigo.opacity(0.22) : nil,
                                     interactive: true
                                 )
@@ -176,7 +179,7 @@ public struct HandwritingDockView: View {
                 )
             }
         }
-        .frame(height: 46)
+        .frame(height: 52)
     }
 
     // MARK: - Wide Continuous Calligraphy Pad
@@ -237,11 +240,19 @@ public struct HandwritingDockView: View {
                 .gesture(
                     DragGesture(minimumDistance: 0, coordinateSpace: .local)
                         .onChanged { value in
-                            recognitionTask?.cancel()
+                            if currentStroke.isEmpty {
+                                recognitionTask?.cancel()
+                                currentStroke.reserveCapacity(64)
+                            }
                             let clamped = CGPoint(
                                 x: max(0, min(w, value.location.x)),
                                 y: max(0, min(h, value.location.y))
                             )
+                            if let last = currentStroke.last {
+                                let dx = clamped.x - last.point.x
+                                let dy = clamped.y - last.point.y
+                                if dx * dx + dy * dy < 2.25 { return }
+                            }
                             currentStroke.append(
                                 InkSample(point: clamped, timestamp: value.time.timeIntervalSinceReferenceDate)
                             )
@@ -376,6 +387,21 @@ public struct HandwritingDockView: View {
                     .disabled(query.isEmpty)
                     .accessibilityLabel("Xoá ký tự cuối")
 
+                    if let onOpenRadicalPicker {
+                        Button {
+                            HapticService.selection()
+                            onOpenRadicalPicker()
+                        } label: {
+                            Image(systemName: "square.grid.3x3")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(KotoTheme.aizomeIndigo)
+                                .frame(width: 38, height: 36)
+                                .liquidGlassCard(cornerRadius: 10, interactive: true)
+                        }
+                        .buttonStyle(.tactile)
+                        .accessibilityLabel("Bộ thủ")
+                    }
+
                     Button {
                         HapticService.selection()
                         onSwitchToKeyboard()
@@ -491,7 +517,7 @@ public struct HandwritingDockView: View {
 
         recognitionTask = Task {
             if debounced {
-                try? await Task.sleep(for: .milliseconds(180))
+                try? await Task.sleep(for: .milliseconds(65))
                 guard !Task.isCancelled else { return }
             }
             if isEngineLoading {

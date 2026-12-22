@@ -641,4 +641,51 @@ extension DictionaryDatabase {
             return result
         }
     }
+
+    /// Read-only pool of common Vietnamese-glossed vocabulary entries (preferring those with Vietnamese examples)
+    /// for calm daily discovery notifications.
+    public func fetchNotificationVocabPool(limit rawLimit: Int = 60) async throws -> [(vocab: VocabEntry, example: ExampleSentence?)] {
+        let limit = min(max(1, rawLimit), 120)
+        return try await nextQueue().read { db in
+            let rows = try VocabEntry.fetchAll(
+                db,
+                sql: """
+                SELECT v.* FROM vocab v
+                WHERE v.is_common = 1
+                  AND v.primary_gloss_vi != ''
+                  AND v.primary_gloss_vi NOT LIKE '[EN]%'
+                ORDER BY
+                    CASE WHEN EXISTS (
+                        SELECT 1 FROM vocab_example_links l
+                        JOIN examples e ON e.id = l.example_id
+                        WHERE l.vocab_id = v.id
+                          AND e.vi_text != ''
+                          AND e.vi_text NOT LIKE '[EN]%'
+                    ) THEN 0 ELSE 1 END ASC,
+                    RANDOM()
+                LIMIT ?
+                """,
+                arguments: [limit]
+            )
+            var results: [(vocab: VocabEntry, example: ExampleSentence?)] = []
+            results.reserveCapacity(rows.count)
+            for vocab in rows {
+                let example = try ExampleSentence.fetchOne(
+                    db,
+                    sql: """
+                    SELECT e.* FROM vocab_example_links l
+                    JOIN examples e ON e.id = l.example_id
+                    WHERE l.vocab_id = ?
+                      AND e.vi_text != ''
+                      AND e.vi_text NOT LIKE '[EN]%'
+                    ORDER BY LENGTH(e.jp_text) ASC
+                    LIMIT 1
+                    """,
+                    arguments: [vocab.id]
+                )
+                results.append((vocab, example))
+            }
+            return results
+        }
+    }
 }

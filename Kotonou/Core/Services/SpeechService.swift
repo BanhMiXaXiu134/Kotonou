@@ -117,14 +117,11 @@ public final class SpeechService: NSObject, AVSpeechSynthesizerDelegate, AVAudio
         "日本", "見合い", "十分", "一日", "上手", "下手", "昨日", "今日", "明日", "大人"
     ]
 
-    private static let neuralTTSSession: URLSession = {
-        let config = URLSessionConfiguration.default
-        config.timeoutIntervalForRequest = 2.0
-        config.timeoutIntervalForResource = 3.0
-        config.waitsForConnectivity = false
-        config.httpMaximumConnectionsPerHost = 2
-        return URLSession(configuration: config)
-    }()
+    private static let neuralTTSSession: URLSession = SecureNetworkSession.makeTranslationSession(
+        requestTimeout: 2.0,
+        resourceTimeout: 3.0,
+        maxConnectionsPerHost: 2
+    )
 
     public init(autoWarmUp: Bool = true) {
         super.init()
@@ -301,8 +298,9 @@ public final class SpeechService: NSObject, AVSpeechSynthesizerDelegate, AVAudio
 
     nonisolated private static func evictTTSCacheIfNeeded(
         maxBytes: Int64 = 40 * 1024 * 1024,
-        targetBytes: Int64 = 80 * 1024 * 1024
+        targetBytes: Int64 = 30 * 1024 * 1024
     ) {
+        let effectiveTarget = min(targetBytes, maxBytes)
         guard let dir = sharedCacheDirectoryURL() else { return }
         let keys: [URLResourceKey] = [.fileSizeKey, .contentModificationDateKey]
         guard let files = try? FileManager.default.contentsOfDirectory(
@@ -325,7 +323,7 @@ public final class SpeechService: NSObject, AVSpeechSynthesizerDelegate, AVAudio
         for item in entries {
             try? FileManager.default.removeItem(at: item.url)
             total -= item.size
-            if total <= targetBytes { break }
+            if total <= effectiveTarget { break }
         }
     }
 
@@ -447,9 +445,12 @@ public final class SpeechService: NSObject, AVSpeechSynthesizerDelegate, AVAudio
         request.setValue("Mozilla/5.0", forHTTPHeaderField: "User-Agent")
 
         do {
-            let (data, response) = try await neuralTTSSession.data(for: request)
-            guard let http = response as? HTTPURLResponse,
-                  http.statusCode == 200,
+            let (data, http) = try await SecureNetworkSession.validatedData(
+                for: request,
+                using: neuralTTSSession,
+                maxBytes: 1 * 1024 * 1024
+            )
+            guard http.statusCode == 200,
                   data.count > 256 else {
                 return nil
             }

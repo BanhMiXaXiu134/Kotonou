@@ -101,6 +101,73 @@ public enum HandwritingPreprocessor {
         }
     }
 
+    /// Ultra-compact 4-point coarse signature per stroke (start, 33%, 66%, end) for Stage 1 pruning.
+    public struct CoarseStrokeSignature: Sendable {
+        public let x0: Float
+        public let y0: Float
+        public let x1: Float
+        public let y1: Float
+        public let x2: Float
+        public let y2: Float
+        public let x3: Float
+        public let y3: Float
+
+        public init(trajectory: StrokeTrajectory) {
+            let n = StrokeTrajectory.pointCount
+            let inv: Float = 1.0 / 127.0
+            let d = trajectory.data
+            self.x0 = Float(d[0]) * inv
+            self.y0 = Float(d[n]) * inv
+            self.x1 = Float(d[5]) * inv
+            self.y1 = Float(d[n + 5]) * inv
+            self.x2 = Float(d[10]) * inv
+            self.y2 = Float(d[n + 10]) * inv
+            self.x3 = Float(d[15]) * inv
+            self.y3 = Float(d[n + 15]) * inv
+        }
+
+        @inline(__always)
+        public func squaredDistance(to other: CoarseStrokeSignature) -> Float {
+            let dx0 = x0 - other.x0, dy0 = y0 - other.y0
+            let dx1 = x1 - other.x1, dy1 = y1 - other.y1
+            let dx2 = x2 - other.x2, dy2 = y2 - other.y2
+            let dx3 = x3 - other.x3, dy3 = y3 - other.y3
+            return (dx0 * dx0 + dy0 * dy0)
+                + (dx1 * dx1 + dy1 * dy1)
+                + (dx2 * dx2 + dy2 * dy2)
+                + (dx3 * dx3 + dy3 * dy3)
+        }
+
+        @inline(__always)
+        public func distance(to other: CoarseStrokeSignature) -> Float {
+            sqrtf(squaredDistance(to: other) * 0.25)
+        }
+    }
+
+    public static func computeAspectRatio(from trajectories: [StrokeTrajectory]) -> Double {
+        var minX: Int8 = 127, maxX: Int8 = 0
+        var minY: Int8 = 127, maxY: Int8 = 0
+        var hasPoint = false
+        let n = StrokeTrajectory.pointCount
+        for traj in trajectories {
+            let d = traj.data
+            for k in 0..<n {
+                let x = d[k]
+                let y = d[n + k]
+                if x < minX { minX = x }
+                if x > maxX { maxX = x }
+                if y < minY { minY = y }
+                if y > maxY { maxY = y }
+                hasPoint = true
+            }
+        }
+        guard hasPoint else { return 1.0 }
+        let inv127 = 1.0 / 127.0
+        let w = max(0.08, Double(Int(maxX) - Int(minX)) * inv127)
+        let h = max(0.08, Double(Int(maxY) - Int(minY)) * inv127)
+        return w / h
+    }
+
     public static func extractStrokeTrajectories(from normalizedPolylines: [[CGPoint]]) -> [StrokeTrajectory] {
         normalizedPolylines.map { StrokeTrajectory(polyline: $0) }
     }
@@ -428,12 +495,16 @@ public enum HandwritingPreprocessor {
     }
 
     public static func foldUnsigned(from signed: [Float], into unsignedOut: inout [Float], planeLen: Int) {
-        for ch in 0..<unsignedChannels {
-            let sOffA = ch * planeLen
-            let sOffB = (ch + 4) * planeLen
-            let uOff = ch * planeLen
-            for cell in 0..<planeLen {
-                unsignedOut[uOff + cell] = signed[sOffA + cell] + signed[sOffB + cell]
+        let len = vDSP_Length(planeLen)
+        signed.withUnsafeBufferPointer { sBuf in
+            unsignedOut.withUnsafeMutableBufferPointer { uBuf in
+                guard let sPtr = sBuf.baseAddress, let uPtr = uBuf.baseAddress else { return }
+                for ch in 0..<unsignedChannels {
+                    let sOffA = ch * planeLen
+                    let sOffB = (ch + 4) * planeLen
+                    let uOff = ch * planeLen
+                    vDSP_vadd(sPtr + sOffA, 1, sPtr + sOffB, 1, uPtr + uOff, 1, len)
+                }
             }
         }
     }

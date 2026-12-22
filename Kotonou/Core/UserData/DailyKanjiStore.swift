@@ -374,7 +374,11 @@ public final class DailyKanjiStore {
         bonusSelectedOptionID = nil
         bonusIsAnswered = false
         bonusIsCorrect = false
-        bonusExample = database != nil ? await fetchConciseExample(for: snap.kanji.literal, database: database!) : nil
+        if let database {
+            bonusExample = await fetchConciseExample(for: snap.kanji.literal, database: database)
+        } else {
+            bonusExample = nil
+        }
     }
 
     public func returnToToday() {

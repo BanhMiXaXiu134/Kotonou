@@ -400,6 +400,41 @@ public struct CoreTextRubyTokenSpan: Equatable, Sendable {
     }
 }
 
+public struct CoreTextRubyOverlayHighlight: Equatable, Sendable {
+    public let utf16Range: NSRange
+    public let accentColor: Color
+    public let fillColor: Color
+    public let isUnderlined: Bool
+
+    public init(
+        utf16Range: NSRange,
+        accentColor: Color,
+        fillColor: Color,
+        isUnderlined: Bool
+    ) {
+        self.utf16Range = utf16Range
+        self.accentColor = accentColor
+        self.fillColor = fillColor
+        self.isUnderlined = isUnderlined
+    }
+}
+
+public struct CoreTextRubyBuildResult {
+    public let attributedString: NSAttributedString
+    public let rubyRunRanges: [NSRange]
+    public let overlayHighlights: [CoreTextRubyOverlayHighlight]
+
+    public init(
+        attributedString: NSAttributedString,
+        rubyRunRanges: [NSRange],
+        overlayHighlights: [CoreTextRubyOverlayHighlight]
+    ) {
+        self.attributedString = attributedString
+        self.rubyRunRanges = rubyRunRanges
+        self.overlayHighlights = overlayHighlights
+    }
+}
+
 public enum CoreTextRubyBuilder {
     public nonisolated static let rubyAttributeKey = NSAttributedString.Key(rawValue: kCTRubyAnnotationAttributeName as String)
     public nonisolated static let bottomSafetyPadding: CGFloat = 4
@@ -439,7 +474,7 @@ public enum CoreTextRubyBuilder {
         return baseFont
     }
 
-    public nonisolated static func buildAttributedString(
+    public nonisolated static func build(
         segments: [FuriganaSegment],
         baseFontSize: CGFloat,
         baseFontWeight: Font.Weight = .semibold,
@@ -450,9 +485,11 @@ public enum CoreTextRubyBuilder {
         lineSpacing: CGFloat = 4,
         scalesWithDynamicType: Bool = true,
         spanColors: [(range: NSRange, foreground: RubyPlatformColor?, background: RubyPlatformColor?, isUnderlined: Bool)] = [],
+        overlayAccentColors: [Color?] = [],
+        overlayFillColors: [Color?] = [],
         selectedRange: NSRange? = nil,
         selectionHighlightColor: RubyPlatformColor? = nil
-    ) -> NSAttributedString {
+    ) -> CoreTextRubyBuildResult {
         let font = resolveFont(
             size: baseFontSize,
             weight: baseFontWeight,
@@ -471,6 +508,7 @@ public enum CoreTextRubyBuilder {
         ]
 
         let attributed = NSMutableAttributedString()
+        var rubyRunRanges: [NSRange] = []
 
         for segment in segments where !segment.text.isEmpty {
             let startUTF16 = attributed.length
@@ -484,38 +522,117 @@ public enum CoreTextRubyBuilder {
                 ]
                 let ruby = CTRubyAnnotationCreateWithAttributes(
                     .distributeSpace,
-                    .auto,
+                    .none,
                     .before,
                     reading as CFString,
                     rubyAttrs as CFDictionary
                 )
                 attributed.addAttribute(rubyAttributeKey, value: ruby, range: runRange)
+                rubyRunRanges.append(runRange)
             }
         }
 
         let totalLength = attributed.length
-        for item in spanColors {
+        var overlayHighlights: [CoreTextRubyOverlayHighlight] = []
+
+        for (index, item) in spanColors.enumerated() {
             let clipped = NSIntersectionRange(item.range, NSRange(location: 0, length: totalLength))
             guard clipped.length > 0 else { continue }
-            if let fg = item.foreground {
-                attributed.addAttribute(.foregroundColor, value: fg, range: clipped)
-            }
-            if let bg = item.background {
-                attributed.addAttribute(.backgroundColor, value: bg, range: clipped)
-            }
-            if item.isUnderlined {
-                attributed.addAttribute(.underlineStyle, value: NSUnderlineStyle.single.rawValue, range: clipped)
+
+            let hasVisualStyle = item.foreground != nil || item.background != nil || item.isUnderlined
+            guard hasVisualStyle else { continue }
+
+            if partiallyOverlapsRubyRun(clipped, rubyRanges: rubyRunRanges) {
+                let accent = (index < overlayAccentColors.count ? overlayAccentColors[index] : nil)
+                    ?? item.foreground.map { Color($0) }
+                    ?? KotoTheme.aizomeIndigo
+                let fill = (index < overlayFillColors.count ? overlayFillColors[index] : nil)
+                    ?? item.background.map { Color($0) }
+                    ?? accent.opacity(0.14)
+                overlayHighlights.append(
+                    CoreTextRubyOverlayHighlight(
+                        utf16Range: clipped,
+                        accentColor: accent,
+                        fillColor: fill,
+                        isUnderlined: item.isUnderlined
+                    )
+                )
+            } else {
+                if let fg = item.foreground {
+                    attributed.addAttribute(.foregroundColor, value: fg, range: clipped)
+                }
+                if let bg = item.background {
+                    attributed.addAttribute(.backgroundColor, value: bg, range: clipped)
+                }
+                if item.isUnderlined {
+                    attributed.addAttribute(.underlineStyle, value: NSUnderlineStyle.single.rawValue, range: clipped)
+                }
             }
         }
 
         if let selectedRange, let selectionHighlightColor {
             let clipped = NSIntersectionRange(selectedRange, NSRange(location: 0, length: totalLength))
             if clipped.length > 0 {
-                attributed.addAttribute(.backgroundColor, value: selectionHighlightColor, range: clipped)
+                if partiallyOverlapsRubyRun(clipped, rubyRanges: rubyRunRanges) {
+                    overlayHighlights.append(
+                        CoreTextRubyOverlayHighlight(
+                            utf16Range: clipped,
+                            accentColor: KotoTheme.aizomeIndigo,
+                            fillColor: Color(selectionHighlightColor),
+                            isUnderlined: false
+                        )
+                    )
+                } else {
+                    attributed.addAttribute(.backgroundColor, value: selectionHighlightColor, range: clipped)
+                }
             }
         }
 
-        return attributed
+        return CoreTextRubyBuildResult(
+            attributedString: attributed,
+            rubyRunRanges: rubyRunRanges,
+            overlayHighlights: overlayHighlights
+        )
+    }
+
+    public nonisolated static func buildAttributedString(
+        segments: [FuriganaSegment],
+        baseFontSize: CGFloat,
+        baseFontWeight: Font.Weight = .semibold,
+        useMincho: Bool = false,
+        textColor: RubyPlatformColor,
+        rubyColor: RubyPlatformColor,
+        rubySizeFactor: CGFloat = 0.48,
+        lineSpacing: CGFloat = 4,
+        scalesWithDynamicType: Bool = true,
+        spanColors: [(range: NSRange, foreground: RubyPlatformColor?, background: RubyPlatformColor?, isUnderlined: Bool)] = [],
+        selectedRange: NSRange? = nil,
+        selectionHighlightColor: RubyPlatformColor? = nil
+    ) -> NSAttributedString {
+        build(
+            segments: segments,
+            baseFontSize: baseFontSize,
+            baseFontWeight: baseFontWeight,
+            useMincho: useMincho,
+            textColor: textColor,
+            rubyColor: rubyColor,
+            rubySizeFactor: rubySizeFactor,
+            lineSpacing: lineSpacing,
+            scalesWithDynamicType: scalesWithDynamicType,
+            spanColors: spanColors,
+            selectedRange: selectedRange,
+            selectionHighlightColor: selectionHighlightColor
+        ).attributedString
+    }
+
+    private nonisolated static func partiallyOverlapsRubyRun(_ range: NSRange, rubyRanges: [NSRange]) -> Bool {
+        for rubyRange in rubyRanges {
+            let intersection = NSIntersectionRange(range, rubyRange)
+            if intersection.length > 0 && intersection.length < rubyRange.length {
+                return true
+            }
+        }
+        return false
     }
 
     /// Computes wrapping frame size with ruby headroom, bottom clearance, and slight horizontal safety buffer
@@ -559,7 +676,7 @@ public enum CoreTextRubyBuilder {
         )
         let path = CGPath(rect: drawRect, transform: nil)
         let ctFrame = CTFramesetterCreateFrame(framesetter, CFRange(location: 0, length: 0), path, nil)
-        let lines = CTFrameGetLines(ctFrame) as NSArray
+        let lines = (CTFrameGetLines(ctFrame) as? [CTLine]) ?? []
         let lineCount = lines.count
         guard lineCount > 0 else { return nil }
 
@@ -571,7 +688,7 @@ public enum CoreTextRubyBuilder {
         let rubySlack = max(8, topInset)
 
         for i in 0..<lineCount {
-            let line = lines[i] as! CTLine
+            let line = lines[i]
             let origin = origins[i]
             var ascent: CGFloat = 0
             var descent: CGFloat = 0
@@ -640,6 +757,7 @@ private struct CoreTextRubyConfiguration: Equatable {
 private final class CoreTextRubyDrawingView: UIView {
     private var config: CoreTextRubyConfiguration?
     private var attributedString = NSAttributedString()
+    private var overlayHighlights: [CoreTextRubyOverlayHighlight] = []
     private var framesetter: CTFramesetter?
     private var topInset: CGFloat = 0
     private var interactiveSpans: [CoreTextRubyTokenSpan] = []
@@ -690,8 +808,10 @@ private final class CoreTextRubyDrawingView: UIView {
                 isUnderlined: span.isUnderlined
             )
         }
+        let accentColors = config.interactiveSpans.map(\.foregroundColor)
+        let fillColors = config.interactiveSpans.map(\.backgroundColor)
 
-        let built = CoreTextRubyBuilder.buildAttributedString(
+        let built = CoreTextRubyBuilder.build(
             segments: config.segments,
             baseFontSize: config.baseFontSize,
             baseFontWeight: config.baseFontWeight,
@@ -702,11 +822,14 @@ private final class CoreTextRubyDrawingView: UIView {
             lineSpacing: config.lineSpacing,
             scalesWithDynamicType: true,
             spanColors: spanColors,
+            overlayAccentColors: accentColors,
+            overlayFillColors: fillColors,
             selectedRange: config.selectedSpanRange,
             selectionHighlightColor: UIColor(KotoTheme.aizomeIndigo.opacity(0.20))
         )
-        self.attributedString = built
-        self.framesetter = CTFramesetterCreateWithAttributedString(built as CFAttributedString)
+        self.attributedString = built.attributedString
+        self.overlayHighlights = built.overlayHighlights
+        self.framesetter = CTFramesetterCreateWithAttributedString(built.attributedString as CFAttributedString)
         invalidateIntrinsicContentSize()
         setNeedsLayout()
         setNeedsDisplay()
@@ -736,7 +859,77 @@ private final class CoreTextRubyDrawingView: UIView {
         )
         let path = CGPath(rect: drawRect, transform: nil)
         let ctFrame = CTFramesetterCreateFrame(framesetter, CFRange(location: 0, length: 0), path, nil)
+
+        var computedHighlights: [(highlight: CoreTextRubyOverlayHighlight, pillRect: CGRect, startX: CGFloat, endX: CGFloat, underlineY: CGFloat)] = []
+        if !overlayHighlights.isEmpty {
+            if let lines = CTFrameGetLines(ctFrame) as? [CTLine], !lines.isEmpty {
+                let lineCount = lines.count
+                var origins = [CGPoint](repeating: .zero, count: lineCount)
+                CTFrameGetLineOrigins(ctFrame, CFRange(location: 0, length: 0), &origins)
+
+                for i in 0..<lineCount {
+                    let line = lines[i]
+                    let cfLineRange = CTLineGetStringRange(line)
+                    let lineNSRange = NSRange(location: cfLineRange.location, length: cfLineRange.length)
+                    let origin = origins[i]
+
+                    var ascent: CGFloat = 0
+                    var descent: CGFloat = 0
+                    var leading: CGFloat = 0
+                    _ = CTLineGetTypographicBounds(line, &ascent, &descent, &leading)
+
+                    let absX = drawRect.origin.x + origin.x
+                    let absY = drawRect.origin.y + origin.y
+
+                    for overlay in overlayHighlights {
+                        let inter = NSIntersectionRange(overlay.utf16Range, lineNSRange)
+                        guard inter.length > 0 else { continue }
+                        let x1 = CTLineGetOffsetForStringIndex(line, inter.location, nil)
+                        let x2 = CTLineGetOffsetForStringIndex(line, NSMaxRange(inter), nil)
+                        let minX = min(x1, x2)
+                        let maxX = max(x1, x2)
+                        guard maxX - minX >= 2 else { continue }
+
+                        let pillRect = CGRect(
+                            x: absX + minX - 1.5,
+                            y: absY - descent * 0.85,
+                            width: (maxX - minX) + 3.0,
+                            height: ascent + descent * 0.85
+                        )
+                        let underlineY = absY - max(1.5, descent * 0.55)
+                        computedHighlights.append((
+                            highlight: overlay,
+                            pillRect: pillRect,
+                            startX: absX + minX + 0.5,
+                            endX: absX + maxX - 0.5,
+                            underlineY: underlineY
+                        ))
+                    }
+                }
+            }
+        }
+
+        // Pass 1: Soft background pills behind intact single-CTRun target characters.
+        for item in computedHighlights {
+            let pillPath = UIBezierPath(roundedRect: item.pillRect, cornerRadius: 4).cgPath
+            ctx.setFillColor(UIColor(item.highlight.fillColor).cgColor)
+            ctx.addPath(pillPath)
+            ctx.fillPath()
+        }
+
+        // Pass 2: Draw intact glyphs + single CTRubyAnnotation per compound span.
         CTFrameDraw(ctFrame, ctx)
+
+        // Pass 3: Crisp accent underline directly beneath target characters without altering advance width.
+        ctx.setLineWidth(1.75)
+        ctx.setLineCap(.round)
+        for item in computedHighlights where item.highlight.isUnderlined {
+            ctx.setStrokeColor(UIColor(item.highlight.accentColor).cgColor)
+            ctx.move(to: CGPoint(x: item.startX, y: item.underlineY))
+            ctx.addLine(to: CGPoint(x: item.endX, y: item.underlineY))
+            ctx.strokePath()
+        }
+
         ctx.restoreGState()
     }
 

@@ -17,12 +17,11 @@ public final class GoogleTranslateClient: GoogleTranslating {
         if let session {
             self.session = session
         } else {
-            let cfg = URLSessionConfiguration.default
-            cfg.timeoutIntervalForRequest = timeoutInterval
-            cfg.timeoutIntervalForResource = timeoutInterval + 2.0
-            cfg.waitsForConnectivity = false
-            cfg.httpMaximumConnectionsPerHost = 3
-            self.session = URLSession(configuration: cfg)
+            self.session = SecureNetworkSession.makeTranslationSession(
+                requestTimeout: timeoutInterval,
+                resourceTimeout: timeoutInterval + 5.0,
+                maxConnectionsPerHost: 3
+            )
         }
     }
 
@@ -47,9 +46,8 @@ public final class GoogleTranslateClient: GoogleTranslating {
         var request = URLRequest(url: url)
         request.timeoutInterval = timeoutInterval
 
-        let (data, response) = try await session.data(for: request)
-        guard let http = response as? HTTPURLResponse,
-              (200...299).contains(http.statusCode),
+        let (data, http) = try await SecureNetworkSession.validatedData(for: request, using: session)
+        guard (200...299).contains(http.statusCode),
               let json = try JSONSerialization.jsonObject(with: data) as? [Any],
               let sentences = json.first as? [Any] else {
             throw URLError(.badServerResponse)

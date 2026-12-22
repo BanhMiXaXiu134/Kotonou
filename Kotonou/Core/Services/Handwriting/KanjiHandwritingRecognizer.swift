@@ -8,13 +8,15 @@ public struct HandwritingSequenceCandidate: Identifiable, Hashable, Sendable {
     public let isMultiChar: Bool
     public let isDictionaryWord: Bool
     public let entry: KanjiEntry?
+    public let score: Double
 
     public init(
         text: String,
         hanViet: String = "",
         isMultiChar: Bool,
         isDictionaryWord: Bool = false,
-        entry: KanjiEntry? = nil
+        entry: KanjiEntry? = nil,
+        score: Double = 0.0
     ) {
         self.id = text
         self.text = text
@@ -22,6 +24,7 @@ public struct HandwritingSequenceCandidate: Identifiable, Hashable, Sendable {
         self.isMultiChar = isMultiChar
         self.isDictionaryWord = isDictionaryWord
         self.entry = entry
+        self.score = score
     }
 }
 
@@ -30,14 +33,15 @@ public final class KanjiHandwritingRecognizer: Sendable {
     public static let defaultSampleCount = 16
 
     /// Kanji-only templates (preserved for Kanji-only callers and unit-test invariants).
-    public let allTemplates: [KanjiTemplate]
-    public let kanaTemplates: [KanjiTemplate]
-    public let unifiedTemplates: [KanjiTemplate]
-    public let templatesByStrokeCount: [Int: [KanjiTemplate]]
+    public let allTemplates: [PreparedKanjiTemplate]
+    public let kanaTemplates: [PreparedKanjiTemplate]
+    public let unifiedTemplates: [PreparedKanjiTemplate]
+    public let templatesByStrokeCount: [Int: [PreparedKanjiTemplate]]
+    public let unifiedTemplatesByStrokeCount: [Int: [PreparedKanjiTemplate]]
 
     private let kanjiIndicesByStrokeCount: [Int: [Int]]
     private let unifiedIndicesByStrokeCount: [Int: [Int]]
-    private let templatesByLiteral: [String: KanjiTemplate]
+    private let templatesByLiteral: [String: PreparedKanjiTemplate]
 
     public init(kanjiEntries: [KanjiEntry], samplesPerStroke _: Int = KanjiHandwritingRecognizer.defaultSampleCount) {
         let builtAll = HandwritingTemplateStore.buildOrLoadTemplates(
@@ -51,7 +55,7 @@ public final class KanjiHandwritingRecognizer: Sendable {
         self.kanaTemplates = kanas
         self.unifiedTemplates = builtAll
 
-        var buckets: [Int: [KanjiTemplate]] = [:]
+        var buckets: [Int: [PreparedKanjiTemplate]] = [:]
         var kIdxBuckets: [Int: [Int]] = [:]
         for (idx, tmpl) in kanjis.enumerated() {
             buckets[tmpl.strokeCount, default: []].append(tmpl)
@@ -60,12 +64,15 @@ public final class KanjiHandwritingRecognizer: Sendable {
         self.templatesByStrokeCount = buckets
         self.kanjiIndicesByStrokeCount = kIdxBuckets
 
+        var uBuckets: [Int: [PreparedKanjiTemplate]] = [:]
         var uIdxBuckets: [Int: [Int]] = [:]
-        var litMap: [String: KanjiTemplate] = [:]
+        var litMap: [String: PreparedKanjiTemplate] = [:]
         for (idx, tmpl) in builtAll.enumerated() {
+            uBuckets[tmpl.strokeCount, default: []].append(tmpl)
             uIdxBuckets[tmpl.strokeCount, default: []].append(idx)
             litMap[tmpl.entry.literal] = tmpl
         }
+        self.unifiedTemplatesByStrokeCount = uBuckets
         self.unifiedIndicesByStrokeCount = uIdxBuckets
         self.templatesByLiteral = litMap
     }
@@ -145,7 +152,10 @@ public final class KanjiHandwritingRecognizer: Sendable {
         }
 
         // Per-cluster top-4 candidates (prioritizing full-size characters) + beam combination
-        let perClusterTop: [[KanjiEntry]] = clusters.map { clusterStrokes in
+        var perClusterTop: [[KanjiEntry]] = []
+        perClusterTop.reserveCapacity(clusters.count)
+        for clusterStrokes in clusters {
+            if Task.isCancelled { return [] }
             let raw = recognize(
                 userStrokes: clusterStrokes,
                 limit: 6,
@@ -154,8 +164,10 @@ public final class KanjiHandwritingRecognizer: Sendable {
             )
             let fullSize = raw.filter { !HandwritingTemplateStore.smallKanaSet.contains($0.literal) }
             let smallOnly = raw.filter { HandwritingTemplateStore.smallKanaSet.contains($0.literal) }
-            return Array((fullSize + smallOnly).prefix(4))
+            perClusterTop.append(Array((fullSize + smallOnly).prefix(4)))
         }
+
+        if Task.isCancelled { return [] }
 
         var beams: [(text: String, scoreSum: Double)] = [("", 0.0)]
         for clusterCandidates in perClusterTop {
@@ -178,11 +190,7 @@ public final class KanjiHandwritingRecognizer: Sendable {
             multiScored[b.text] = max(multiScored[b.text] ?? 0, beamScore)
         }
 
-        // Full-canvas Apple Vision multi-char hits (strictly sanitized, supporting weight)
-        let visionStrings = HandwritingScorer.recognizeSequenceWithVision(rawStrokes: smoothed)
-        for (rank, vs) in visionStrings.enumerated() where vs.count >= 2 {
-            multiScored[vs, default: 0.0] += 1.10 / (1.0 + Double(rank) * 0.50)
-        }
+        if Task.isCancelled { return [] }
 
         // Dictionary lookup boost for real words / common prefixes
         let candidateStrings = Array(multiScored.keys)

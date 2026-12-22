@@ -122,6 +122,35 @@ extension DictionaryDatabase {
         }
     }
 
+    /// Resolves a related grammar pill by exact `pattern` or normalized `pattern_kana`.
+    public func fetchGrammar(byPattern rawPattern: String) async throws -> GrammarEntry? {
+        let trimmed = rawPattern.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        let stripped = trimmed
+            .replacingOccurrences(of: "〜", with: "")
+            .replacingOccurrences(of: "～", with: "")
+            .replacingOccurrences(of: "~", with: "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+
+        return try await nextQueue().read { db in
+            if let exact = try GrammarEntry.fetchOne(
+                db,
+                sql: "SELECT * FROM grammar WHERE pattern = ? LIMIT 1",
+                arguments: [trimmed]
+            ) {
+                return exact
+            }
+            if !stripped.isEmpty {
+                return try GrammarEntry.fetchOne(
+                    db,
+                    sql: "SELECT * FROM grammar WHERE pattern_kana = ? OR pattern = ? LIMIT 1",
+                    arguments: [stripped, "〜\(stripped)"]
+                )
+            }
+            return nil
+        }
+    }
+
     public func fetchGrammar(jlptLevel: Int, limit rawLimit: Int = 60, offset: Int = 0) async throws -> [GrammarEntry] {
         let limit = min(max(1, rawLimit), 200)
         let safeOffset = max(0, offset)
@@ -172,5 +201,42 @@ extension DictionaryDatabase {
         }
         jlptCountsCache.set(counts, forKey: key)
         return counts
+    }
+
+    /// Read-only pool of grammar patterns prioritizing clean Vietnamese explanations and linked examples
+    /// for calm daily discovery notifications.
+    public func fetchNotificationGrammarPool(limit rawLimit: Int = 40) async throws -> [(grammar: GrammarEntry, example: ExampleSentence?)] {
+        let limit = min(max(1, rawLimit), 100)
+        return try await nextQueue().read { db in
+            let rows = try GrammarEntry.fetchAll(
+                db,
+                sql: """
+                SELECT g.* FROM grammar g
+                WHERE g.short_meaning_vi != ''
+                ORDER BY
+                    CASE WHEN g.short_meaning_vi NOT LIKE '[EN]%' THEN 0 ELSE 1 END ASC,
+                    RANDOM()
+                LIMIT ?
+                """,
+                arguments: [limit]
+            )
+            var results: [(grammar: GrammarEntry, example: ExampleSentence?)] = []
+            results.reserveCapacity(rows.count)
+            for grammar in rows {
+                let example = try ExampleSentence.fetchOne(
+                    db,
+                    sql: """
+                    SELECT e.* FROM grammar_example_links l
+                    JOIN examples e ON e.id = l.example_id
+                    WHERE l.grammar_id = ?
+                    ORDER BY LENGTH(e.jp_text) ASC
+                    LIMIT 1
+                    """,
+                    arguments: [grammar.id]
+                )
+                results.append((grammar, example))
+            }
+            return results
+        }
     }
 }

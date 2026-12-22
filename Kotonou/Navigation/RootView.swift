@@ -19,7 +19,6 @@ public struct RootView: View {
     @State private var launchCoordinator = LaunchTransitionCoordinator()
     @State private var isSearchActive = false
     @Namespace private var heroZoomNamespace
-    @Namespace private var launchEmblemNamespace
     @FocusState private var isSearchFocused: Bool
 
     public init(focusSearchTrigger: Int = 0) {
@@ -105,27 +104,43 @@ public struct RootView: View {
                     AmbientCanvasView()
                 }
             }
+            .scaleEffect(launchCoordinator.phase == .holding && !reduceMotion ? 0.985 : 1.0)
+            .animation(
+                reduceMotion ? nil : .timingCurve(0.22, 1.0, 0.36, 1.0, duration: 0.30),
+                value: launchCoordinator.phase
+            )
+
+            KotoIslandToastOverlay(manager: dependencies.islandToastManager)
+                .zIndex(9)
 
             if launchCoordinator.showLaunchOverlay {
-                LaunchOverlayView(
-                    coordinator: launchCoordinator,
-                    launchNamespace: launchEmblemNamespace,
-                    isHomeTargetVisible: isLaunchHomeTargetVisible
-                )
-                .zIndex(10)
+                LaunchOverlayView(coordinator: launchCoordinator)
+                    .zIndex(10)
             }
         }
         .onAppear {
             launchCoordinator.beginIfNeeded(
                 isAppReady: dependencies.isReady,
-                reduceMotion: reduceMotion || !isLaunchHomeTargetVisible
+                reduceMotion: reduceMotion,
+                isDeepLink: dependencies.hasPendingDeepLink
             )
         }
         .onChange(of: reduceMotion) { _, newValue in
-            launchCoordinator.updateReduceMotion(newValue || !isLaunchHomeTargetVisible)
+            launchCoordinator.updateReduceMotion(newValue)
+        }
+        .onChange(of: launchCoordinator.hasCompletedLaunch) { _, finished in
+            guard finished, dependencies.isReady else { return }
+            Task {
+                await dependencies.warmUpSecondaryServices(modelContext: modelContext)
+                await dependencies.studyNotificationManager.refreshScheduleIfEnabled(
+                    database: dependencies.database
+                )
+            }
         }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
+                dependencies.studyPinManager.syncActivePin()
+                DisplayMotionProfile.shared.refresh()
                 let storedLevel = UserDefaults.standard.integer(forKey: "targetJLPTLevel")
                 let targetLevel = storedLevel == 0 ? 5 : storedLevel
                 Task {
@@ -133,6 +148,11 @@ public struct RootView: View {
                         database: dependencies.database,
                         targetLevel: targetLevel
                     )
+                    if launchCoordinator.hasCompletedLaunch {
+                        await dependencies.studyNotificationManager.refreshScheduleIfEnabled(
+                            database: dependencies.database
+                        )
+                    }
                 }
             }
         }
@@ -150,6 +170,12 @@ public struct RootView: View {
         }
         .onChange(of: dependencies.pendingSelection) { _, _ in
             router.consumePendingSelectionIfNeeded(from: dependencies)
+        }
+        .onChange(of: dependencies.pendingNotificationDeepLink) { _, _ in
+            consumePendingNotificationDeepLinkIfNeeded()
+        }
+        .onChange(of: dependencies.pendingStudyPinDeepLink) { _, _ in
+            consumePendingStudyPinDeepLinkIfNeeded()
         }
         .onChange(of: dependencies.requestedSearchQuery) { _, _ in
             router.consumeRequestedSearchIfNeeded(from: dependencies, viewModel: viewModel) {
@@ -182,27 +208,19 @@ public struct RootView: View {
         .onChange(of: router.isHandwritingDockOpen) { _, _ in syncSearchActiveState() }
     }
 
-    private var isLaunchHomeTargetVisible: Bool {
-        #if os(iOS)
-        return router.iosTab == .discover && router.discoverPath.isEmpty
-        #else
-        return true
-        #endif
-    }
-
     private func syncSearchActiveState() {
         let next = isSearchFocused
             || (viewModel?.isQueryActive == true)
             || (viewModel?.activeJLPTBrowseLevel != nil)
             || router.isHandwritingDockOpen
         guard next != isSearchActive else { return }
-        withAnimation(reduceMotion ? .easeOut(duration: 0.18) : Motion.safariSnappy) {
+        withAnimation(Motion.adaptiveQuick(reduceMotion: reduceMotion)) {
             isSearchActive = next
         }
     }
 
     private func cancelActiveSearch(viewModel: SearchViewModel) {
-        withAnimation(reduceMotion ? .easeOut(duration: 0.18) : Motion.safariSnappy) {
+        withAnimation(Motion.adaptiveQuick(reduceMotion: reduceMotion)) {
             isSearchActive = false
             router.isHandwritingDockOpen = false
             viewModel.clearQuery()
@@ -215,7 +233,7 @@ public struct RootView: View {
         guard !Task.isCancelled else { return }
 
         if case .failed = dependencies.bootState {
-            launchCoordinator.complete()
+            launchCoordinator.finish()
             return
         }
 
@@ -226,16 +244,78 @@ public struct RootView: View {
             vm.loadInitialIfNeeded()
             viewModel = vm
         }
+        if dependencies.hasPendingDeepLink {
+            launchCoordinator.markDeepLinkLaunch()
+        }
         launchCoordinator.markAppReady()
         router.consumePendingSelectionIfNeeded(from: dependencies)
+        consumePendingNotificationDeepLinkIfNeeded()
+        consumePendingStudyPinDeepLinkIfNeeded()
         router.consumeRequestedSearchIfNeeded(from: dependencies, viewModel: viewModel) {
             isSearchFocused = true
         }
-        await dependencies.warmUpSecondaryServices(modelContext: modelContext)
+        if launchCoordinator.hasCompletedLaunch {
+            await dependencies.warmUpSecondaryServices(modelContext: modelContext)
+            await dependencies.studyNotificationManager.refreshScheduleIfEnabled(
+                database: dependencies.database
+            )
+        }
+    }
+
+    private func consumePendingNotificationDeepLinkIfNeeded() {
+        guard let link = dependencies.pendingNotificationDeepLink, let db = dependencies.database else { return }
+        dependencies.pendingNotificationDeepLink = nil
+        launchCoordinator.markDeepLinkLaunch()
+        Task { @MainActor in
+            var resolved: DictionarySelection?
+            switch link {
+            case .vocab(let id):
+                if let vocab = try? await db.fetchVocab(id: id) {
+                    resolved = .vocab(vocab)
+                }
+            case .grammar(let id):
+                if let grammar = try? await db.fetchGrammar(id: id) {
+                    resolved = .grammar(grammar)
+                }
+            }
+            guard let resolved else { return }
+            router.navigateToSelection(resolved)
+        }
+    }
+
+    private func consumePendingStudyPinDeepLinkIfNeeded() {
+        guard let pinLink = dependencies.pendingStudyPinDeepLink, let db = dependencies.database else { return }
+        dependencies.pendingStudyPinDeepLink = nil
+        launchCoordinator.markDeepLinkLaunch()
+        Task { @MainActor in
+            var resolved: DictionarySelection?
+            switch pinLink.kind {
+            case .vocab:
+                if let id = Int64(pinLink.entryID), let vocab = try? await db.fetchVocab(id: id) {
+                    resolved = .vocab(vocab)
+                } else if let vocab = try? await db.searchVocab(query: pinLink.entryID, limit: 1).first {
+                    resolved = .vocab(vocab)
+                }
+            case .kanji:
+                if let id = Int64(pinLink.entryID), let kanji = try? await db.fetchKanji(id: id) {
+                    resolved = .kanji(kanji)
+                } else if let kanji = try? await db.searchKanji(query: pinLink.entryID, limit: 1).first {
+                    resolved = .kanji(kanji)
+                }
+            case .grammar:
+                if let id = Int64(pinLink.entryID), let grammar = try? await db.fetchGrammar(id: id) {
+                    resolved = .grammar(grammar)
+                } else if let grammar = try? await db.fetchGrammar(byPattern: pinLink.entryID) {
+                    resolved = .grammar(grammar)
+                }
+            }
+            guard let resolved else { return }
+            router.navigateToSelection(resolved)
+        }
     }
 
     private func ocrScannerSheet(viewModel: SearchViewModel) -> some View {
-        OCRScannerView(
+        CameraOCRView(
             onSelectWord: { recognizedWord in
                 viewModel.selectedTab = .all
                 viewModel.query = recognizedWord
@@ -317,8 +397,11 @@ public struct RootView: View {
     }
 
     private func openHandwritingDock() {
-        let wasFocused = isSearchFocused
         dismissSystemKeyboard()
+        #if os(iOS)
+        router.isShowingHandwritingSheet = true
+        #else
+        let wasFocused = isSearchFocused
         if wasFocused {
             Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(40))
@@ -331,6 +414,7 @@ public struct RootView: View {
                 router.isHandwritingDockOpen = true
             }
         }
+        #endif
     }
 
     private func switchToSystemKeyboard() {
@@ -369,8 +453,8 @@ public struct RootView: View {
             MacSidebarView(
                 router: router,
                 viewModel: viewModel,
-                launchNamespace: launchEmblemNamespace,
-                isLaunchEmblemDocked: launchCoordinator.isEmblemDocked,
+                launchNamespace: nil,
+                isLaunchEmblemDocked: true,
                 onOpenHistoryEntry: { entry in
                     openHistoryEntry(entry, viewModel: viewModel)
                 }
@@ -728,8 +812,6 @@ public struct RootView: View {
         NavigationStack(path: $router.discoverPath) {
             HomeDashboardView(
                 heroNamespace: heroZoomNamespace,
-                launchNamespace: launchEmblemNamespace,
-                isLaunchEmblemDocked: launchCoordinator.isEmblemDocked,
                 onOpenHandwriting: {
                     router.isShowingHandwritingSheet = true
                 },

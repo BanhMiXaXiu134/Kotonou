@@ -1,0 +1,3677 @@
+{
+  "version": 4,
+  "upgrades": {
+    "1": {
+      "short_meaning_vi": "lỡ làm gì / hoàn thành xong xuôi",
+      "explanation_vi": "Biểu thị một hành động đã hoàn tất hoàn toàn, hoặc lỡ xảy ra ngoài ý muốn kèm cảm giác tiếc nuối.",
+      "nuance_vi": "Trong hội thoại thân mật thường rút gọn thành 〜ちゃう (với て) hoặc 〜じゃう (với で). Khác với 〜ておく (làm sẵn để chuẩn bị), 〜てしまう nhấn mạnh kết cục không quay lại được hoặc đã làm dứt điểm.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜てしまう / 〜ちゃう",
+        "〜ておく",
+        "〜ばよかった"
+      ]
+    },
+    "2": {
+      "short_meaning_vi": "phải làm gì đó (nghĩa vụ)",
+      "explanation_vi": "Diễn tả nghĩa vụ, việc bắt buộc phải làm theo quy định, đạo lý hoặc hoàn cảnh.",
+      "nuance_vi": "Là dạng trang trọng/chuẩn mực hơn 〜なきゃ hoặc 〜なくちゃ. Trong văn viết có thể dùng 〜ねばならない hoặc 〜ざるを得ない khi nhấn mạnh sự bất đắc dĩ.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜なければならない / 〜なくてはいけない",
+        "〜なくてもいい",
+        "〜べきだ / 〜べきではない"
+      ]
+    },
+    "112": {
+      "short_meaning_vi": "nhưng / tuy nhiên (nối mệnh đề)",
+      "explanation_vi": "Nối hai mệnh đề tương phản hoặc mở đầu lời nói một cách mềm mại, lịch sự.",
+      "nuance_vi": "Nhẹ nhàng và khách sáo hơn 〜のに (không mang sắc thái trách móc). Trong hội thoại thường dùng 〜けど / 〜けれども để làm câu dẫn lịch sự.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜けど / 〜けれども",
+        "〜のに（although）",
+        "〜は"
+      ]
+    },
+    "115": {
+      "short_meaning_vi": "trợ từ chỉ chủ ngữ",
+      "explanation_vi": "Đánh dấu chủ ngữ mới, chủ ngữ trong mệnh đề phụ, hoặc nhấn mạnh chính đối tượng thực hiện hành động.",
+      "nuance_vi": "Khác với 〜は (giới thiệu chủ đề và so sánh), 〜が nhấn mạnh phần thông tin đứng trước nó (ai/cái gì là người/vật làm việc đó).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜は",
+        "〜がある / 〜がいる",
+        "〜を"
+      ]
+    },
+    "120": {
+      "short_meaning_vi": "từ (thời gian, địa điểm khởi điểm)",
+      "explanation_vi": "Chỉ điểm bắt đầu về thời gian hoặc nơi chốn, thường kết hợp với 〜まで để tạo cặp 'từ ... đến ...'.",
+      "nuance_vi": "Khi đi với thời gian/địa điểm mang nghĩa khởi điểm, phân biệt với 〜から chỉ nguyên nhân (lý do).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜まで（until）",
+        "〜から（reason）",
+        "〜から〜にかけて"
+      ]
+    },
+    "121": {
+      "short_meaning_vi": "vì... nên... (nguyên nhân chủ quan)",
+      "explanation_vi": "Nêu lý do mang tính chủ quan, thường dùng khi bày tỏ ý kiến, phán đoán, lời mời hoặc mệnh lệnh.",
+      "nuance_vi": "So với 〜ので (khách quan, lịch sự, mềm mại hơn), 〜から nghe trực tiếp và rõ quan điểm cá nhân hơn.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜ので",
+        "〜ため",
+        "〜て（reason）"
+      ]
+    },
+    "163": {
+      "short_meaning_vi": "đã từng làm gì (kinh nghiệm)",
+      "explanation_vi": "Diễn tả trải nghiệm trong quá khứ: đã từng làm một việc gì đó (thường cách xa hiện tại).",
+      "nuance_vi": "Dùng thể quá khứ V-た + ことがある. Không dùng cho việc vừa làm hôm qua hay lặp đi lặp lại hằng ngày.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜ことがある",
+        "〜たばかり",
+        "〜た"
+      ]
+    },
+    "164": {
+      "short_meaning_vi": "muốn làm gì đó",
+      "explanation_vi": "Diễn tả mong muốn làm một hành động của chính người nói (ngôi thứ nhất) hoặc khi hỏi trực tiếp người nghe.",
+      "nuance_vi": "Khi nói về mong muốn của người thứ ba, chuyển sang 〜たがる hoặc 〜たいと言っている.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜がほしい",
+        "〜たがる",
+        "〜てほしい"
+      ]
+    },
+    "167": {
+      "short_meaning_vi": "đang làm gì / trạng thái tiếp diễn",
+      "explanation_vi": "Biểu thị hành động đang diễn ra, thói quen lặp lại, hoặc trạng thái kết quả còn duy trì.",
+      "nuance_vi": "Trong khẩu ngữ hay lược bỏ い thành 〜てる (vd: 食べてる、知ってる). Khác với 〜てある (trạng thái có chủ đích của ngoại động từ).",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜てある",
+        "〜ている",
+        "〜つつある"
+      ]
+    },
+    "169": {
+      "short_meaning_vi": "hãy làm gì đó (yêu cầu lịch sự)",
+      "explanation_vi": "Đưa ra lời yêu cầu, đề nghị hoặc hướng dẫn lịch sự với người nghe.",
+      "nuance_vi": "Mềm mại hơn thể mệnh lệnh 〜え / 〜ろ và 〜なさい; nếu muốn trang trọng hơn nữa có thể dùng 〜てくれませんか / 〜ていただけませんか.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜ないでください",
+        "〜てくれませんか / 〜ていただけませんか",
+        "〜なさい"
+      ]
+    },
+    "170": {
+      "short_meaning_vi": "làm gì đó cũng được (xin phép)",
+      "explanation_vi": "Diễn tả sự cho phép hoặc dùng dưới dạng 〜てもいいですか để xin phép.",
+      "nuance_vi": "Lịch sự hơn có 〜ても構わない; mặt đối lập trực tiếp là 〜てはいけない (cấm làm).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜てはいけない",
+        "〜ても構わない",
+        "〜なくてもいい"
+      ]
+    },
+    "171": {
+      "short_meaning_vi": "không được phép làm gì",
+      "explanation_vi": "Diễn tả sự cấm đoán theo quy tắc, pháp luật hoặc lời nhắc nhở nghiêm túc.",
+      "nuance_vi": "Trong khẩu ngữ hay nói tắt thành 〜ちゃいけない / 〜じゃだめ. Mạnh hơn 〜ないでください.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜てもいい",
+        "〜ないでください",
+        "〜な（prohibition）"
+      ]
+    },
+    "176": {
+      "short_meaning_vi": "trợ từ chỉ chủ đề câu",
+      "explanation_vi": "Nêu chủ đề đang được nhắc tới hoặc dùng để đối chiếu hai đối tượng/hành động.",
+      "nuance_vi": "Đọc là 'wa'. Khác với 〜が (đánh dấu chủ ngữ mới hoặc tiêu điểm câu), 〜は đánh dấu thông tin nền đã biết.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜が（subject）",
+        "〜も",
+        "〜こそ"
+      ]
+    },
+    "185": {
+      "short_meaning_vi": "toàn là / chỉ toàn / vừa mới",
+      "explanation_vi": "Diễn tả sự tập trung thái quá (toàn là), hoặc hành động vừa mới diễn ra (V-たばかり).",
+      "nuance_vi": "Khi chê trách thói quen lặp đi lặp lại thường đi kèm 〜てばかりいる. Khác với 〜だけ (trung tính, chỉ giới hạn số lượng).",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜だけ",
+        "〜てばかりいる",
+        "〜たばかり"
+      ]
+    },
+    "196": {
+      "short_meaning_vi": "chắc chắn là / lẽ ra phải là",
+      "explanation_vi": "Thể hiện sự suy đoán có cơ sở logic vững chắc, hoặc kỳ vọng đáng lẽ phải đúng như vậy.",
+      "nuance_vi": "Khác với 〜に違いない (tin chắc theo cảm nhận/chứng cứ mạnh), 〜はずだ dựa vào lịch trình, quy luật hoặc tính toán.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜はずがない",
+        "〜に違いない",
+        "〜に決まっている"
+      ]
+    },
+    "199": {
+      "short_meaning_vi": "nên làm / không nên làm (lời khuyên)",
+      "explanation_vi": "Đưa ra lời khuyên trực tiếp, nhấn mạnh phương án tốt hơn giữa hai lựa chọn.",
+      "nuance_vi": "Nghe hơi mạnh khi khuyên người trên; với cấp trên nên dùng 〜たらどう hoặc 〜ほうがいいかもしれません.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜べきだ / 〜べきではない",
+        "〜たらどう",
+        "〜ことだ"
+      ]
+    },
+    "202": {
+      "short_meaning_vi": "có lẽ / có khả năng là",
+      "explanation_vi": "Diễn tả phán đoán chưa chắc chắn (khoảng 30–60% khả năng xảy ra).",
+      "nuance_vi": "Dạng thân mật hay rút gọn thành 〜かも. Nhẹ hơn 〜でしょう / 〜だろう và 〜はずだ.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜でしょう",
+        "〜だろう",
+        "〜に違いない"
+      ]
+    },
+    "208": {
+      "short_meaning_vi": "có thể làm gì đó",
+      "explanation_vi": "Diễn tả năng lực bản thân hoặc điều kiện khách quan cho phép thực hiện hành động.",
+      "nuance_vi": "Trang trọng và rõ nghĩa hơn thể khả năng 〜える / 〜られる trong văn viết hoặc câu dài.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜える / 〜られる（potential）",
+        "〜ようになる",
+        "〜やすい / 〜にくい"
+      ]
+    },
+    "225": {
+      "short_meaning_vi": "vì... nên... (khách quan, lịch sự)",
+      "explanation_vi": "Nêu lý do mang tính khách quan, tự nhiên và lịch sự khi giải thích hoặc nhờ vả.",
+      "nuance_vi": "Mềm mại hơn 〜から; trong văn nói hay biến âm nhẹ thành 〜んで (vd: 時間がないんで).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜から（reason）",
+        "〜ために",
+        "〜おかげで"
+      ]
+    },
+    "226": {
+      "short_meaning_vi": "mặc dù... vậy mà...",
+      "explanation_vi": "Nêu kết quả trái với kỳ vọng, thường kèm cảm xúc ngạc nhiên, thất vọng hoặc trách móc.",
+      "nuance_vi": "Mang sắc thái cảm xúc rõ hơn 〜けど và 〜ても; không dùng với câu mệnh lệnh, ý chí hay lời mời ở vế sau.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜ても / 〜でも",
+        "〜けど / 〜けれども",
+        "〜くせに"
+      ]
+    },
+    "227": {
+      "short_meaning_vi": "để / dùng vào việc gì (mục đích)",
+      "explanation_vi": "Diễn tả mục đích sử dụng hoặc công dụng của một đồ vật/hành động.",
+      "nuance_vi": "Đi với động từ dạng từ điển + のに + tính từ (便利・必要・時間がかかる). Khác với 〜ために (mục đích chủ động có ý chí).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜ために",
+        "〜ように（purpose）",
+        "〜のに（although）"
+      ]
+    },
+    "246": {
+      "short_meaning_vi": "để (mục đích) / vì (nguyên nhân)",
+      "explanation_vi": "Nêu mục đích có ý chí (V-る/N の + ために) hoặc nguyên nhân trang trọng (văn viết).",
+      "nuance_vi": "Khác với 〜ように (dùng cho mục tiêu phi ý chí như trạng thái, thể khả năng, phủ định), 〜ために chỉ dùng khi hai vế cùng chủ ngữ có chủ đích.",
+      "register_tag": "written",
+      "related_patterns": [
+        "〜ように（purpose）",
+        "〜ので",
+        "〜おかげで"
+      ]
+    },
+    "257": {
+      "short_meaning_vi": "thử làm gì đó",
+      "explanation_vi": "Diễn tả việc làm thử một hành động xem kết quả, cảm giác ra sao.",
+      "nuance_vi": "Rất tự nhiên trong đời sống (食べてみる、聞いてみる). Không mang nghĩa 'cố gắng hết sức' (〜ようとする).",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜ようとする",
+        "〜てみる",
+        "〜ておく"
+      ]
+    },
+    "261": {
+      "short_meaning_vi": "làm sẵn trước / cứ để nguyên",
+      "explanation_vi": "Chuẩn bị trước cho một mục đích về sau, hoặc tạm để nguyên trạng thái hiện tại.",
+      "nuance_vi": "Trong khẩu ngữ thường nói tắt thành 〜とく (買っとく、言っとく). Khác với 〜てある (mô tả trạng thái sẵn có).",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜てある",
+        "〜てしまう",
+        "〜まま"
+      ]
+    },
+    "266": {
+      "short_meaning_vi": "tôi nghĩ rằng...",
+      "explanation_vi": "Trích dẫn suy nghĩ, cảm nhận hoặc ý kiến cá nhân một cách tự nhiên.",
+      "nuance_vi": "Khi nói về suy nghĩ của người khác ở ngôi thứ ba, thường dùng 〜と思っている.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜と言う",
+        "〜気がする",
+        "〜(よ)うと思う"
+      ]
+    },
+    "275": {
+      "short_meaning_vi": "trở nên có thể / bắt đầu trở nên",
+      "explanation_vi": "Diễn tả sự thay đổi trạng thái hoặc thói quen, năng lực theo thời gian.",
+      "nuance_vi": "Thường đi sau động từ thể khả năng hoặc phủ định. Khác với 〜くなる / 〜になる (đi trực tiếp sau tính từ/danh từ).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜ようにする",
+        "〜くなる / 〜になる",
+        "〜ことができる"
+      ]
+    },
+    "276": {
+      "short_meaning_vi": "cố gắng làm / chú ý không làm",
+      "explanation_vi": "Diễn tả nỗ lực có ý thức nhằm duy trì một thói quen tốt hoặc tránh một việc xấu.",
+      "nuance_vi": "Nhấn mạnh ý chí và sự rèn luyện đều đặn (毎日歩くようにしている), khác với kết quả tự nhiên 〜ようになる.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜ようになる",
+        "〜ことにしている",
+        "〜ようとする"
+      ]
+    },
+    "371": {
+      "short_meaning_vi": "không hẳn là / không có nghĩa là",
+      "explanation_vi": "Phủ định một phần kết luận dễ bị suy diễn sai từ thông tin trước đó.",
+      "nuance_vi": "Lịch sự và mềm mỏng hơn cách phủ định thẳng. Rất hay đi kèm 〜からといって (chỉ vì... không hẳn là...).",
+      "register_tag": "written",
+      "related_patterns": [
+        "〜からといって",
+        "〜わけがない",
+        "〜わけにはいかない"
+      ]
+    },
+    "100": {
+      "short_meaning_vi": "không ... lắm / không thường",
+      "explanation_vi": "Đặt trước động từ hoặc tính từ dạng phủ định để diễn tả mức độ thấp, không nhiều, không thường xuyên.",
+      "nuance_vi": "Nhẹ nhàng hơn 全然〜ない (hoàn toàn không).",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "全然〜ない",
+        "〜ない",
+        "〜ません"
+      ]
+    },
+    "101": {
+      "short_meaning_vi": "sau khi (làm gì / sự kiện)",
+      "explanation_vi": "Nêu hành động xảy ra sau một hành động hoặc mốc sự kiện khác (V-た / N の + 後で).",
+      "nuance_vi": "Khác với 〜てから (nhấn mạnh trình tự chặt chẽ, liền mạch), 〜後で đơn thuần chỉ mốc thời gian về sau.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜てから",
+        "〜前に",
+        "〜とき"
+      ]
+    },
+    "102": {
+      "short_meaning_vi": "là (hệ từ thông thường)",
+      "explanation_vi": "Dạng thông thường (không kính ngữ) của です, đi sau danh từ hoặc tính từ đuôi な.",
+      "nuance_vi": "Trong khẩu ngữ thân mật thường lược bỏ だ và thêm trợ từ cuối câu (ね、よ). Không dùng sau tính từ đuôi い.",
+      "register_tag": "casual",
+      "related_patterns": [
+        "〜です",
+        "〜でした",
+        "〜ではありません / 〜じゃない"
+      ]
+    },
+    "103": {
+      "short_meaning_vi": "chỉ / chỉ có",
+      "explanation_vi": "Giới hạn phạm vi, số lượng một cách trung tính (không mang sắc thái tiêu cực như 〜しか〜ない).",
+      "nuance_vi": "Nếu muốn nhấn mạnh 'chỉ còn lại chừng đó, ít quá' thì dùng 〜しか〜ない.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜しか〜ない",
+        "〜ばかり",
+        "〜まで（even）"
+      ]
+    },
+    "104": {
+      "short_meaning_vi": "bằng / với (phương tiện, công cụ, ngôn ngữ)",
+      "explanation_vi": "Chỉ phương tiện giao thông, công cụ, chất liệu hoặc ngôn ngữ dùng để thực hiện hành động.",
+      "nuance_vi": "Khác với 〜で chỉ địa điểm xảy ra hành động (〜で（place of action）).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜で（place of action）",
+        "〜に（destination）",
+        "〜と（with）"
+      ]
+    },
+    "105": {
+      "short_meaning_vi": "ở / tại (nơi xảy ra hành động)",
+      "explanation_vi": "Đánh dấu địa điểm diễn ra một hành động tích cực (ăn, học, làm việc, chơi).",
+      "nuance_vi": "Với động từ tồn tại (ある/いる) hoặc sống (住む) thì dùng 〜に thay vì 〜で.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜に（place of existence）",
+        "〜で（means）",
+        "〜へ"
+      ]
+    },
+    "106": {
+      "short_meaning_vi": "không phải là",
+      "explanation_vi": "Dạng phủ định của です / だ. ではありません trang trọng, じゃない thân mật hơn.",
+      "nuance_vi": "Trong giao tiếp công việc thường dùng ではありません hoặc じゃありません.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜です",
+        "〜だ",
+        "〜ませんでした"
+      ]
+    },
+    "107": {
+      "short_meaning_vi": "đã là (quá khứ lịch sự)",
+      "explanation_vi": "Dạng quá khứ lịch sự của hệ từ です, đi sau danh từ và tính từ đuôi な.",
+      "nuance_vi": "Dạng thông thường tương ứng là だった; phủ định là ではありませんでした / じゃなかった.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜です",
+        "〜だ",
+        "〜ました"
+      ]
+    },
+    "108": {
+      "short_meaning_vi": "có lẽ / hẳn là / phải không?",
+      "explanation_vi": "Biểu thị sự phỏng đoán hoặc hỏi xác nhận nhẹ nhàng với người nghe.",
+      "nuance_vi": "Trong khẩu ngữ thân mật đổi thành 〜だろう. Đi kèm ngữ điệu lên giọng để hỏi đồng tình.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜だろう",
+        "〜かもしれない",
+        "〜ね"
+      ]
+    },
+    "109": {
+      "short_meaning_vi": "là (hệ từ lịch sự)",
+      "explanation_vi": "Kết thúc câu lịch sự với danh từ hoặc tính từ (làm mềm câu sau tính từ đuôi い).",
+      "nuance_vi": "Là nền tảng của thể lịch sự (です・ます) trong giao tiếp hằng ngày và môi trường làm việc.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜だ",
+        "〜でした",
+        "〜ます"
+      ]
+    },
+    "110": {
+      "short_meaning_vi": "về phía / đến (hướng di chuyển)",
+      "explanation_vi": "Đọc là 'e'. Nhấn mạnh phương hướng chuyển động (行く、来る、帰る).",
+      "nuance_vi": "Có thể thay bằng 〜に khi nhấn mạnh đích đến cụ thể; thường dùng 〜へ khi viết thư gửi ai đó.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜に（destination）",
+        "〜から（from）",
+        "〜まで（until）"
+      ]
+    },
+    "111": {
+      "short_meaning_vi": "có / tồn tại (ある: đồ vật, いる: người/động vật)",
+      "explanation_vi": "Nêu sự tồn tại hoặc sở hữu. ある dùng cho vật vô tri, いる dùng cho người và động vật.",
+      "nuance_vi": "Địa điểm tồn tại luôn đi với trợ từ 〜に, còn chủ thể tồn tại đi với 〜が.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜に（place of existence）",
+        "〜が（subject）",
+        "〜てある"
+      ]
+    },
+    "113": {
+      "short_meaning_vi": "muốn (có một thứ gì đó)",
+      "explanation_vi": "Biểu thị mong muốn sở hữu danh từ (N がほしい). Chia như tính từ đuôi い.",
+      "nuance_vi": "Chỉ dùng cho bản thân hoặc khi hỏi người nghe; muốn làm hành động gì thì dùng 〜たい.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜たい",
+        "〜たがる",
+        "〜てほしい"
+      ]
+    },
+    "114": {
+      "short_meaning_vi": "giỏi về / kém về",
+      "explanation_vi": "Nêu năng lực hay sở trường về một kỹ năng, môn học hoặc hoạt động.",
+      "nuance_vi": "Dùng cẩn thận với 上手 khi tự khen mình (dễ nghe kiêu), nên nói khiêm tốn bằng 得意 hoặc 下手.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜が好き / 〜が嫌い",
+        "〜が（subject）",
+        "〜ことができる"
+      ]
+    },
+    "116": {
+      "short_meaning_vi": "thích / ghét",
+      "explanation_vi": "Diễn tả sở thích hoặc ác cảm đối với danh từ (hoặc cụm V-るの).",
+      "nuance_vi": "Cả 好き và 嫌い đều là tính từ đuôi な nên trước danh từ phải thêm な.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜が上手 / 〜が下手",
+        "〜がほしい",
+        "〜な（na-adjective）"
+      ]
+    },
+    "117": {
+      "short_meaning_vi": "khoảng / tầm (mốc thời gian)",
+      "explanation_vi": "Đi sau mốc thời gian cụ thể (3時ごろ, 去年ごろ) để ước lượng thời điểm.",
+      "nuance_vi": "Khác với 〜くらい / 〜ぐらい (ước lượng khoảng thời gian, số lượng hoặc mức độ).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜くらい / 〜ぐらい（approximately）",
+        "〜に（time）",
+        "〜までに"
+      ]
+    },
+    "118": {
+      "short_meaning_vi": "hoặc là (chọn lựa)",
+      "explanation_vi": "Đặt giữa các danh từ để đưa ra lựa chọn (A か B).",
+      "nuance_vi": "Khác với 〜や (liệt kê ví dụ 'như là A, B...') và 〜と (liệt kê đủ 'A và B').",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜か（question）",
+        "〜と（and）",
+        "〜や"
+      ]
+    },
+    "119": {
+      "short_meaning_vi": "trợ từ nghi vấn (có phải không?)",
+      "explanation_vi": "Đặt cuối câu để biến câu khẳng định thành câu hỏi lịch sự.",
+      "nuance_vi": "Trong khẩu ngữ thân mật thường bỏ か và lên giọng ở cuối câu, hoặc dùng 〜の？.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜か（or）",
+        "〜か（embedded question）",
+        "〜かどうか"
+      ]
+    },
+    "122": {
+      "short_meaning_vi": "ở đây / ở đó / ở kia / ở đâu",
+      "explanation_vi": "Nhóm đại từ chỉ nơi chốn theo khoảng cách với người nói và người nghe (こ・そ・あ・ど).",
+      "nuance_vi": "Trong kính ngữ lịch sự nâng thành こちら・そちら・あちら・どちら.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "この / その / あの / どの",
+        "これ / それ / あれ / どれ",
+        "〜に（place of existence）"
+      ]
+    },
+    "123": {
+      "short_meaning_vi": "này / đó / kia / nào (đứng trước danh từ)",
+      "explanation_vi": "Bộ từ chỉ định luôn phải đi kèm trực tiếp trước một danh từ.",
+      "nuance_vi": "Không đứng một mình làm chủ ngữ được; muốn đứng một mình dùng これ / それ / あれ / どれ.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "これ / それ / あれ / どれ",
+        "ここ / そこ / あそこ / どこ",
+        "〜の（possessive）"
+      ]
+    },
+    "124": {
+      "short_meaning_vi": "cái này / cái đó / cái kia / cái nào",
+      "explanation_vi": "Đại từ chỉ định sự vật, đứng độc lập thay cho danh từ.",
+      "nuance_vi": "Không dùng trực tiếp để gọi người một cách lịch sự (người dùng この人 / こちら).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "この / その / あの / どの",
+        "ここ / そこ / あそこ / どこ",
+        "〜は"
+      ]
+    },
+    "125": {
+      "short_meaning_vi": "dạng phủ định & quá khứ tính từ い",
+      "explanation_vi": "Biến đổi đuôi い thành くない (không), かった (đã), くなかった (đã không).",
+      "nuance_vi": "Ngoại lệ quan trọng: いい luôn đổi từ gốc よい → よくない / よかった / よくなかった.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜くて / 〜で",
+        "〜くなる / 〜になる",
+        "〜な（na-adjective）"
+      ]
+    },
+    "126": {
+      "short_meaning_vi": "trở nên / biến thành",
+      "explanation_vi": "Chỉ sự biến đổi tự nhiên sang trạng thái mới (A-い → く + なる; A-な / N → に + なる).",
+      "nuance_vi": "Khác với 〜くする / 〜にする (tác động có chủ ý làm cho thứ gì đó thay đổi).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜くする / 〜にする（make）",
+        "〜ようになる",
+        "〜くなる / 〜になる"
+      ]
+    },
+    "127": {
+      "short_meaning_vi": "khoảng / chừng (số lượng, thời lượng)",
+      "explanation_vi": "Ước lượng độ dài thời gian, số lượng hoặc khoảng cách.",
+      "nuance_vi": "くらい trang trọng hơn một chút, ぐらい phổ biến trong văn nói. Khác với 〜ごろ (mốc thời gian).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜ごろ",
+        "〜くらい / 〜ぐらい（extent）",
+        "〜ほど"
+      ]
+    },
+    "128": {
+      "short_meaning_vi": "và / vừa ... vừa ... (nối tính từ & danh từ)",
+      "explanation_vi": "Nối nhiều tính từ hoặc danh từ trong cùng một câu (A-い → くて; A-な/N → で).",
+      "nuance_vi": "Cũng có thể diễn tả nguyên nhân nhẹ trong nhiều ngữ cảnh giao tiếp.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜て",
+        "〜し",
+        "〜て（reason）"
+      ]
+    },
+    "129": {
+      "short_meaning_vi": "vẫn chưa (làm xong)",
+      "explanation_vi": "Diễn tả hành động được mong đợi vẫn chưa xảy ra hoặc chưa hoàn tất tính đến hiện tại.",
+      "nuance_vi": "Dạng rút gọn thân mật hay dùng まだ〜てない. Trả lời đối lập với もう〜た (đã rồi).",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "もう〜た",
+        "〜ている",
+        "〜ない"
+      ]
+    },
+    "130": {
+      "short_meaning_vi": "cho đến (thời gian, địa điểm)",
+      "explanation_vi": "Chỉ điểm kết thúc của khoảng thời gian hoặc hành trình di chuyển.",
+      "nuance_vi": "Phân biệt rõ với 〜までに (hạn chót hoàn thành một việc trước mốc thời gian đó).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜までに",
+        "〜から（from）",
+        "〜まで（even）"
+      ]
+    },
+    "131": {
+      "short_meaning_vi": "trước khi (làm gì / sự kiện)",
+      "explanation_vi": "Đặt sau động từ nguyên thể (V-る) hoặc danh từ (N の) để chỉ việc xảy ra trước đó.",
+      "nuance_vi": "Luôn dùng V-る ngay cả khi hành động chính ở quá khứ.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜後で",
+        "〜てから",
+        "〜ときに"
+      ]
+    },
+    "132": {
+      "short_meaning_vi": "không (phủ định lịch sự)",
+      "explanation_vi": "Đuôi động từ thể lịch sự ở thì hiện tại / tương lai phủ định.",
+      "nuance_vi": "Dạng thông thường tương ứng là 〜ない.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜ます",
+        "〜ませんでした",
+        "〜ない"
+      ]
+    },
+    "133": {
+      "short_meaning_vi": "đã không (quá khứ phủ định lịch sự)",
+      "explanation_vi": "Đuôi động từ thể lịch sự diễn tả việc đã không xảy ra trong quá khứ.",
+      "nuance_vi": "Dạng thông thường là 〜なかった.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜ません",
+        "〜ました",
+        "〜なかった"
+      ]
+    },
+    "134": {
+      "short_meaning_vi": "...nhé? / bạn có muốn ... không?",
+      "explanation_vi": "Đưa ra lời mời lịch sự, tôn trọng ý kiến và khả năng từ chối của người nghe.",
+      "nuance_vi": "Mềm mỏng và lịch sự hơn 〜ましょう (rủ rê trực tiếp).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜ましょう",
+        "〜ましょうか",
+        "〜てくれませんか / 〜ていただけませんか"
+      ]
+    },
+    "135": {
+      "short_meaning_vi": "đã (quá khứ lịch sự)",
+      "explanation_vi": "Đuôi động từ thể lịch sự ở thì quá khứ khẳng định.",
+      "nuance_vi": "Dạng thông thường tương ứng là 〜た.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜ます",
+        "〜た",
+        "〜ませんでした"
+      ]
+    },
+    "136": {
+      "short_meaning_vi": "hãy cùng nhau (rủ rê)",
+      "explanation_vi": "Rủ người nghe cùng thực hiện hành động một cách vui vẻ, dứt khoát.",
+      "nuance_vi": "Thể thân mật là 〜おう / 〜よう.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜ませんか",
+        "〜ましょうか",
+        "〜おう / 〜よう"
+      ]
+    },
+    "137": {
+      "short_meaning_vi": "để tôi ... nhé? / chúng ta ... nhé?",
+      "explanation_vi": "Đề nghị giúp đỡ người nghe hoặc gợi ý cùng làm một việc gì đó.",
+      "nuance_vi": "Rất lịch sự khi đề nghị mở cửa, mang đồ hoặc giải thích cho người khác.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜ましょう",
+        "〜ませんか",
+        "〜てあげる"
+      ]
+    },
+    "138": {
+      "short_meaning_vi": "đuôi động từ lịch sự hiện tại / tương lai",
+      "explanation_vi": "Dạng kết thúc chuẩn mực, lịch sự trong giao tiếp với người lạ, đồng nghiệp và cấp trên.",
+      "nuance_vi": "Thể thông thường tương ứng là thể từ điển (dictionary form).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜ません",
+        "〜ました",
+        "〜です"
+      ]
+    },
+    "139": {
+      "short_meaning_vi": "cũng / cả ... cũng không",
+      "explanation_vi": "Thay thế は/が/を để thêm thông tin tương tự; đi với phủ định mang nghĩa 'cũng không'.",
+      "nuance_vi": "Dùng lặp AもBも để nhấn mạnh 'cả A lẫn B'.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜は",
+        "〜も（emphasis）",
+        "〜も〜ば〜も"
+      ]
+    },
+    "140": {
+      "short_meaning_vi": "đã ... rồi / đã ... chưa?",
+      "explanation_vi": "Đi với V-た để diễn tả việc đã hoàn thành; trong câu hỏi mang nghĩa 'chưa?'.",
+      "nuance_vi": "Đối lập với まだ〜ていない (vẫn chưa).",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "まだ〜ていない",
+        "〜た",
+        "〜たばかり"
+      ]
+    },
+    "141": {
+      "short_meaning_vi": "tính từ đuôi な",
+      "explanation_vi": "Nhóm tính từ cần thêm な khi đứng bổ nghĩa trực tiếp cho danh từ.",
+      "nuance_vi": "Khi kết thúc câu dùng です/だ giống danh từ. Cẩn thận các từ giống đuôi い nhưng là tính từ な (きれい、有名).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜好き / 〜嫌い",
+        "〜くて / 〜で",
+        "〜だ"
+      ]
+    },
+    "142": {
+      "short_meaning_vi": "vừa làm A vừa làm B",
+      "explanation_vi": "Nối hai hành động diễn ra đồng thời bởi cùng một chủ ngữ (V-ます bỏ ます + ながら).",
+      "nuance_vi": "Hành động chính đứng ở vế sau (〜ながら B); vế trước là hành động phụ kèm theo.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜間 / 〜間に",
+        "〜て",
+        "〜つつ"
+      ]
+    },
+    "143": {
+      "short_meaning_vi": "không (phủ định thông thường)",
+      "explanation_vi": "Thể phủ định thông thường của động từ, dùng trong hội thoại thân mật hoặc trước các mẫu ngữ pháp.",
+      "nuance_vi": "Dạng lịch sự tương ứng là 〜ません.",
+      "register_tag": "casual",
+      "related_patterns": [
+        "〜ません",
+        "〜ないでください",
+        "〜ないで"
+      ]
+    },
+    "144": {
+      "short_meaning_vi": "xin đừng làm gì",
+      "explanation_vi": "Đề nghị lịch sự yêu cầu người nghe không thực hiện một hành động (V-ない + でください).",
+      "nuance_vi": "Nhẹ nhàng hơn 〜てはいけない và 〜な（prohibition）.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜てください",
+        "〜てはいけない",
+        "〜ないで"
+      ]
+    },
+    "145": {
+      "short_meaning_vi": "phải làm (nghĩa vụ)",
+      "explanation_vi": "Hai cách nói thông dụng diễn tả điều bắt buộc phải làm.",
+      "nuance_vi": "Trong văn nói thường rút ngắn thành 〜なきゃ / 〜なくちゃ.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜なければならない",
+        "〜ないといけない / 〜なくちゃ",
+        "〜なくてもいい"
+      ]
+    },
+    "146": {
+      "short_meaning_vi": "không cần phải làm cũng được",
+      "explanation_vi": "Diễn tả việc không bắt buộc phải thực hiện hành động (V-ない bỏ い + くてもいい).",
+      "nuance_vi": "Đối lập trực tiếp với 〜なければならない (bắt buộc phải làm).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜なければならない",
+        "〜てもいい",
+        "〜ことはない"
+      ]
+    },
+    "147": {
+      "short_meaning_vi": "một thứ gì đó / ai đó / đâu đó",
+      "explanation_vi": "Ghép từ để hỏi với か để tạo đại từ bất định khẳng định.",
+      "nuance_vi": "Không dùng trực tiếp với trợ từ を/が/は quá nặng nề trong văn nói (thường lược trợ từ).",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "何も〜ない / 誰も〜ない",
+        "〜か（question）",
+        "〜か（embedded question）"
+      ]
+    },
+    "148": {
+      "short_meaning_vi": "không gì cả / không ai cả",
+      "explanation_vi": "Ghép từ để hỏi với も và động từ phủ định để phủ định toàn bộ.",
+      "nuance_vi": "Đặt も trước phủ định mang nghĩa tuyệt đối (không một ai/thứ gì).",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "何か / 誰か / どこか",
+        "全然〜ない",
+        "〜も"
+      ]
+    },
+    "149": {
+      "short_meaning_vi": "nhỉ? / phải không? (tìm sự đồng cảm)",
+      "explanation_vi": "Đặt cuối câu để chia sẻ cảm xúc hoặc tìm kiếm sự đồng tình nhẹ nhàng từ người nghe.",
+      "nuance_vi": "Khác với 〜よ (truyền đạt thông tin mới mà người nghe chưa biết).",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜よ",
+        "〜かな / 〜かしら",
+        "〜でしょう"
+      ]
+    },
+    "150": {
+      "short_meaning_vi": "đến / vào (đích đến)",
+      "explanation_vi": "Đánh dấu điểm đến cụ thể của hành động di chuyển hoặc nơi đặt vật vào.",
+      "nuance_vi": "Có thể thay bằng 〜へ khi muốn nhấn mạnh phương hướng chung.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜へ",
+        "〜に（place of existence）",
+        "〜に行く"
+      ]
+    },
+    "151": {
+      "short_meaning_vi": "mỗi / trên một (tần suất)",
+      "explanation_vi": "Biểu thị số lần xảy ra trong một đơn vị thời gian (週に二回: 2 lần một tuần).",
+      "nuance_vi": "Cũng có thể dùng dạng rút gọn không に trong văn nói nhanh.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜ごとに",
+        "〜おきに",
+        "〜ずつ"
+      ]
+    },
+    "152": {
+      "short_meaning_vi": "đi (đâu) để làm gì",
+      "explanation_vi": "Nêu mục đích di chuyển (V-ます bỏ ます / N + に行く・来る・帰る).",
+      "nuance_vi": "Chỉ dùng với các động từ di chuyển như 行く、来る、帰る.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜に（destination）",
+        "〜ために",
+        "〜てくる"
+      ]
+    },
+    "153": {
+      "short_meaning_vi": "cho (người nhận tác động)",
+      "explanation_vi": "Đánh dấu đối tượng tiếp nhận trực tiếp hành động (nói với, đưa cho, gặp, gửi).",
+      "nuance_vi": "Hay đi kèm あげる / くれる / もらう.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "あげる / くれる / もらう",
+        "〜から（from）",
+        "〜にとって"
+      ]
+    },
+    "154": {
+      "short_meaning_vi": "ở / tại (nơi tồn tại)",
+      "explanation_vi": "Đánh dấu địa điểm nơi người, vật tồn tại (ある / いる / 住む).",
+      "nuance_vi": "Không nhầm với 〜で (nơi xảy ra hành động năng động).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜がある / 〜がいる",
+        "〜で（place of action）",
+        "〜に（destination）"
+      ]
+    },
+    "155": {
+      "short_meaning_vi": "chọn / quyết định dùng",
+      "explanation_vi": "Diễn tả sự lựa chọn dứt khoát tại thời điểm nói (コーヒーにします).",
+      "nuance_vi": "Cực kỳ thông dụng khi gọi món tại nhà hàng hoặc chốt kế hoạch.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜ことにする",
+        "〜くする / 〜にする（make）",
+        "〜をください"
+      ]
+    },
+    "156": {
+      "short_meaning_vi": "vào lúc (thời điểm cụ thể)",
+      "explanation_vi": "Đánh dấu mốc thời gian cụ thể có con số (7時に、月曜日に、5月に).",
+      "nuance_vi": "Không dùng に với từ thời gian tương đối như 今日、明日、毎日、今年.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜ごろ",
+        "〜までに",
+        "〜に（frequency）"
+      ]
+    },
+    "157": {
+      "short_meaning_vi": "của (sở hữu, liên hệ)",
+      "explanation_vi": "Nối hai danh từ để biểu thị quyền sở hữu, nguồn gốc hoặc quan hệ bổ nghĩa.",
+      "nuance_vi": "Có thể đứng thay cho danh từ đã rõ nghĩa trong ngữ cảnh (私の → cái của tôi).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "この / その / あの / どの",
+        "〜の / 〜こと（nominalizer）",
+        "〜の中で〜が一番"
+      ]
+    },
+    "158": {
+      "short_meaning_vi": "X ... hơn Y",
+      "explanation_vi": "So sánh hơn giữa hai đối tượng (X の方が Y より + tính từ).",
+      "nuance_vi": "Vế より có thể đảo lên đầu câu mà không làm đổi nghĩa.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜より",
+        "〜と〜とどちらが",
+        "〜ほど〜ない"
+      ]
+    },
+    "159": {
+      "short_meaning_vi": "... là ... nhất trong ...",
+      "explanation_vi": "So sánh nhất trong một phạm vi hoặc nhóm từ 3 đối tượng trở lên.",
+      "nuance_vi": "Khi hỏi đối tượng nào nhất dùng 何 / どこ / いつ / 誰.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜の方が〜より",
+        "〜と〜とどちらが",
+        "〜より"
+      ]
+    },
+    "160": {
+      "short_meaning_vi": "trợ từ chỉ tân ngữ trực tiếp",
+      "explanation_vi": "Đọc là 'o'. Đánh dấu đối tượng chịu tác động trực tiếp, hoặc không gian đi xuyên/rời khỏi.",
+      "nuance_vi": "Khác với 〜が (dùng cho tự động từ hoặc tính từ diễn tả trạng thái).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜が（subject）",
+        "〜に（indirect object）",
+        "〜で（place of action）"
+      ]
+    },
+    "161": {
+      "short_meaning_vi": "cho tôi xin ... (gọi món / mua đồ)",
+      "explanation_vi": "Yêu cầu lịch sự để được nhận một đồ vật cụ thể.",
+      "nuance_vi": "Dùng khi gọi món hoặc mua sắm; với hành động thì dùng 〜てください.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜てください",
+        "〜にする（decide）",
+        "〜を"
+      ]
+    },
+    "162": {
+      "short_meaning_vi": "đã (quá khứ thông thường)",
+      "explanation_vi": "Dạng quá khứ ngắn của động từ, dùng trong giao tiếp thân mật và trước ことがある/方がいい.",
+      "nuance_vi": "Dạng lịch sự tương ứng là 〜ました.",
+      "register_tag": "casual",
+      "related_patterns": [
+        "〜ました",
+        "〜たことがある",
+        "〜たばかり"
+      ]
+    },
+    "165": {
+      "short_meaning_vi": "làm những việc như A, B...",
+      "explanation_vi": "Liệt kê vài hành động tiêu biểu (không đầy đủ) hoặc hành động lặp đi lặp lại xen kẽ.",
+      "nuance_vi": "Luôn nhớ gắn する ở cuối câu; không nên nhầm với 〜て (liệt kê theo trình tự thời gian).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜て",
+        "〜とか〜とか",
+        "〜や"
+      ]
+    },
+    "166": {
+      "short_meaning_vi": "rồi / và (nối hành động theo thứ tự)",
+      "explanation_vi": "Nối chuỗi hành động xảy ra nối tiếp nhau hoặc diễn tả phương thức làm hành động.",
+      "nuance_vi": "Khi muốn nhấn mạnh 'xong hẳn A rồi mới làm B' thì dùng 〜てから.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜てから",
+        "〜たり〜たりする",
+        "〜くて / 〜で"
+      ]
+    },
+    "168": {
+      "short_meaning_vi": "sau khi làm A thì làm B / kể từ khi",
+      "explanation_vi": "Nhấn mạnh trình tự chặt chẽ: hoàn tất A rồi mới sang B, hoặc mốc bắt đầu một trạng thái kéo dài.",
+      "nuance_vi": "Khác với 〜後で (có thể xa về thời gian hơn và đi được với danh từ).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜後で",
+        "〜て",
+        "〜てはじめて"
+      ]
+    },
+    "172": {
+      "short_meaning_vi": "và (liệt kê đầy đủ danh từ)",
+      "explanation_vi": "Nối hai hay nhiều danh từ khi liệt kê toàn bộ danh sách.",
+      "nuance_vi": "Khác với 〜や (chỉ chọn vài ví dụ tiêu biểu trong nhiều thứ).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜や",
+        "〜と（with）",
+        "〜か（or）"
+      ]
+    },
+    "173": {
+      "short_meaning_vi": "tên là / được gọi là",
+      "explanation_vi": "Giới thiệu tên gọi, thuật ngữ hoặc cách gọi của một người/sự vật.",
+      "nuance_vi": "Trong khẩu ngữ thân mật rút gọn thành 〜っていう.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜と言う",
+        "〜っていう",
+        "〜というのは"
+      ]
+    },
+    "174": {
+      "short_meaning_vi": "giữa X và Y cái nào ... hơn?",
+      "explanation_vi": "Đặt câu hỏi lựa chọn giữa đúng hai phương án.",
+      "nuance_vi": "Khi trả lời dùng 〜の方が (bên X hơn).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜の方が〜より",
+        "〜より",
+        "〜か（or）"
+      ]
+    },
+    "175": {
+      "short_meaning_vi": "cùng với (đối tượng đồng hành)",
+      "explanation_vi": "Chỉ người hoặc vật cùng tham gia thực hiện hành động.",
+      "nuance_vi": "Hay đi kèm với 一緒に (cùng nhau).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜と（and）",
+        "〜で（means）",
+        "〜に（indirect object）"
+      ]
+    },
+    "177": {
+      "short_meaning_vi": "và ... vân vân (liệt kê tiêu biểu)",
+      "explanation_vi": "Liệt kê vài danh từ làm ví dụ trong một nhóm lớn hơn (thường kèm など ở cuối).",
+      "nuance_vi": "Trong hội thoại thân mật người Nhật hay dùng 〜とか〜とか thay cho 〜や.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜と（and）",
+        "〜など",
+        "〜とか〜とか"
+      ]
+    },
+    "178": {
+      "short_meaning_vi": "đấy / nhé (nhấn mạnh thông tin mới)",
+      "explanation_vi": "Đặt cuối câu để nhấn mạnh thông tin người nghe chưa biết hoặc truyền sự khẳng định.",
+      "nuance_vi": "Không dùng quá nhiều với cấp trên nếu không có ngữ điệu mềm mại (dùng kèm nhé/ですか).",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜ね",
+        "〜んだから",
+        "〜だよ"
+      ]
+    },
+    "179": {
+      "short_meaning_vi": "so với / hơn (chuẩn so sánh)",
+      "explanation_vi": "Đứng sau đối tượng làm mốc so sánh.",
+      "nuance_vi": "Thường kết hợp với 〜の方が hoặc có thể đi với 〜ずっと (hơn rất nhiều).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜の方が〜より",
+        "〜ほど〜ない",
+        "〜に比べて"
+      ]
+    },
+    "180": {
+      "short_meaning_vi": "hoàn toàn không / chẳng hề",
+      "explanation_vi": "Đi với động từ/tính từ phủ định để nhấn mạnh sự phủ định tuyệt đối.",
+      "nuance_vi": "Trong khẩu ngữ hiện đại đôi khi cũng dùng với khẳng định (vd: 全然大丈夫 = hoàn toàn ổn).",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "あまり〜ない",
+        "何も〜ない / 誰も〜ない",
+        "〜ない"
+      ]
+    },
+    "181": {
+      "short_meaning_vi": "cho / tặng / nhận (cho - nhận)",
+      "explanation_vi": "Ba động từ cốt lõi chỉ hướng ân huệ: あげる (tôi cho người), くれる (người cho tôi), もらう (tôi nhận từ người).",
+      "nuance_vi": "Luôn xác định tâm điểm 'nhóm của tôi' (ウチ) để chọn đúng くれる hay あげる.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜てあげる",
+        "〜てくれる",
+        "〜てもらう"
+      ]
+    },
+    "182": {
+      "short_meaning_vi": "trong suốt / trong lúc (〜間 / 〜間に)",
+      "explanation_vi": "〜間 chỉ trạng thái diễn ra suốt khoảng thời gian đó; 〜間に chỉ hành động xảy ra vào một thời điểm nằm trong khoảng đó.",
+      "nuance_vi": "Phân biệt kỹ trợ từ に: có に là một khoảnh khắc bên trong, không に là kéo dài trọn vẹn.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜ながら（while）",
+        "〜うちに",
+        "〜最中に"
+      ]
+    },
+    "183": {
+      "short_meaning_vi": "nếu (điều kiện giả định)",
+      "explanation_vi": "Thể điều kiện biểu thị kết quả hợp lý nếu điều kiện xảy ra.",
+      "nuance_vi": "Thường không dùng cho mệnh lệnh, lời mời hay ý chí ở vế sau khi vế trước là hành động.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜たら",
+        "〜なら",
+        "〜と（conditional）"
+      ]
+    },
+    "184": {
+      "short_meaning_vi": "giá mà đã làm / đáng lẽ nên",
+      "explanation_vi": "Bày tỏ sự hối tiếc về việc đã làm hoặc đã không làm trong quá khứ.",
+      "nuance_vi": "Dùng được cả dạng khẳng định (行けばよかった) và phủ định (行かなければよかった).",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜ば",
+        "〜たらどう",
+        "〜てしまう"
+      ]
+    },
+    "186": {
+      "short_meaning_vi": "đang trong lúc (ちゅう) / suốt khắp (じゅう)",
+      "explanation_vi": "Đọc là ちゅう khi chỉ đang diễn ra (会議中); đọc là じゅう khi chỉ toàn bộ phạm vi/thời gian (世界中, 一日中).",
+      "nuance_vi": "Cẩn thận cách đọc hai âm để tránh hiểu nhầm nghĩa.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜間 / 〜間に",
+        "〜最中に",
+        "〜ている"
+      ]
+    },
+    "187": {
+      "short_meaning_vi": "có lẽ / chắc hẳn (dạng thường của でしょう)",
+      "explanation_vi": "Dạng thông thường biểu thị sự phỏng đoán hoặc hỏi xác nhận thân mật.",
+      "nuance_vi": "Nam giới dùng nhiều trong hội thoại thường ngày; dùng tự nhiên trong văn viết bình luận.",
+      "register_tag": "casual",
+      "related_patterns": [
+        "〜でしょう",
+        "〜かもしれない",
+        "〜はずだ"
+      ]
+    },
+    "188": {
+      "short_meaning_vi": "bỗng nhiên bắt đầu (làm gì)",
+      "explanation_vi": "Gắn sau gốc V-ます để diễn tả hành động bật ra bất ngờ (笑い出す, 降り出す).",
+      "nuance_vi": "Khác với 〜始める (bắt đầu có kế hoạch/chủ đích).",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜始める / 〜終わる / 〜続ける",
+        "〜かける",
+        "〜たとたん / 〜たとたんに"
+      ]
+    },
+    "189": {
+      "short_meaning_vi": "là (kính ngữ rất trang trọng)",
+      "explanation_vi": "Dạng tôn kính / lễ phép cao của です, thường nghe trong cửa hàng, khách sạn, lễ tân.",
+      "nuance_vi": "Là nền tảng của 丁寧語 cao cấp trong dịch vụ Nhật Bản.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜です",
+        "尊敬語",
+        "謙譲語"
+      ]
+    },
+    "190": {
+      "short_meaning_vi": "hay là ... thử xem (gợi ý nhẹ)",
+      "explanation_vi": "Gắn sau danh từ để đưa ra đề xuất thoải mái, không ép buộc (お茶でも飲みませんか).",
+      "nuance_vi": "Giúp lời mời tự nhiên và tinh tế hơn khi đề nghị một lựa chọn nhẹ nhàng.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜ませんか",
+        "〜たらどう",
+        "〜でも"
+      ]
+    },
+    "191": {
+      "short_meaning_vi": "làm đi! (thể mệnh lệnh)",
+      "explanation_vi": "Biểu thị mệnh lệnh trực tiếp, mạnh mẽ và thô cứng.",
+      "nuance_vi": "Thường gặp trong tình huống khẩn cấp, biển báo, cổ vũ thể thao hoặc lời nói thân thiết/tức giận của nam giới.",
+      "register_tag": "casual",
+      "related_patterns": [
+        "〜なさい",
+        "〜てください",
+        "〜な（prohibition）"
+      ]
+    },
+    "192": {
+      "short_meaning_vi": "có thể (thể khả năng)",
+      "explanation_vi": "Biểu thị năng lực hoặc điều kiện cho phép làm một việc gì đó.",
+      "nuance_vi": "Trong khẩu ngữ hay xuất hiện dạng giản lược ら抜き (見れる thay vì 見られる), dù văn viết vẫn dùng 見られる.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜ことができる",
+        "〜ようになる",
+        "〜やすい / 〜にくい"
+      ]
+    },
+    "193": {
+      "short_meaning_vi": "có cảm giác / nghe thấy / ngửi thấy",
+      "explanation_vi": "Dùng với danh từ chỉ giác quan (匂い, 音, 味, 気) để diễn tả cảm nhận tự nhiên.",
+      "nuance_vi": "Tách biệt rõ với 〜気がする (cảm thấy trực giác điều gì sắp xảy ra).",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜気がする",
+        "〜そうだ（appearance）",
+        "〜みたい"
+      ]
+    },
+    "194": {
+      "short_meaning_vi": "có vẻ (cảm xúc của người khác)",
+      "explanation_vi": "Gắn vào gốc tính từ/〜たい để mô tả biểu hiện cảm xúc bên ngoài của người thứ ba.",
+      "nuance_vi": "Thường chia thành 〜がっている để chỉ trạng thái hiện tại đang bộc lộ.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜たがる",
+        "〜たい",
+        "〜ようだ"
+      ]
+    },
+    "195": {
+      "short_meaning_vi": "bắt đầu / làm xong / tiếp tục",
+      "explanation_vi": "Ba trợ động từ gắn sau gốc V-ます để diễn tả tiến trình hành động.",
+      "nuance_vi": "〜始める trung tính hơn 〜出す (bất ngờ).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜出す",
+        "〜切る / 〜切れない",
+        "〜一方だ"
+      ]
+    },
+    "197": {
+      "short_meaning_vi": "không đời nào / làm gì có chuyện",
+      "explanation_vi": "Phủ định mạnh mẽ khả năng một việc có thể đúng theo logic.",
+      "nuance_vi": "Gần nghĩa với 〜わけがない; 〜はずがない dựa nhiều vào suy luận thông thường.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜はずだ",
+        "〜わけがない",
+        "〜に違いない"
+      ]
+    },
+    "198": {
+      "short_meaning_vi": "không ... bằng ...",
+      "explanation_vi": "So sánh kém hơn giữa hai đối tượng (X は Y ほど + phủ định).",
+      "nuance_vi": "Thường mang nghĩa nhẹ nhàng hơn việc nói trực tiếp đối lập.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜より",
+        "〜ほど〜はない",
+        "〜に比べて"
+      ]
+    },
+    "200": {
+      "short_meaning_vi": "có ... hay không",
+      "explanation_vi": "Lồng một câu hỏi Có/Không vào bên trong một câu lớn hơn (分かる, 知らない, 聞く).",
+      "nuance_vi": "Rất thường dùng kèm わからない・教えて・確認する.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜か（embedded question）",
+        "〜か（question）",
+        "〜かもしれない"
+      ]
+    },
+    "201": {
+      "short_meaning_vi": "câu hỏi lồng (ai, cái gì, ở đâu...)",
+      "explanation_vi": "Đưa mệnh đề chứa từ để hỏi vào làm tân ngữ hoặc chủ ngữ của câu lớn.",
+      "nuance_vi": "Lưu ý giữ thể thông thường trước か (không dùng です/ます bên trong mệnh đề lồng).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜かどうか",
+        "〜か（question）",
+        "〜と思う"
+      ]
+    },
+    "203": {
+      "short_meaning_vi": "không biết có ... không nhỉ (tự hỏi)",
+      "explanation_vi": "Thể hiện sự băn khoăn, tự hỏi bản thân hoặc hỏi bâng quơ nhẹ nhàng.",
+      "nuance_vi": "かな dùng chung cho cả nam và nữ; かしら thường nghe nữ tính và nhẹ hơn.",
+      "register_tag": "casual",
+      "related_patterns": [
+        "〜ね",
+        "〜でしょう",
+        "〜かもしれない"
+      ]
+    },
+    "204": {
+      "short_meaning_vi": "cách làm / phương pháp",
+      "explanation_vi": "Gắn sau gốc V-ます để biến động từ thành danh từ chỉ cách thức (読み方, 作り方).",
+      "nuance_vi": "Danh từ hóa hoàn toàn nên có thể đi với の, が, を bình thường.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜の / 〜こと（nominalizer）",
+        "〜やすい / 〜にくい",
+        "〜とおりに / 〜どおりに"
+      ]
+    },
+    "205": {
+      "short_meaning_vi": "nhưng / tuy ... (mở lời mềm)",
+      "explanation_vi": "Dùng để nối ý tương phản hoặc làm lời dẫn mềm mại trước khi nhờ vả, từ chối.",
+      "nuance_vi": "けど dùng thân mật; けれど・けれども lịch sự và hợp văn viết hơn.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜が（but）",
+        "〜のに（although）",
+        "〜ても / 〜でも"
+      ]
+    },
+    "206": {
+      "short_meaning_vi": "khiêm nhường ngữ (謙譲語)",
+      "explanation_vi": "Cách nói hạ thấp hành động của bản thân/nhóm mình để bày tỏ sự tôn trọng với đối phương.",
+      "nuance_vi": "Gồm các động từ đặc biệt (伺う, 参る, 申す, いただく) và cấu trúc お〜する.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "尊敬語",
+        "お〜する",
+        "〜てくださる / 〜ていただく"
+      ]
+    },
+    "207": {
+      "short_meaning_vi": "có lúc / thỉnh thoảng",
+      "explanation_vi": "Dùng với V-る (hoặc V-ない) để diễn tả hành động thỉnh thoảng mới xảy ra.",
+      "nuance_vi": "Cẩn thận không nhầm với 〜たことがある (đã từng có kinh nghiệm trong quá khứ).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜たことがある",
+        "〜たびに",
+        "〜がち"
+      ]
+    },
+    "209": {
+      "short_meaning_vi": "được quyết định là / hóa ra là",
+      "explanation_vi": "Diễn tả kết quả quyết định từ tập thể, quy định khách quan hoặc hoàn cảnh bên ngoài.",
+      "nuance_vi": "Đối lập với 〜ことにする (quyết định do ý chí của bản thân).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜ことにする",
+        "〜ことになっている",
+        "〜ようになる"
+      ]
+    },
+    "210": {
+      "short_meaning_vi": "quyết định làm gì",
+      "explanation_vi": "Thể hiện quyết định cá nhân của người nói tại một thời điểm (V-る / V-ない + ことにする).",
+      "nuance_vi": "Dạng tiếp diễn 〜ことにしている diễn tả thói quen, nguyên tắc bản thân duy trì lâu dài.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜ことになる",
+        "〜ことにしている",
+        "〜にする（decide）"
+      ]
+    },
+    "211": {
+      "short_meaning_vi": "làm cho trở nên ...",
+      "explanation_vi": "Biểu thị sự tác động có chủ đích khiến trạng thái vật/người thay đổi.",
+      "nuance_vi": "Đối lập với 〜くなる / 〜になる (sự thay đổi tự nhiên).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜くなる / 〜になる",
+        "〜にする（decide）",
+        "〜させる"
+      ]
+    },
+    "212": {
+      "short_meaning_vi": "trước khi / hạn chót đến",
+      "explanation_vi": "Đánh dấu thời hạn muộn nhất phải hoàn thành một hành động.",
+      "nuance_vi": "Phân biệt với 〜まで (kéo dài hành động liên tục cho đến lúc đó).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜まで（until）",
+        "〜前に",
+        "〜に（time）"
+      ]
+    },
+    "213": {
+      "short_meaning_vi": "thứ ... (số thứ tự)",
+      "explanation_vi": "Gắn sau số đếm để tạo số thứ tự (一番目, 二回目, 三日目).",
+      "nuance_vi": "Rất hữu ích khi chỉ dẫn vị trí, lượt hoặc ngày trong lịch trình.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜ずつ",
+        "〜ごとに",
+        "〜おきに"
+      ]
+    },
+    "214": {
+      "short_meaning_vi": "trông giống như / hình như (thân mật)",
+      "explanation_vi": "Diễn tả sự phỏng đoán hoặc so sánh giống nhau trong hội thoại hàng ngày.",
+      "nuance_vi": "Là phiên bản khẩu ngữ thân mật hơn 〜ようだ.",
+      "register_tag": "casual",
+      "related_patterns": [
+        "〜ようだ",
+        "〜らしい（hearsay/conjecture）",
+        "〜っぽい"
+      ]
+    },
+    "215": {
+      "short_meaning_vi": "những / tận (nhấn mạnh số lượng lớn)",
+      "explanation_vi": "Đứng sau con số để nhấn mạnh số lượng nhiều (hoặc với phủ định: chẳng có lấy một).",
+      "nuance_vi": "Ngữ điệu khi nói quyết định cảm giác ngạc nhiên trước con số lớn.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜も",
+        "〜だけ",
+        "〜ほど"
+      ]
+    },
+    "216": {
+      "short_meaning_vi": "là vì ... / (giải thích, nhấn mạnh lý do)",
+      "explanation_vi": "Dùng để giải thích bối cảnh, nguyên nhân, hỏi thăm hoặc nhấn mạnh câu nói tự nhiên hơn.",
+      "nuance_vi": "のです lịch sự và hợp văn viết; んです rất tự nhiên trong giao tiếp hàng ngày.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜から（reason）",
+        "〜ものだから / 〜もので",
+        "〜わけだ"
+      ]
+    },
+    "217": {
+      "short_meaning_vi": "đừng! (cấm đoán mạnh)",
+      "explanation_vi": "Đặt ngay sau động từ thể từ điển (V-る + な) để ra lệnh cấm dứt khoát.",
+      "nuance_vi": "Thường nghe thô và gay gắt; tránh dùng trong tình huống lịch sự.",
+      "register_tag": "casual",
+      "related_patterns": [
+        "〜てはいけない",
+        "〜ないでください",
+        "〜え / 〜ろ"
+      ]
+    },
+    "218": {
+      "short_meaning_vi": "vân vân / như là",
+      "explanation_vi": "Gắn sau một vài ví dụ để ngụ ý vẫn còn những mục tương tự khác.",
+      "nuance_vi": "Thường đi cặp với trợ từ 〜や (AやBなど).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜や",
+        "〜とか〜とか",
+        "〜なんか / 〜なんて"
+      ]
+    },
+    "219": {
+      "short_meaning_vi": "phải làm (khẩu ngữ)",
+      "explanation_vi": "Biến thể giao tiếp tự nhiên của 〜なければならない, thường rút gọn mạnh thành 〜なくちゃ / 〜なきゃ.",
+      "nuance_vi": "Không dùng 〜なくちゃ trong báo cáo hoặc email trang trọng.",
+      "register_tag": "colloquial",
+      "related_patterns": [
+        "〜なければならない",
+        "〜なければいけない",
+        "〜てしまう / 〜ちゃう"
+      ]
+    },
+    "220": {
+      "short_meaning_vi": "không làm A mà làm B",
+      "explanation_vi": "Thực hiện hành động chính trong trạng thái không làm hành động A (V-ない + で).",
+      "nuance_vi": "Trang trọng hơn và thường gặp trong văn viết là 〜ずに.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜ずに",
+        "〜ないでください",
+        "〜代わりに"
+      ]
+    },
+    "221": {
+      "short_meaning_vi": "mãi mà không / không dễ dàng gì",
+      "explanation_vi": "Đi với phủ định để diễn tả việc gì đó mất nhiều thời gian hoặc khó đạt được.",
+      "nuance_vi": "Khác với あまり〜ない (tần suất/mức độ thấp), なかなか〜ない thể hiện sự sốt ruột hoặc khó khăn.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "あまり〜ない",
+        "全然〜ない",
+        "〜づらい"
+      ]
+    },
+    "222": {
+      "short_meaning_vi": "nếu (dựa trên chủ đề / thông tin vừa nghe)",
+      "explanation_vi": "Đưa ra lời khuyên, ý kiến hoặc phản hồi dựa trên thông tin đối phương vừa đề cập.",
+      "nuance_vi": "Cực kỳ tự nhiên khi gợi ý cho ai đó (東京に行くなら、新幹線が便利ですよ).",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜たら",
+        "〜ば",
+        "〜と（conditional）"
+      ]
+    },
+    "223": {
+      "short_meaning_vi": "hãy làm đi (lời bảo của cha mẹ / giáo viên)",
+      "explanation_vi": "Mệnh lệnh mềm từ người trên (cha mẹ, thầy cô) hoặc dùng trong đề thi.",
+      "nuance_vi": "Tránh dùng với đồng nghiệp hay sếp; dùng 〜てください thay thế.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜てください",
+        "〜え / 〜ろ",
+        "〜なさい"
+      ]
+    },
+    "224": {
+      "short_meaning_vi": "việc (danh từ hóa động từ)",
+      "explanation_vi": "Biến cả cụm động từ thành danh từ để làm chủ ngữ/tân ngữ (読むのが好き, 忘れることがある).",
+      "nuance_vi": "の tự nhiên với cảm xúc, giác quan (見る・聞く); こと dùng nhiều với cụm trang trọng (ことができる・ことにする).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜ことができる",
+        "〜ことがある",
+        "〜の（possessive）"
+      ]
+    },
+    "228": {
+      "short_meaning_vi": "tôn kính ngữ お〜になる",
+      "explanation_vi": "Cấu trúc tôn kính chuẩn dành cho hành động của người đáng kính (社長はお帰りになりました).",
+      "nuance_vi": "Nếu động từ là nhóm 3 (漢語+する) chuyển sang ご〜になる.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "尊敬語",
+        "お〜する",
+        "謙譲語"
+      ]
+    },
+    "229": {
+      "short_meaning_vi": "khiêm nhường ngữ お〜する",
+      "explanation_vi": "Cấu trúc khiêm nhường cho hành động mình làm liên quan đến người đáng kính (お持ちします).",
+      "nuance_vi": "Với động từ Hán tự nhóm 3 dùng ご〜する (ご案内します).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "謙譲語",
+        "お〜になる",
+        "〜てくださる / 〜ていただく"
+      ]
+    },
+    "230": {
+      "short_meaning_vi": "cứ cách mỗi ... (khoảng cách xen kẽ)",
+      "explanation_vi": "Chỉ khoảng nghỉ/chu kỳ cách quãng (一日おきに = cách ngày, 10分おきに = cứ mỗi 10 phút).",
+      "nuance_vi": "Phân biệt với 〜ごとに (nhấn mạnh 'mỗi một cái/lần đều lặp lại').",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜ごとに",
+        "〜ずつ",
+        "〜に（frequency）"
+      ]
+    },
+    "231": {
+      "short_meaning_vi": "hãy / tôi định (thể ý chí)",
+      "explanation_vi": "Thể ngắn của 〜ましょう, dùng khi rủ rê thân mật hoặc thể hiện ý định tức thời.",
+      "nuance_vi": "Thường ghép vào 〜(よ)うと思う để nói dự định một cách tự nhiên.",
+      "register_tag": "casual",
+      "related_patterns": [
+        "〜ましょう",
+        "〜(よ)うと思う",
+        "〜ようとする"
+      ]
+    },
+    "232": {
+      "short_meaning_vi": "nghe nói / có vẻ như (dựa vào nguồn tin)",
+      "explanation_vi": "Suy đoán đáng tin dựa trên thông tin nghe được hoặc dấu hiệu khách quan.",
+      "nuance_vi": "Tin cậy cao hơn 〜かもしれない và khách quan hơn 〜みたい / 〜ようだ.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜そうだ（hearsay）",
+        "〜ようだ",
+        "〜らしい（typical of）"
+      ]
+    },
+    "233": {
+      "short_meaning_vi": "bị / được (thể bị động)",
+      "explanation_vi": "Diễn tả việc chịu tác động của hành động khác (thường kèm sắc thái bị ảnh hưởng trong tiếng Nhật).",
+      "nuance_vi": "Ngoài bị động trực tiếp còn có bị động gây phiền toái (雨に降られた).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜せる / 〜させる",
+        "〜せられる / 〜させられる",
+        "〜てくれる"
+      ]
+    },
+    "234": {
+      "short_meaning_vi": "độ / sự (chuyển tính từ thành danh từ)",
+      "explanation_vi": "Bỏ い / な rồi thêm さ để chỉ mức độ đo đếm được (高さ, 重さ, 大切さ).",
+      "nuance_vi": "Khác với 〜み (cảm nhận chủ quan/tính chất sâu hơn như 温かみ).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜方",
+        "〜的",
+        "〜くなる / 〜になる"
+      ]
+    },
+    "235": {
+      "short_meaning_vi": "xin hãy cho phép tôi làm",
+      "explanation_vi": "Lời xin phép lịch sự để bản thân được thực hiện hành động (休ませてください).",
+      "nuance_vi": "Lịch sự hơn 〜てもいいですか trong môi trường công sở.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜てもいい",
+        "〜せる / 〜させる",
+        "〜てくれませんか / 〜ていただけませんか"
+      ]
+    },
+    "236": {
+      "short_meaning_vi": "bị bắt phải làm (bị động sai khiến)",
+      "explanation_vi": "Diễn tả việc buộc phải làm điều gì trái với mong muốn cá nhân.",
+      "nuance_vi": "Trong khẩu ngữ với động từ nhóm 1 hay dùng dạng rút gọn 〜される (飲まされた).",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜せる / 〜させる",
+        "〜れる / 〜られる（passive）",
+        "〜なければならない"
+      ]
+    },
+    "237": {
+      "short_meaning_vi": "bắt / cho phép ai làm (thể sai khiến)",
+      "explanation_vi": "Diễn tả việc yêu cầu, bắt buộc hoặc cho phép người khác thực hiện hành động.",
+      "nuance_vi": "Chú ý phân biệt sắc thái 'bắt làm' và 'cho phép làm' dựa vào ngữ cảnh và trợ từ に / を.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜させてください",
+        "〜せられる / 〜させられる",
+        "〜てもらう"
+      ]
+    },
+    "238": {
+      "short_meaning_vi": "hơn nữa / lại còn (liệt kê lý do)",
+      "explanation_vi": "Liệt kê nhiều đặc điểm, lý do cùng hướng (tốt hoặc xấu) một cách tự nhiên.",
+      "nuance_vi": "Cũng có thể kết thúc câu bằng một 〜し để ngụ ý còn nhiều lý do khác chưa kể hết.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜から（reason）",
+        "〜だけでなく",
+        "〜ばかりでなく"
+      ]
+    },
+    "239": {
+      "short_meaning_vi": "chỉ có ... thôi (không gì khác)",
+      "explanation_vi": "Đi với động từ phủ định để nhấn mạnh sự ít ỏi, giới hạn không mong muốn.",
+      "nuance_vi": "Khác với 〜だけ (trung tính). Không bao giờ đi kèm câu khẳng định.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜だけ",
+        "〜しかない",
+        "〜ばかり"
+      ]
+    },
+    "240": {
+      "short_meaning_vi": "tôn kính ngữ (尊敬語)",
+      "explanation_vi": "Hệ thống động từ và cấu trúc dùng để đề cao hành động của đối phương.",
+      "nuance_vi": "Bao gồm động từ đặc biệt (いらっしゃる, おっしゃる, 召し上がる, なさる) và お〜になる.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "謙譲語",
+        "お〜になる",
+        "〜でございます"
+      ]
+    },
+    "241": {
+      "short_meaning_vi": "trông có vẻ / sắp sửa",
+      "explanation_vi": "Phỏng đoán trực tiếp dựa trên vẻ ngoài nhìn thấy bằng mắt (美味しそう, 雨が降りそう).",
+      "nuance_vi": "Không dùng với ngoại hình vốn đã hiển nhiên rõ như 美しい (thường dùng 〜ようだ).",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜そうだ（hearsay）",
+        "〜そうにない / 〜そうもない",
+        "〜みたい"
+      ]
+    },
+    "242": {
+      "short_meaning_vi": "nghe nói là (trích nguồn)",
+      "explanation_vi": "Truyền đạt lại thông tin nghe/đọc được từ nguồn khác (thể thông thường + そうだ).",
+      "nuance_vi": "Thường mở đầu bằng 〜によると / 〜によれば để nêu rõ nguồn tin.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜そうだ（appearance）",
+        "〜によると / 〜によれば",
+        "〜ということだ"
+      ]
+    },
+    "243": {
+      "short_meaning_vi": "quá mức / ... quá",
+      "explanation_vi": "Gắn sau gốc V-ます hoặc gốc tính từ để chỉ sự vượt quá giới hạn hợp lý.",
+      "nuance_vi": "Chủ yếu mang sắc thái tiêu cực hoặc khuyên tiết chế (食べすぎる, 高すぎる).",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜てしょうがない / 〜てしかたがない",
+        "〜てたまらない",
+        "〜ばかり"
+      ]
+    },
+    "244": {
+      "short_meaning_vi": "vừa mới làm (theo cảm nhận người nói)",
+      "explanation_vi": "Nhấn mạnh hành động mới xảy ra chưa lâu theo cảm giác chủ quan (kể cả đã vài tuần/tháng).",
+      "nuance_vi": "Khác với 〜ところだ (vừa mới xong theo thời gian thực sát nút vài giây/phút).",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜ところだ",
+        "もう〜た",
+        "〜た"
+      ]
+    },
+    "245": {
+      "short_meaning_vi": "có vẻ muốn (người khác)",
+      "explanation_vi": "Diễn tả mong muốn của ngôi thứ ba quan sát qua biểu hiện bên ngoài.",
+      "nuance_vi": "Không dùng để tự nói về mong muốn của chính mình.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜たい",
+        "〜がる",
+        "〜てほしい"
+      ]
+    },
+    "247": {
+      "short_meaning_vi": "nếu / sau khi / khi",
+      "explanation_vi": "Mẫu điều kiện linh hoạt nhất tiếng Nhật, dùng được cả với mệnh lệnh, lời mời, ý chí.",
+      "nuance_vi": "Có thể dùng diễn tả phát hiện bất ngờ sau một hành động (〜たら〜た).",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜ば",
+        "〜なら",
+        "〜と（conditional）"
+      ]
+    },
+    "248": {
+      "short_meaning_vi": "sao bạn không ...? / ... thử xem?",
+      "explanation_vi": "Gợi ý giải pháp hoặc lời khuyên thân mật cho người đối diện.",
+      "nuance_vi": "Hỏi nhẹ nhàng hơn 〜ほうがいい nhưng vẫn khá trực tiếp, hợp bạn bè/đồng nghiệp ngang hàng.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜ほうがいい",
+        "〜でも（suggestion）",
+        "〜ばいい"
+      ]
+    },
+    "249": {
+      "short_meaning_vi": "làm giúp ai đó",
+      "explanation_vi": "Biểu thị sự làm giúp, ban ơn cho người ngoài nhóm.",
+      "nuance_vi": "Tránh dùng trực tiếp với sếp hoặc người lớn tuổi (nghe có vẻ kể công).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜てくれる",
+        "〜てもらう",
+        "あげる / くれる / もらう"
+      ]
+    },
+    "250": {
+      "short_meaning_vi": "đã được làm sẵn (trạng thái kết quả)",
+      "explanation_vi": "Dùng với ngoại động từ (窓が開けてある) để nhấn mạnh hành động đã được ai đó làm sẵn có chủ đích.",
+      "nuance_vi": "Khác với 〜ている (mô tả tự nhiên trạng thái của tự động từ: 窓が開いている).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜ている",
+        "〜ておく",
+        "〜まま"
+      ]
+    },
+    "251": {
+      "short_meaning_vi": "muốn ai đó làm (hoặc không làm) gì",
+      "explanation_vi": "Diễn tả mong muốn người nghe hoặc người thứ ba thực hiện (V-て / V-ないで + ほしい).",
+      "nuance_vi": "Nói lịch sự với người trên dùng 〜ていただきたい.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜たい",
+        "〜てくれませんか / 〜ていただけませんか",
+        "〜てもらう"
+      ]
+    },
+    "252": {
+      "short_meaning_vi": "làm xong rồi đi / ngày càng tiến triển về sau",
+      "explanation_vi": "Chỉ hướng di chuyển rời xa hiện tại hoặc sự thay đổi tiếp diễn từ nay về sau.",
+      "nuance_vi": "Đối lập với 〜てくる (tiến lại gần hoặc biến đổi từ quá khứ đến hiện tại).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜てくる",
+        "〜一方だ",
+        "〜続ける"
+      ]
+    },
+    "253": {
+      "short_meaning_vi": "người trên làm giúp / tôi nhận sự giúp đỡ",
+      "explanation_vi": "Cặp kính ngữ tương ứng của 〜てくれる (tôn kính) và 〜てもらう (khiêm nhường).",
+      "nuance_vi": "Rất cần thiết khi giao tiếp công sở và cảm ơn khách hàng.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜てくれる",
+        "〜てもらう",
+        "〜てくれませんか / 〜ていただけませんか"
+      ]
+    },
+    "254": {
+      "short_meaning_vi": "bạn vui lòng ... giúp tôi được không?",
+      "explanation_vi": "Lời nhờ vả lịch sự, tôn trọng khả năng từ chối của đối phương.",
+      "nuance_vi": "〜ていただけませんか lịch sự hơn nữa, dùng với khách hàng hoặc cấp trên.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜てください",
+        "〜てくださる / 〜ていただく",
+        "〜ませんか"
+      ]
+    },
+    "255": {
+      "short_meaning_vi": "ai đó làm giúp tôi",
+      "explanation_vi": "Bày tỏ sự biết ơn khi người khác chủ động làm điều gì tốt cho mình/nhóm mình.",
+      "nuance_vi": "Chủ ngữ là người làm giúp; khác với 〜てもらう (chủ ngữ là người nhận).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜てあげる",
+        "〜てもらう",
+        "〜てくださる / 〜ていただく"
+      ]
+    },
+    "256": {
+      "short_meaning_vi": "làm rồi quay lại / thay đổi từ trước tới nay",
+      "explanation_vi": "Mô tả hành động rời đi rồi quay về, hoặc sự thay đổi dần hướng tới hiện tại.",
+      "nuance_vi": "Cực kỳ tự nhiên khi mô tả thời tiết/cảm giác mới xuất hiện (寒くなってきた).",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜ていく",
+        "〜ようになる",
+        "〜出す"
+      ]
+    },
+    "258": {
+      "short_meaning_vi": "dù có ... đi nữa cũng ...",
+      "explanation_vi": "Biểu thị sự nhượng bộ: kết quả vế sau không đổi ngay cả khi điều kiện vế trước xảy ra.",
+      "nuance_vi": "Khác với 〜のに (chỉ sự thật đã xảy ra gây thất vọng).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜のに（although）",
+        "〜としても",
+        "〜たって / 〜だって"
+      ]
+    },
+    "259": {
+      "short_meaning_vi": "dù có ... cũng không sao",
+      "explanation_vi": "Phiên bản lịch sự hơn của 〜てもいい để nhấn mạnh sự chấp nhận.",
+      "nuance_vi": "Hay dùng khi trả lời cho phép trong giao tiếp công việc.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜てもいい",
+        "〜ても / 〜でも",
+        "〜なくてもいい"
+      ]
+    },
+    "260": {
+      "short_meaning_vi": "nhờ ai làm giúp / được ai làm cho",
+      "explanation_vi": "Diễn tả việc nhận được sự giúp đỡ từ người khác (thường sau khi nhờ vả).",
+      "nuance_vi": "Chủ thể câu là 'tôi' (người nhận lợi ích).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜てくれる",
+        "〜てあげる",
+        "〜てくださる / 〜ていただく"
+      ]
+    },
+    "262": {
+      "short_meaning_vi": "vì ... nên ... (nguyên nhân dẫn đến cảm xúc)",
+      "explanation_vi": "Nối nguyên nhân không cố ý dẫn tới cảm xúc hoặc trạng thái ở vế sau (遅れてすみません).",
+      "nuance_vi": "Không dùng ý chí, mệnh lệnh hay nhờ vả ở vế sau.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜ので",
+        "〜から（reason）",
+        "〜くて / 〜で"
+      ]
+    },
+    "263": {
+      "short_meaning_vi": "lỡ làm mất / làm xong hẳn (口語: 〜ちゃう)",
+      "explanation_vi": "Tương tự 〜てしまう nhưng kèm biến thể khẩu ngữ rất phổ biến 〜ちゃう / 〜じゃう.",
+      "nuance_vi": "〜ちゃう / 〜じゃう gần gũi, xuất hiện dày đặc trong hội thoại đời thường.",
+      "register_tag": "colloquial",
+      "related_patterns": [
+        "〜てしまう",
+        "〜ておく",
+        "〜ばよかった"
+      ]
+    },
+    "264": {
+      "short_meaning_vi": "hễ ... thì ... (kết quả tất yếu)",
+      "explanation_vi": "Chỉ quy luật tự nhiên, cơ chế máy móc hoặc kết quả tất yếu mỗi khi A xảy ra.",
+      "nuance_vi": "Không dùng mệnh lệnh, nhờ vả hoặc ý chí ở vế sau.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜ば",
+        "〜たら",
+        "〜たびに"
+      ]
+    },
+    "265": {
+      "short_meaning_vi": "nói rằng ...",
+      "explanation_vi": "Trích dẫn lời nói trực tiếp hoặc gián tiếp (thể thông thường + と言う).",
+      "nuance_vi": "Khác với 〜という（named） (dùng để giới thiệu tên gọi).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜という（named）",
+        "〜と思う",
+        "〜って"
+      ]
+    },
+    "267": {
+      "short_meaning_vi": "như là A với B chẳng hạn",
+      "explanation_vi": "Liệt kê ví dụ một cách thân mật, thoải mái trong văn nói.",
+      "nuance_vi": "Tương đương 〜や nhưng gần gũi hơn nhiều trong hội thoại thường ngày.",
+      "register_tag": "casual",
+      "related_patterns": [
+        "〜や",
+        "〜たり〜たりする",
+        "〜など"
+      ]
+    },
+    "268": {
+      "short_meaning_vi": "khi / lúc",
+      "explanation_vi": "Biểu thị thời điểm xảy ra hành động chính. Phân biệt V-るとき (trước/đang) và V-たとき (sau khi).",
+      "nuance_vi": "Chú ý sự khác biệt thì ở vế trước 〜とき để diễn đạt đúng thứ tự hành động.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜間 / 〜間に",
+        "〜前に",
+        "〜後で"
+      ]
+    },
+    "269": {
+      "short_meaning_vi": "sắp sửa / đang giữa chừng / vừa mới",
+      "explanation_vi": "Mô tả chính xác giai đoạn thời gian thực của hành động (V-る / V-ている / V-た + ところだ).",
+      "nuance_vi": "Nhấn mạnh tính sát nút (vài giây/phút) hơn 〜たばかり.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜たばかり",
+        "〜ところだった",
+        "〜ところに / 〜ところへ / 〜ところを"
+      ]
+    },
+    "270": {
+      "short_meaning_vi": "dự định / có ý định",
+      "explanation_vi": "Bày tỏ ý định cá nhân đã cân nhắc tương đối rõ ràng.",
+      "nuance_vi": "Ít trang trọng hơn 〜予定 nhưng chắc chắn hơn 〜(よ)うと思う.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜予定",
+        "〜(よ)うと思う",
+        "〜ことにする"
+      ]
+    },
+    "271": {
+      "short_meaning_vi": "dễ làm / khó làm",
+      "explanation_vi": "Gắn sau gốc V-ます để mô tả tính chất dễ hay khó của sự vật/thao tác.",
+      "nuance_vi": "やすい / にくい mang tính khách quan kỹ thuật hơn 〜づらい (cảm giác khó chịu về tinh thần/thể chất).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜づらい",
+        "〜すぎる",
+        "〜方"
+      ]
+    },
+    "272": {
+      "short_meaning_vi": "có lịch / theo kế hoạch",
+      "explanation_vi": "Nêu kế hoạch hoặc lịch trình đã định sẵn (thường có mốc thời gian cụ thể).",
+      "nuance_vi": "Khách quan và chắc chắn hơn 〜つもり.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜つもり",
+        "〜ことになっている",
+        "〜(よ)うと思う"
+      ]
+    },
+    "273": {
+      "short_meaning_vi": "có vẻ như / dường như (dựa trên căn cứ)",
+      "explanation_vi": "Suy đoán của người nói từ quan sát hoặc dấu hiệu thực tế.",
+      "nuance_vi": "Lịch sự hơn 〜みたい và ít tin cậy tuyệt đối hơn 〜に違いない.",
+      "register_tag": "written",
+      "related_patterns": [
+        "〜みたい",
+        "〜らしい（hearsay/conjecture）",
+        "〜そうだ（appearance）"
+      ]
+    },
+    "274": {
+      "short_meaning_vi": "để có thể / sao cho (mục đích phi ý chí)",
+      "explanation_vi": "Nêu mục tiêu hướng tới trạng thái hoặc khả năng (không đòi hỏi cùng chủ ngữ có ý chí).",
+      "nuance_vi": "Phân biệt với 〜ために (mục đích trực tiếp, chủ động, cùng chủ ngữ).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜ために",
+        "〜ようにする",
+        "〜のに（purpose）"
+      ]
+    },
+    "277": {
+      "short_meaning_vi": "đang nghĩ sẽ / định sẽ",
+      "explanation_vi": "Bày tỏ dự định mềm mại, chưa hoàn toàn cố định (V-意向形 + と思う).",
+      "nuance_vi": "Nhấn mạnh ý định mang tính cá nhân và liên tục hơn khi dùng 〜と思っている.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜つもり",
+        "〜予定",
+        "〜おう / 〜よう"
+      ]
+    },
+    "278": {
+      "short_meaning_vi": "mỗi lần ... / từng ... một",
+      "explanation_vi": "Chỉ số lượng phân bổ đều hoặc tốc độ tiến triển đều đặn (少しずつ, 一つずつ).",
+      "nuance_vi": "Không dùng với động từ chỉ hành động một lần duy nhất.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜ごとに",
+        "〜おきに",
+        "〜に（frequency）"
+      ]
+    },
+    "279": {
+      "short_meaning_vi": "làm cùng nhau / tác động lẫn nhau",
+      "explanation_vi": "Gắn sau gốc V-ます để diễn tả hành động hai chiều hoặc hợp tác (助け合う, 話し合う).",
+      "nuance_vi": "Rất tự nhiên khi mô tả quan hệ bạn bè, đội nhóm.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜と（with）",
+        "〜とともに"
+      ]
+    },
+    "280": {
+      "short_meaning_vi": "càng ... càng ...",
+      "explanation_vi": "Biểu thị hai biến số tăng/giảm tỷ lệ thuận với nhau (A-ば A-るほど).",
+      "nuance_vi": "Thường dùng lặp cùng một động từ hoặc tính từ ở hai vế.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜につれて",
+        "〜に従って",
+        "〜ほど"
+      ]
+    },
+    "281": {
+      "short_meaning_vi": "chỉ cần ... là được / ước gì",
+      "explanation_vi": "Đưa ra lời khuyên đơn giản; đi kèm のに mang nghĩa tiếc nuối 'giá mà'.",
+      "nuance_vi": "Thường gặp trong văn nói khi đưa gợi ý ngắn gọn.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜ばよかった",
+        "〜たらどう",
+        "〜ほうがいい"
+      ]
+    },
+    "282": {
+      "short_meaning_vi": "trong trường hợp / nếu xảy ra",
+      "explanation_vi": "Nêu giả định trang trọng cho một tình huống cụ thể (hay gặp trong quy định, thông báo).",
+      "nuance_vi": "Khách quan và trang trọng hơn 〜たら.",
+      "register_tag": "written",
+      "related_patterns": [
+        "〜たら",
+        "〜とすれば / 〜としたら",
+        "〜なら"
+      ]
+    },
+    "283": {
+      "short_meaning_vi": "không chỉ ... mà còn ...",
+      "explanation_vi": "Nhấn mạnh thêm thông tin đáng chú ý ở vế sau (thường hơn cả vế trước).",
+      "nuance_vi": "Trang trọng hơn 〜だけでなく; hay dùng trong bài viết và thuyết trình.",
+      "register_tag": "written",
+      "related_patterns": [
+        "〜だけでなく",
+        "〜し",
+        "〜も〜ば〜も"
+      ]
+    },
+    "284": {
+      "short_meaning_vi": "nên / không nên (chuẩn mực đạo lý)",
+      "explanation_vi": "Diễn tả điều hợp lẽ, trách nhiệm xã hội hoặc lời khuyên mang tính nguyên tắc.",
+      "nuance_vi": "Khá cứng và giáo điều nếu nói trực tiếp với bạn bè; nên dùng 〜ほうがいい khi khuyên nhẹ.",
+      "register_tag": "written",
+      "related_patterns": [
+        "〜ほうがいい",
+        "〜なければならない",
+        "〜ことだ"
+      ]
+    },
+    "286": {
+      "short_meaning_vi": "không chỉ ... mà còn ...",
+      "explanation_vi": "Nêu thêm một ý song song mở rộng phạm vi đánh giá (có thể dùng cho cả nghĩa tích cực và tiêu cực).",
+      "nuance_vi": "Mềm hơn và phổ biến trong đời sống hơn 〜ばかりでなく.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜ばかりでなく",
+        "〜し",
+        "〜も〜ば〜も"
+      ]
+    },
+    "287": {
+      "short_meaning_vi": "đầy rẫy / lấm lem (sắc thái tiêu cực)",
+      "explanation_vi": "Gắn sau danh từ để chỉ sự bám phủ, đầy những thứ không mong muốn (泥だらけ, 間違いだらけ).",
+      "nuance_vi": "Không dùng cho thứ tích cực (chỉ dùng cho thứ bẩn, lỗi, vấn đề).",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜がち",
+        "〜ばかり",
+        "〜っぽい"
+      ]
+    },
+    "288": {
+      "short_meaning_vi": "giả vờ như / làm bộ",
+      "explanation_vi": "Miêu tả hành động cố tình tạo vẻ ngoài khác với sự thật.",
+      "nuance_vi": "Dùng được cả với động từ, tính từ và danh từ.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜ような / 〜ように（like）",
+        "〜らしい（typical of）"
+      ]
+    },
+    "289": {
+      "short_meaning_vi": "hay bị / có xu hướng (tiêu cực)",
+      "explanation_vi": "Diễn tả thói quen, khuynh hướng không tốt thường lặp lại (遅れがち, 忘れがち).",
+      "nuance_vi": "Mang sắc thái khách quan hơn 〜てばかりいる.",
+      "register_tag": "written",
+      "related_patterns": [
+        "〜気味",
+        "〜っぽい",
+        "〜てばかりいる"
+      ]
+    },
+    "290": {
+      "short_meaning_vi": "hơi / có chút (cảm giác, trạng thái)",
+      "explanation_vi": "Chỉ mức độ nhẹ nghiêng về một tình trạng (thường là mệt, cảm, trễ).",
+      "nuance_vi": "Nhẹ hơn 〜がち và thường mô tả trạng thái tạm thời.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜がち",
+        "〜っぽい",
+        "〜やすい / 〜にくい"
+      ]
+    },
+    "291": {
+      "short_meaning_vi": "cứ mỗi ... (đều đặn)",
+      "explanation_vi": "Biểu thị sự lặp lại đều ở từng mốc thời gian hoặc đơn vị.",
+      "nuance_vi": "Khác với 〜おきに (có khoảng nghỉ xen giữa).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜おきに",
+        "〜たびに",
+        "〜ずつ"
+      ]
+    },
+    "294": {
+      "short_meaning_vi": "ngày càng (chỉ đi theo một chiều)",
+      "explanation_vi": "Diễn tả sự biến đổi liên tục không ngừng theo một hướng (thường có chiều hướng xấu hoặc tăng mạnh).",
+      "nuance_vi": "Trang trọng hơn 〜ていく.",
+      "register_tag": "written",
+      "related_patterns": [
+        "〜ていく",
+        "〜一方",
+        "〜つつある"
+      ]
+    },
+    "295": {
+      "short_meaning_vi": "mặt khác / đồng thời",
+      "explanation_vi": "Nêu hai khía cạnh song song hoặc đối lập của cùng một vấn đề.",
+      "nuance_vi": "Cực kỳ hữu dụng trong viết luận và giải thích đa chiều.",
+      "register_tag": "written",
+      "related_patterns": [
+        "〜一方だ",
+        "〜に対して",
+        "〜わりに / 〜わりには"
+      ]
+    },
+    "296": {
+      "short_meaning_vi": "đang làm dở / sắp sửa",
+      "explanation_vi": "Gắn sau gốc V-ます chỉ hành động chưa hoàn tất hoặc vừa mới bắt đầu.",
+      "nuance_vi": "Thường thấy nhất dạng 〜かけ (飲みかけのコーヒー = cốc cà phê uống dở).",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜出す",
+        "〜切る / 〜切れない",
+        "〜ところだ"
+      ]
+    },
+    "298": {
+      "short_meaning_vi": "chỉ vì ... không có nghĩa là ...",
+      "explanation_vi": "Bác bỏ suy luận phiến diện hoặc quá vội vàng từ một lý do đơn lẻ.",
+      "nuance_vi": "Hay đi kèm vế sau 〜わけではない / 〜ものではない.",
+      "register_tag": "written",
+      "related_patterns": [
+        "〜わけではない",
+        "〜にしても",
+        "〜くせに"
+      ]
+    },
+    "299": {
+      "short_meaning_vi": "thay vì / đổi lại",
+      "explanation_vi": "Biểu thị sự thay thế hoặc bù trừ giữa hai hành động/đối tượng.",
+      "nuance_vi": "Đa nghĩa: thay thế (Aの代わりにB) hoặc đổi lại bù đắp (cũng dùng trong hợp đồng/giao dịch).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜に代わって",
+        "〜ないで",
+        "〜ずに"
+      ]
+    },
+    "300": {
+      "short_meaning_vi": "có cảm giác rằng",
+      "explanation_vi": "Diễn tả trực giác hoặc phán đoán mơ hồ dựa trên cảm nhận cá nhân.",
+      "nuance_vi": "Mềm mại và khiêm tốn hơn 〜と思う khi nêu quan điểm chưa chắc chắn.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜と思う",
+        "〜がする",
+        "〜かもしれない"
+      ]
+    },
+    "301": {
+      "short_meaning_vi": "làm hết hẳn / không thể làm hết",
+      "explanation_vi": "Gắn sau gốc V-ます chỉ hành động hoàn tất triệt để (〜切る) hoặc không đủ sức làm hết (〜切れない).",
+      "nuance_vi": "Mạnh và dứt khoát hơn 〜終わる.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜始める / 〜終わる / 〜続ける",
+        "〜かける",
+        "〜てしまう"
+      ]
+    },
+    "302": {
+      "short_meaning_vi": "phải không nhỉ? (cố nhớ lại)",
+      "explanation_vi": "Hỏi lại để gợi nhớ thông tin từng biết nhưng thoáng quên.",
+      "nuance_vi": "Dùng rất tự nhiên trong hội thoại thân mật; tránh dùng trong văn bản trang trọng.",
+      "register_tag": "colloquial",
+      "related_patterns": [
+        "〜かな / 〜かしら",
+        "〜ね",
+        "〜って"
+      ]
+    },
+    "303": {
+      "short_meaning_vi": "chính là ... mới ...",
+      "explanation_vi": "Nhấn mạnh mạnh mẽ đối tượng hoặc lý do đích thực.",
+      "nuance_vi": "Mang âm hưởng quyết liệt, trang trọng hoặc cảm kích.",
+      "register_tag": "written",
+      "related_patterns": [
+        "〜は",
+        "〜が（subject）",
+        "〜ばかりでなく"
+      ]
+    },
+    "306": {
+      "short_meaning_vi": "được quy định / theo lịch trình",
+      "explanation_vi": "Diễn tả quy tắc, lịch trình hoặc kế hoạch do bên ngoài sắp xếp.",
+      "nuance_vi": "Còn nghĩa 'được biết là' với lịch sự khi nói về quy chế công ty.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜ことになる",
+        "〜ことにしている",
+        "〜予定"
+      ]
+    },
+    "307": {
+      "short_meaning_vi": "tự đặt nguyên tắc / giữ thói quen",
+      "explanation_vi": "Bày tỏ thói quen hoặc quy tắc cá nhân do chính người nói duy trì đều đặn.",
+      "nuance_vi": "Rất gần với 〜ようにしている nhưng mang tính cam kết cứng hơn.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜ようにする",
+        "〜ことにする",
+        "〜ことになっている"
+      ]
+    },
+    "308": {
+      "short_meaning_vi": "không cần thiết phải",
+      "explanation_vi": "An ủi hoặc khuyên rằng một việc không đáng phải làm/lo lắng.",
+      "nuance_vi": "Mềm và tự nhiên hơn 〜なくてもいい khi khuyên về cảm xúc (心配することはない).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜なくてもいい",
+        "〜わけがない",
+        "〜ものではない"
+      ]
+    },
+    "310": {
+      "short_meaning_vi": "tuy ... vậy mà (trách móc, mỉa mai)",
+      "explanation_vi": "Diễn tả sự trái ngược kèm thái độ phê phán, bực mình rõ rệt.",
+      "nuance_vi": "Không dùng với chính mình khi chỉ nói trung tính — nghe khá gay gắt.",
+      "register_tag": "colloquial",
+      "related_patterns": [
+        "〜のに（although）",
+        "〜ても / 〜でも",
+        "〜わりに / 〜わりには"
+      ]
+    },
+    "312": {
+      "short_meaning_vi": "giữ nguyên trạng thái",
+      "explanation_vi": "Chỉ việc duy trì nguyên trạng hoặc làm việc B khi trạng thái A vẫn giữ nguyên.",
+      "nuance_vi": "Không dùng cho kế hoạch có ý chí giữ nguyên chuẩn bị sẵn (dùng 〜ておく).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜ておく",
+        "〜てある",
+        "〜ずに"
+      ]
+    },
+    "319": {
+      "short_meaning_vi": "bởi vì mà (biện hộ thân mật)",
+      "explanation_vi": "Đưa ra lý do mang tính nũng nịu, tự biện hộ hoặc cảm tính trong khẩu ngữ.",
+      "nuance_vi": "もの nghe mềm/nữ tính; もん rất thân mật trong đời thường.",
+      "register_tag": "colloquial",
+      "related_patterns": [
+        "〜ものだから / 〜もので",
+        "〜から（reason）",
+        "〜んだから"
+      ]
+    },
+    "322": {
+      "short_meaning_vi": "như là / cái thứ ... (coi nhẹ hoặc cảm thán)",
+      "explanation_vi": "Đánh giá thấp, khiêm tốn về đối tượng hoặc thể hiện sự ngạc nhiên.",
+      "nuance_vi": "Khẩu ngữ rất hay nghe (私なんか, 嘘なんて).",
+      "register_tag": "colloquial",
+      "related_patterns": [
+        "〜など",
+        "〜とか〜とか",
+        "〜って"
+      ]
+    },
+    "324": {
+      "short_meaning_vi": "chắc chắn là (tin chắc có cơ sở)",
+      "explanation_vi": "Bày tỏ niềm tin chắc chắn của người nói dựa vào dấu hiệu rõ rệt.",
+      "nuance_vi": "Mạnh hơn 〜はずだ và 〜だろう, thiên về trực giác thuyết phục.",
+      "register_tag": "written",
+      "related_patterns": [
+        "〜はずだ",
+        "〜に決まっている",
+        "〜かもしれない"
+      ]
+    },
+    "327": {
+      "short_meaning_vi": "chắc chắn / hiển nhiên là",
+      "explanation_vi": "Khẳng định chủ quan mạnh mẽ điều gì đó là đương nhiên sẽ xảy ra.",
+      "nuance_vi": "Tự tin và cảm tính hơn 〜に違いない.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜に違いない",
+        "〜はずだ",
+        "〜はずがない"
+      ]
+    },
+    "338": {
+      "short_meaning_vi": "nhờ có (kết quả tốt)",
+      "explanation_vi": "Nêu nguyên nhân dẫn đến kết quả tích cực, kèm sự biết ơn.",
+      "nuance_vi": "Đối lập trực tiếp với 〜せいで (đổ lỗi cho kết quả xấu).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜せいで",
+        "〜ために",
+        "〜ので"
+      ]
+    },
+    "339": {
+      "short_meaning_vi": "hơi ... / ra vẻ ... (khẩu ngữ)",
+      "explanation_vi": "Chỉ tính chất nổi trội thoáng nhìn hoặc dễ nghiêng về trạng thái (子供っぽい, 忘れっぽい).",
+      "nuance_vi": "Chỉ dùng trong văn nói thân mật; có thể mang nghĩa hơi chê nhẹ.",
+      "register_tag": "colloquial",
+      "related_patterns": [
+        "〜らしい（typical of）",
+        "〜がち",
+        "〜みたい"
+      ]
+    },
+    "344": {
+      "short_meaning_vi": "tại vì / do lỗi của (kết quả xấu)",
+      "explanation_vi": "Nêu nguyên nhân dẫn đến hậu quả tiêu cực, thường mang ý trách cứ.",
+      "nuance_vi": "Đối lập trực tiếp với 〜おかげで (nhờ ơn).",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜おかげで",
+        "〜ために",
+        "〜から（reason）"
+      ]
+    },
+    "345": {
+      "short_meaning_vi": "chỉ còn cách phải",
+      "explanation_vi": "Diễn tả việc không còn lựa chọn nào khác ngoài hành động được nêu.",
+      "nuance_vi": "Thân mật hơn 〜ざるを得ない (văn viết trang trọng).",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜しか〜ない",
+        "〜なければならない",
+        "〜だけ"
+      ]
+    },
+    "353": {
+      "short_meaning_vi": "quá đỗi / không chịu nổi",
+      "explanation_vi": "Diễn tả cảm giác hoặc tình trạng lên tới mức khó kiểm soát (眠くてしょうがない).",
+      "nuance_vi": "Thường gặp trong văn nói; dạng chuẩn mực hơn là 〜てしかたがない.",
+      "register_tag": "colloquial",
+      "related_patterns": [
+        "〜てたまらない",
+        "〜すぎる",
+        "〜てしまう"
+      ]
+    },
+    "354": {
+      "short_meaning_vi": "đến phát điên / cực kỳ (cảm xúc)",
+      "explanation_vi": "Nhấn mạnh cảm xúc, mong muốn dâng trào không kìm được.",
+      "nuance_vi": "Mạnh hơn 〜すぎる; hay dùng với tính từ cảm xúc (嬉しい, 寂しい, 会いたい).",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜てしょうがない / 〜てしかたがない",
+        "〜すぎる",
+        "〜たい"
+      ]
+    },
+    "368": {
+      "short_meaning_vi": "nói là / nghe bảo là / cái gọi là (khẩu ngữ)",
+      "explanation_vi": "Dạng rút gọn thân mật của 〜という / 〜と言う / 〜とは trong giao tiếp.",
+      "nuance_vi": "Rất đa năng trong hội thoại nhanh hằng ngày.",
+      "register_tag": "colloquial",
+      "related_patterns": [
+        "〜と言う",
+        "〜という（named）",
+        "〜ってば"
+      ]
+    },
+    "369": {
+      "short_meaning_vi": "trong lúc còn ... / nhân lúc",
+      "explanation_vi": "Làm gì trước khi tình trạng thay đổi, hoặc kết quả bất ngờ đến trong quá trình làm.",
+      "nuance_vi": "Nhấn mạnh tính khẩn trương trước khi hết cơ hội (熱いうちに食べてください).",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜間 / 〜間に",
+        "〜最中に",
+        "〜前に"
+      ]
+    },
+    "370": {
+      "short_meaning_vi": "hèn chi / thảo nào / kết luận là",
+      "explanation_vi": "Rút ra kết luận logic hiển nhiên từ thông tin đã biết.",
+      "nuance_vi": "Thường kết nối với 〜はずだ; phân biệt rõ với 〜わけではない.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜わけではない",
+        "〜わけがない",
+        "〜んです / 〜のです"
+      ]
+    },
+    "372": {
+      "short_meaning_vi": "không đời nào / không thể có chuyện",
+      "explanation_vi": "Phủ định hoàn toàn khả năng dựa vào lẽ thường.",
+      "nuance_vi": "Mạnh và dứt khoát hơn 〜ないと思う.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜はずがない",
+        "〜わけだ",
+        "〜わけにはいかない"
+      ]
+    },
+    "373": {
+      "short_meaning_vi": "không thể nào ... được (ràng buộc đạo lý / xã hội)",
+      "explanation_vi": "Diễn tả việc dù muốn hay không cũng không thể làm vì hoàn cảnh, trách nhiệm hoặc lương tâm.",
+      "nuance_vi": "Khác với 〜できない (không có năng lực) — đây là bị ràng buộc bởi tình huống.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜わけがない",
+        "〜わけではない",
+        "〜なければならない"
+      ]
+    },
+    "374": {
+      "short_meaning_vi": "tuy ... nhưng so với ... thì",
+      "explanation_vi": "Nêu đánh giá bất ngờ so với mức tiêu chuẩn dự đoán (安いわりに美味しい).",
+      "nuance_vi": "Tương tự 〜にしては nhưng linh hoạt hơn với tính từ và số lượng.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜にしては",
+        "〜のに（although）",
+        "〜にもかかわらず"
+      ]
+    },
+    "377": {
+      "short_meaning_vi": "cố gắng / toan / sắp sửa làm",
+      "explanation_vi": "Diễn tả nỗ lực bắt tay vào làm hoặc khoảnh khắc ngay trước khi hành động diễn ra.",
+      "nuance_vi": "Khi đi với phủ định 〜ようとしない nghĩa là 'chẳng chịu cố gắng'.",
+      "register_tag": "polite",
+      "related_patterns": [
+        "〜てみる",
+        "〜ようにする",
+        "〜(よ)うと思う"
+      ]
+    },
+    "378": {
+      "short_meaning_vi": "mà không làm",
+      "explanation_vi": "Dạng trang trọng, ngắn gọn hơn của 〜ないで.",
+      "nuance_vi": "Ngoại lệ: する → せずに (không phải しずに).",
+      "register_tag": "written",
+      "related_patterns": [
+        "〜ないで",
+        "〜ずに",
+        "〜なくてもいい"
+      ]
+    },
+    "379": {
+      "short_meaning_vi": "khó chịu / khó làm (về cảm giác)",
+      "explanation_vi": "Gắn sau gốc V-ます để diễn tả sự khó khăn do cảm giác tâm lý hoặc thể chất.",
+      "nuance_vi": "Khác với 〜にくい (khó về kỹ thuật, cấu tạo hoặc tính khách quan).",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜やすい / 〜にくい",
+        "〜づらい",
+        "〜なかなか〜ない"
+      ]
+    }
+  },
+  "curated_existing_examples": {
+    "1": [
+      {
+        "jp": "財布を家に忘れてしまいました。",
+        "vi": "Tôi lỡ để quên ví ở nhà mất rồi.",
+        "register": "polite"
+      },
+      {
+        "jp": "宿題を全部やってしまった。",
+        "vi": "Tôi đã làm xong sạch toàn bộ bài tập về nhà rồi.",
+        "register": "casual"
+      },
+      {
+        "jp": "眠くて電車で寝てしまったよ。",
+        "vi": "Buồn ngủ quá nên tôi lỡ ngủ quên trên tàu đấy.",
+        "register": "casual"
+      }
+    ],
+    "2": [
+      {
+        "jp": "明日までにレポートを出さなければならない。",
+        "vi": "Phải nộp báo cáo trước ngày mai.",
+        "register": "written"
+      },
+      {
+        "jp": "毎日薬を飲まなければなりません。",
+        "vi": "Mỗi ngày đều phải uống thuốc.",
+        "register": "polite"
+      },
+      {
+        "jp": "そろそろ帰らなければならない時間だ。",
+        "vi": "Đã đến giờ phải về rồi.",
+        "register": "daily"
+      }
+    ],
+    "395": [
+      {
+        "jp": "電車が止まるか止まらないかのうちに、乗客が一斉に降り始めた。",
+        "vi": "Tàu vừa mới chớm dừng thì hành khách đã đồng loạt xuống ngay.",
+        "register": "written"
+      }
+    ],
+    "402": [
+      {
+        "jp": "実力からいうと、彼が優勝してもおかしくない。",
+        "vi": "Xét về thực lực thì anh ấy có vô địch cũng chẳng lạ.",
+        "register": "written"
+      }
+    ],
+    "418": [
+      {
+        "jp": "彼女は人目もかまわず大声で泣き出した。",
+        "vi": "Cô ấy chẳng màng ánh mắt xung quanh mà bật khóc lớn.",
+        "register": "casual"
+      }
+    ],
+    "424": [
+      {
+        "jp": "雨がやまないかぎり、試合は再開できません。",
+        "vi": "Chừng nào trời chưa tạnh mưa thì trận đấu không thể bắt đầu lại.",
+        "register": "polite"
+      }
+    ],
+    "425": [
+      {
+        "jp": "実際にやってみないことには、難しさは分からない。",
+        "vi": "Nếu không tự mình làm thử thì không biết độ khó ra sao đâu.",
+        "register": "daily"
+      }
+    ],
+    "428": [
+      {
+        "jp": "今回の成功はみんなの協力の結果にほかならない。",
+        "vi": "Thành công lần này chính là kết quả từ sự hợp lực của mọi người.",
+        "register": "written"
+      }
+    ],
+    "429": [
+      {
+        "jp": "このイベントは学生に限らず、誰でも参加できます。",
+        "vi": "Sự kiện này không chỉ dành cho sinh viên mà ai cũng tham gia được.",
+        "register": "polite"
+      }
+    ],
+    "438": [
+      {
+        "jp": "今日は強風に加えて、激しい雨も降っている。",
+        "vi": "Hôm nay ngoài gió mạnh ra lại còn mưa xối xả nữa.",
+        "register": "written"
+      }
+    ],
+    "445": [
+      {
+        "jp": "開会式に先立って、注意点をご案内します。",
+        "vi": "Trước khi khai mạc, xin phép phổ biến một số lưu ý.",
+        "register": "polite"
+      }
+    ],
+    "448": [
+      {
+        "jp": "これほどの証拠がある以上、彼が犯人に相違ない。",
+        "vi": "Đã có nhiều bằng chứng đến thế thì chắc chắn hắn là thủ phạm.",
+        "register": "written"
+      }
+    ],
+    "464": [
+      {
+        "jp": "今回の失敗を教訓として、次に生かしたい。",
+        "vi": "Tôi muốn lấy thất bại lần này làm bài học cho lần sau.",
+        "register": "polite"
+      }
+    ],
+    "478": [
+      {
+        "jp": "両親に相談してからでないと、決められません。",
+        "vi": "Phải sau khi hỏi ý kiến bố mẹ thì tôi mới quyết định được.",
+        "register": "polite"
+      }
+    ],
+    "495": [
+      {
+        "jp": "引越しやら仕事やらで、今月は本当に忙しい。",
+        "vi": "Nào chuyển nhà nào công việc, tháng này bận thật sự.",
+        "register": "daily"
+      }
+    ],
+    "497": [
+      {
+        "jp": "たまにはみんなで集まろうではないか。",
+        "vi": "Lâu lâu cả nhóm mình tụ họp một bữa đi nào!",
+        "register": "written"
+      }
+    ],
+    "499": [
+      {
+        "jp": "使いようによっては、古い道具も十分役に立つ。",
+        "vi": "Tùy cách dùng mà đồ cũ cũng rất hữu ích đấy.",
+        "register": "daily"
+      }
+    ],
+    "501": [
+      {
+        "jp": "予約しておいたので、並ばずに済んだ。",
+        "vi": "Vì đã đặt trước nên tôi không phải xếp hàng.",
+        "register": "daily"
+      }
+    ],
+    "534": [
+      {
+        "jp": "医師として患者を放置するとはあるまじき行為だ。",
+        "vi": "Là bác sĩ mà bỏ mặc bệnh nhân là hành vi không thể chấp nhận.",
+        "register": "written"
+      }
+    ]
+  },
+  "additions": [
+    {
+      "id": 626,
+      "pattern": "〜じゃん",
+      "pattern_kana": "じゃん",
+      "jlpt_level": 3,
+      "short_meaning_vi": "chẳng phải là ... sao (khẩu ngữ)",
+      "explanation_vi": "Dùng cuối câu để xác nhận điều hiển nhiên mà cả hai cùng thấy rõ, mang giọng điệu thân mật.",
+      "formation": "V-thường / A-い / A-な / N + じゃん",
+      "notes_vi": "Rất phổ biến vùng Kanto, giới trẻ dùng hằng ngày.",
+      "nuance_vi": "Gần nghĩa với 〜じゃないか nhưng nhẹ nhàng, thoải mái và thân thiết hơn nhiều.",
+      "register_tag": "colloquial",
+      "related_patterns": [
+        "〜じゃないか",
+        "〜ね",
+        "〜でしょう"
+      ],
+      "examples": [
+        {
+          "jp": "今日、すごく寒いじゃん！",
+          "vi": "Hôm nay lạnh ghê chẳng phải sao!",
+          "register": "casual"
+        },
+        {
+          "jp": "これ、美味しいじゃん。",
+          "vi": "Món này ngon đấy chứ!",
+          "register": "casual"
+        },
+        {
+          "jp": "もう終わったじゃん、帰ろうよ。",
+          "vi": "Xong rồi đấy thôi, về đi!",
+          "register": "casual"
+        }
+      ]
+    },
+    {
+      "id": 627,
+      "pattern": "〜ってば",
+      "pattern_kana": "ってば",
+      "jlpt_level": 2,
+      "short_meaning_vi": "đã bảo là ... mà! (nhấn mạnh bực nhẹ)",
+      "explanation_vi": "Lặp lại điều đã nói khi người nghe chưa chú ý hoặc vẫn ngoan cố.",
+      "formation": "Tên / V-thường / A / N + ってば",
+      "notes_vi": "Mang sắc thái thân thiết pha chút sốt ruột.",
+      "nuance_vi": "Không bao giờ dùng với cấp trên; chỉ hợp người trong gia đình hoặc bạn thân.",
+      "register_tag": "colloquial",
+      "related_patterns": [
+        "〜って",
+        "〜よ",
+        "〜んだから"
+      ],
+      "examples": [
+        {
+          "jp": "早く起きてってば！",
+          "vi": "Đã bảo là dậy nhanh lên mà!",
+          "register": "casual"
+        },
+        {
+          "jp": "分かってるってば。",
+          "vi": "Biết rồi mà, nói hoài!",
+          "register": "casual"
+        },
+        {
+          "jp": "冗談だってば、怒らないで。",
+          "vi": "Đùa thôi mà, đừng giận nhé.",
+          "register": "casual"
+        }
+      ]
+    },
+    {
+      "id": 628,
+      "pattern": "〜ちゃう / 〜じゃう",
+      "pattern_kana": "ちゃう",
+      "jlpt_level": 4,
+      "short_meaning_vi": "lỡ mất / xong luôn (rút gọn khẩu ngữ)",
+      "explanation_vi": "Dạng rút gọn tự nhiên của 〜てしまう / 〜でしまう trong hội thoại nhanh hằng ngày.",
+      "formation": "V-て → ちゃう / V-で → じゃう",
+      "notes_vi": "Chấp nhận rộng rãi trong giao tiếp nhưng tránh viết vào email công việc.",
+      "nuance_vi": "Giúp câu nói mượt và giống người bản xứ hơn hẳn 〜てしまう đầy đủ.",
+      "register_tag": "colloquial",
+      "related_patterns": [
+        "〜てしまう",
+        "〜とく",
+        "〜なきゃ / 〜なくちゃ"
+      ],
+      "examples": [
+        {
+          "jp": "ケーキ、全部食べちゃった。",
+          "vi": "Tôi ăn hết sạch cái bánh mất rồi.",
+          "register": "casual"
+        },
+        {
+          "jp": "また間違えじゃった？あ、間違えちゃった。",
+          "vi": "Lại làm sai nữa rồi à? Ồ, nhầm mất rồi.",
+          "register": "casual"
+        },
+        {
+          "jp": "遅れちゃうから急ごう！",
+          "vi": "Sắp trễ mất rồi, nhanh lên nào!",
+          "register": "casual"
+        }
+      ]
+    },
+    {
+      "id": 629,
+      "pattern": "〜とく / 〜どく",
+      "pattern_kana": "とく",
+      "jlpt_level": 4,
+      "short_meaning_vi": "làm sẵn trước nhé (rút gọn khẩu ngữ)",
+      "explanation_vi": "Dạng rút gọn trong văn nói của 〜ておく / 〜でおく (chuẩn bị trước hoặc để nguyên).",
+      "formation": "V-ておく → とく / V-でおく → どく",
+      "notes_vi": "Cực kỳ thông dụng khi giao tiếp với bạn bè, đồng nghiệp thân.",
+      "nuance_vi": "Nghe tự nhiên hơn dạng đầy đủ 〜ておく trong đối thoại tốc độ bình thường.",
+      "register_tag": "colloquial",
+      "related_patterns": [
+        "〜ておく",
+        "〜ちゃう / 〜じゃう",
+        "〜てある"
+      ],
+      "examples": [
+        {
+          "jp": "飲み物、冷蔵庫に入れとくね。",
+          "vi": "Tôi bỏ sẵn đồ uống vào tủ lạnh nhé.",
+          "register": "casual"
+        },
+        {
+          "jp": "資料は机に置いとくよ。",
+          "vi": "Tài liệu tôi để sẵn trên bàn nhé.",
+          "register": "casual"
+        },
+        {
+          "jp": "予約しといたから大丈夫。",
+          "vi": "Tôi đặt trước rồi nên yên tâm.",
+          "register": "casual"
+        }
+      ]
+    },
+    {
+      "id": 630,
+      "pattern": "〜なきゃ / 〜なくちゃ",
+      "pattern_kana": "なきゃ",
+      "jlpt_level": 4,
+      "short_meaning_vi": "phải ... thôi (rút gọn khẩu ngữ)",
+      "explanation_vi": "Dạng rút gọn thân mật của 〜なければならない / 〜なくてはいけない.",
+      "formation": "V-ない bỏ い + きゃ / くちゃ",
+      "notes_vi": "Thường đứng một mình bỏ luôn vế sau (もう行かなきゃ！).",
+      "nuance_vi": "Gần gũi và ngắn gọn; trong môi trường lịch sự chuyển về 〜なければなりません.",
+      "register_tag": "colloquial",
+      "related_patterns": [
+        "〜なければならない",
+        "〜ないといけない / 〜なくちゃ",
+        "〜ちゃう / 〜じゃう"
+      ],
+      "examples": [
+        {
+          "jp": "もう帰らなきゃ。",
+          "vi": "Phải về rồi thôi.",
+          "register": "casual"
+        },
+        {
+          "jp": "明日テストだから勉強しなくちゃ。",
+          "vi": "Mai kiểm tra rồi nên phải học bài thôi.",
+          "register": "casual"
+        },
+        {
+          "jp": "早く寝なきゃ起きられないよ。",
+          "vi": "Không ngủ sớm là không dậy nổi đâu.",
+          "register": "casual"
+        }
+      ]
+    },
+    {
+      "id": 631,
+      "pattern": "〜んだから",
+      "pattern_kana": "んだから",
+      "jlpt_level": 3,
+      "short_meaning_vi": "tại vì ... rồi mà / bởi vì thế nên",
+      "explanation_vi": "Đưa ra lý do đã rõ hoặc có tính thúc giục, trách nhẹ người nghe.",
+      "formation": "V-thường / A-い / A-な / N な + んだから",
+      "notes_vi": "Hay dùng để dặn dò, giải thích với sắc thái cảm xúc rõ.",
+      "nuance_vi": "Cứng và mang cảm xúc mạnh hơn 〜から đơn thuần.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜から（reason）",
+        "〜もの / 〜もん",
+        "〜よ"
+      ],
+      "examples": [
+        {
+          "jp": "明日早いんだから、もう寝なさい。",
+          "vi": "Mai dậy sớm rồi mà, đi ngủ đi con.",
+          "register": "casual"
+        },
+        {
+          "jp": "子どもじゃないんだから、自分で考えろ。",
+          "vi": "Không còn trẻ con nữa đâu, tự nghĩ đi.",
+          "register": "casual"
+        },
+        {
+          "jp": "せっかく作ったんだから食べてよ。",
+          "vi": "Cất công nấu rồi mà, ăn đi chứ.",
+          "register": "casual"
+        }
+      ]
+    },
+    {
+      "id": 632,
+      "pattern": "〜じゃないか",
+      "pattern_kana": "じゃないか",
+      "jlpt_level": 2,
+      "short_meaning_vi": "chẳng phải là ... hay sao!",
+      "explanation_vi": "Khẳng định mạnh mẽ điều rõ ràng hoặc biểu lộ sự ngạc nhiên, thuyết phục.",
+      "formation": "V-thường / A-い / A-な / N + じゃないか",
+      "notes_vi": "Dạng mềm hơn dùng 〜じゃないですか.",
+      "nuance_vi": "Khi hạ giọng là xác nhận chắc chắn; khi lên giọng là bất ngờ/khen ngợi.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜じゃん",
+        "〜でしょう",
+        "〜ではないか"
+      ],
+      "examples": [
+        {
+          "jp": "すごくよくできたじゃないか！",
+          "vi": "Làm tốt lắm còn gì nữa!",
+          "register": "casual"
+        },
+        {
+          "jp": "天気、晴れてきたじゃないか。",
+          "vi": "Trời quang dần rồi chẳng phải sao.",
+          "register": "casual"
+        },
+        {
+          "jp": "やっぱり君の言った通りだったじゃないか。",
+          "vi": "Quả đúng như lời cậu nói mà!",
+          "register": "casual"
+        }
+      ]
+    },
+    {
+      "id": 633,
+      "pattern": "〜てる / 〜でる",
+      "pattern_kana": "てる",
+      "jlpt_level": 4,
+      "short_meaning_vi": "đang ... (rút gọn của 〜ている)",
+      "explanation_vi": "Dạng rút gọn cực kỳ phổ biến trong giao tiếp của 〜ている / 〜でいる.",
+      "formation": "V-ている → てる / V-でいる → でる",
+      "notes_vi": "Hầu như người Nhật luôn nói てる thay vì ている khi giao tiếp bình thường.",
+      "nuance_vi": "Trong báo cáo/email trang trọng vẫn giữ đầy đủ 〜ています.",
+      "register_tag": "colloquial",
+      "related_patterns": [
+        "〜ている",
+        "〜ちゃう / 〜じゃう",
+        "〜とく / 〜どく"
+      ],
+      "examples": [
+        {
+          "jp": "今、ご飯食べてるよ。",
+          "vi": "Giờ tôi đang ăn cơm đây.",
+          "register": "casual"
+        },
+        {
+          "jp": "彼のこと、よく知ってる。",
+          "vi": "Tôi biết rõ về anh ấy lắm.",
+          "register": "casual"
+        },
+        {
+          "jp": "雨、まだ降ってるね。",
+          "vi": "Trời vẫn còn đang mưa nhỉ.",
+          "register": "casual"
+        }
+      ]
+    },
+    {
+      "id": 634,
+      "pattern": "〜てく / 〜でく",
+      "pattern_kana": "てく",
+      "jlpt_level": 3,
+      "short_meaning_vi": "đi dần / tiếp tục về sau (rút gọn 〜ていく)",
+      "explanation_vi": "Dạng rút gọn trong văn nói nhanh của 〜ていく.",
+      "formation": "V-ていく → てく / V-でいく → でく",
+      "notes_vi": "Rất tự nhiên trong hội thoại đời thường và lời nói thân mật.",
+      "nuance_vi": "Dạng quá khứ tương ứng là 〜てった.",
+      "register_tag": "colloquial",
+      "related_patterns": [
+        "〜ていく",
+        "〜てる / 〜でる",
+        "〜てくる"
+      ],
+      "examples": [
+        {
+          "jp": "だんだん寒くなってくね。",
+          "vi": "Trời cứ lạnh dần đi nhỉ.",
+          "register": "casual"
+        },
+        {
+          "jp": "コンビニに寄ってく？",
+          "vi": "Ghé cửa hàng tiện lợi chút rồi đi nhé?",
+          "register": "casual"
+        },
+        {
+          "jp": "これからも頑張っていくよ / 頑張ってくよ。",
+          "vi": "Từ giờ tôi vẫn sẽ cố gắng tiếp.",
+          "register": "casual"
+        }
+      ]
+    },
+    {
+      "id": 635,
+      "pattern": "〜ちゃいけない / 〜じゃだめ",
+      "pattern_kana": "ちゃいけない",
+      "jlpt_level": 4,
+      "short_meaning_vi": "không được phép ... đâu (khẩu ngữ)",
+      "explanation_vi": "Dạng rút gọn tự nhiên của 〜てはいけない / 〜ではだめだ.",
+      "formation": "V-て → ちゃいけない / V-で → じゃいけない・じゃだめ",
+      "notes_vi": "Gần gũi, dùng nhiều giữa gia đình, bạn bè, thầy cô.",
+      "nuance_vi": "Trang trọng hơn dùng 〜てはいけません / 〜てはならない.",
+      "register_tag": "colloquial",
+      "related_patterns": [
+        "〜てはいけない",
+        "〜なきゃ / 〜なくちゃ",
+        "〜ないでください"
+      ],
+      "examples": [
+        {
+          "jp": "ここで写真を撮っちゃいけないよ。",
+          "vi": "Ở đây không được chụp ảnh đâu nhé.",
+          "register": "casual"
+        },
+        {
+          "jp": "無理しちゃだめだよ。",
+          "vi": "Đừng cố quá sức đấy nhé.",
+          "register": "casual"
+        },
+        {
+          "jp": "遅刻しちゃいけないから早く出よう。",
+          "vi": "Không được đi trễ nên ra khỏi nhà sớm thôi.",
+          "register": "casual"
+        }
+      ]
+    },
+    {
+      "id": 636,
+      "pattern": "〜っていうか",
+      "pattern_kana": "っていうか",
+      "jlpt_level": 3,
+      "short_meaning_vi": "hay đúng hơn là / ý tôi là (sửa lời)",
+      "explanation_vi": "Dùng để diễn đạt lại, điều chỉnh nhẹ hoặc mềm hóa nhận xét vừa nói trong khẩu ngữ.",
+      "formation": "A + っていうか + B",
+      "notes_vi": "Xuất hiện dày đặc trong hội thoại tự nhiên của giới trẻ và văn nói thường ngày.",
+      "nuance_vi": "Tương đương とゆうか / というより nhưng rất đời thường và thân mật.",
+      "register_tag": "colloquial",
+      "related_patterns": [
+        "〜というより",
+        "〜って",
+        "〜っていう"
+      ],
+      "examples": [
+        {
+          "jp": "忙しいっていうか、疲れてるんだ。",
+          "vi": "Không hẳn là bận, đúng hơn là đang mệt.",
+          "register": "casual"
+        },
+        {
+          "jp": "高いっていうか、コスパが悪いと思う。",
+          "vi": "Không hẳn đắt, ý tôi là đáng tiền không cao.",
+          "register": "casual"
+        },
+        {
+          "jp": "嫌いっていうか、ちょっと苦手なんだよね。",
+          "vi": "Không phải ghét mà là hơi ngại thôi.",
+          "register": "casual"
+        }
+      ]
+    },
+    {
+      "id": 637,
+      "pattern": "〜んだって",
+      "pattern_kana": "んだって",
+      "jlpt_level": 3,
+      "short_meaning_vi": "nghe nói là / bảo là (trích lời thân mật)",
+      "explanation_vi": "Dạng rút gọn thân mật của 〜のだそうだ / 〜んだと言っていた.",
+      "formation": "V・A-thường / N な + んだって",
+      "notes_vi": "Rất tự nhiên khi kể lại chuyện nghe được từ bạn bè.",
+      "nuance_vi": "Không dùng trong bản tin hoặc email công việc (dùng 〜そうだ / 〜とのことだ).",
+      "register_tag": "colloquial",
+      "related_patterns": [
+        "〜って",
+        "〜そうだ（hearsay）",
+        "〜ということだ"
+      ],
+      "examples": [
+        {
+          "jp": "鈴木さん、来月引っ越すんだって。",
+          "vi": "Nghe nói tháng sau anh Suzuki chuyển nhà đấy.",
+          "register": "casual"
+        },
+        {
+          "jp": "あの映画、すごく面白いんだって。",
+          "vi": "Nghe bảo bộ phim đó hay lắm đấy.",
+          "register": "casual"
+        },
+        {
+          "jp": "今日は休みだったんだって？",
+          "vi": "Nghe nói hôm nay nghỉ à?",
+          "register": "casual"
+        }
+      ]
+    },
+    {
+      "id": 638,
+      "pattern": "〜が最後",
+      "pattern_kana": "がさいご",
+      "jlpt_level": 1,
+      "short_meaning_vi": "một khi đã ... thì thôi rồi",
+      "explanation_vi": "Cảnh báo rằng chỉ cần hành động A xảy ra thì kết quả xấu không thể cứu vãn sẽ ập tới.",
+      "formation": "V-た + が最後 / たら最後",
+      "notes_vi": "Diễn tả nỗi lo hoặc kết cục chắc chắn xấu.",
+      "nuance_vi": "Sắc thái nghiêm trọng và văn chương hơn 〜たら.",
+      "register_tag": "literary",
+      "related_patterns": [
+        "〜たとたん / 〜たとたんに",
+        "〜たら",
+        "〜てしまう"
+      ],
+      "examples": [
+        {
+          "jp": "一度始めたが最後、最後までやめられない。",
+          "vi": "Một khi đã bắt đầu thì thôi rồi, không dừng được đến cuối.",
+          "register": "written"
+        },
+        {
+          "jp": "彼に秘密を話したが最後、全員に広まる。",
+          "vi": "Hễ lỡ kể bí mật cho cậu ta là cả nhóm biết hết.",
+          "register": "written"
+        },
+        {
+          "jp": "あの店に入ったが最後、財布が空になる。",
+          "vi": "Hễ bước vào quán đó là ví trống rỗng.",
+          "register": "casual"
+        }
+      ]
+    },
+    {
+      "id": 639,
+      "pattern": "〜ともなると",
+      "pattern_kana": "ともなると",
+      "jlpt_level": 1,
+      "short_meaning_vi": "một khi đạt đến tầm / vào dịp như",
+      "explanation_vi": "Nêu thay đổi đặc biệt khi sự việc bước lên một cấp độ, mùa hoặc vị trí cao hơn.",
+      "formation": "N / V-る + ともなると",
+      "notes_vi": "Thường dùng với cấp bậc (部長, プロ), mùa vụ hoặc mốc tuổi.",
+      "nuance_vi": "Mạnh và nhấn mạnh tính quy mô hơn 〜になると.",
+      "register_tag": "written",
+      "related_patterns": [
+        "〜になると",
+        "〜として",
+        "〜にとって"
+      ],
+      "examples": [
+        {
+          "jp": "夏休みともなると、駅はいつも混雑する。",
+          "vi": "Hễ vào dịp nghỉ hè là nhà ga lúc nào cũng đông nghịt.",
+          "register": "written"
+        },
+        {
+          "jp": "プロともなると、練習量がまったく違う。",
+          "vi": "Một khi đã là dân chuyên nghiệp thì khối lượng tập luyện khác hẳn.",
+          "register": "written"
+        },
+        {
+          "jp": "管理職ともなると責任も大きくなる。",
+          "vi": "Khi đã lên vị trí quản lý thì trách nhiệm cũng nặng hơn.",
+          "register": "written"
+        }
+      ]
+    },
+    {
+      "id": 640,
+      "pattern": "〜ゆえに",
+      "pattern_kana": "ゆえに",
+      "jlpt_level": 1,
+      "short_meaning_vi": "do bởi / chính vì lẽ đó (văn chương)",
+      "explanation_vi": "Nêu nguyên nhân kết quả trang trọng, cổ điển trong tiểu luận hoặc tác phẩm văn học.",
+      "formation": "N / V・A-thường + ゆえ（に）",
+      "notes_vi": "Gặp nhiều trong sách nghiên cứu, báo cáo phân tích và văn chương.",
+      "nuance_vi": "Rất trang trọng; tránh dùng trong hội thoại thường ngày (thay bằng 〜ので / 〜ために).",
+      "register_tag": "literary",
+      "related_patterns": [
+        "〜ために",
+        "〜ので",
+        "〜にほかならない"
+      ],
+      "examples": [
+        {
+          "jp": "若さゆえに、失敗を恐れずに挑戦できた。",
+          "vi": "Chính vì còn trẻ nên tôi đã dám thử thách không sợ thất bại.",
+          "register": "literary"
+        },
+        {
+          "jp": "貧しいゆえの苦労も多かった。",
+          "vi": "Có rất nhiều gian khổ xuất phát từ cảnh nghèo khó.",
+          "register": "literary"
+        },
+        {
+          "jp": "人気があるゆえに、予約が取りにくい。",
+          "vi": "Chính vì nổi tiếng nên rất khó đặt chỗ.",
+          "register": "written"
+        }
+      ]
+    },
+    {
+      "id": 641,
+      "pattern": "〜に耐えない",
+      "pattern_kana": "にたえない",
+      "jlpt_level": 1,
+      "short_meaning_vi": "không thể chịu nổi / đáng làm đến mức",
+      "explanation_vi": "Gồm hai sắc thái: không chịu nổi điều tồi tệ (聞くに耐えない) hoặc rất đáng/đầy cảm xúc (感謝に耐えない).",
+      "formation": "N / V-る + に耐えない（たえない）",
+      "notes_vi": "Thường xuất hiện trong thư tín lịch sự hoặc bình luận nghiêm túc.",
+      "nuance_vi": "Phụ thuộc vào danh từ đứng trước là tích cực (感謝) hay tiêu cực (批判, 閲覧).",
+      "register_tag": "literary",
+      "related_patterns": [
+        "〜てたまらない",
+        "〜ざるを得ない",
+        "〜極まりない"
+      ],
+      "examples": [
+        {
+          "jp": "彼の失礼な態度は見るに耐えない。",
+          "vi": "Thái độ thô lỗ của anh ta thật khó mà chịu nổi.",
+          "register": "written"
+        },
+        {
+          "jp": "皆様のご支援に感謝に耐えません。",
+          "vi": "Tôi vô cùng biết ơn sự ủng hộ của quý vị.",
+          "register": "polite"
+        },
+        {
+          "jp": "ひどい内容で読むに耐えなかった。",
+          "vi": "Nội dung tệ đến mức không đọc nổi.",
+          "register": "written"
+        }
+      ]
+    },
+    {
+      "id": 642,
+      "pattern": "〜んだもん",
+      "pattern_kana": "んだもん",
+      "jlpt_level": 3,
+      "short_meaning_vi": "tại vì mà! (giải thích nũng nịu / thân mật)",
+      "explanation_vi": "Kết thúc câu đưa lý do mang sắc thái tự biện hộ, gần gũi và hơi trẻ con/nũng nịu.",
+      "formation": "V・A-thường / N な + んだもん",
+      "notes_vi": "Rất phổ biến trong văn nói thân thiết, manga và anime.",
+      "nuance_vi": "Mềm hơn và thiên về cảm xúc cá nhân hơn 〜んだから.",
+      "register_tag": "colloquial",
+      "related_patterns": [
+        "〜もの / 〜もん",
+        "〜んだから",
+        "〜から（reason）"
+      ],
+      "examples": [
+        {
+          "jp": "だって食べたかったんだもん。",
+          "vi": "Tại vì tôi muốn ăn mà!",
+          "register": "casual"
+        },
+        {
+          "jp": "知らなかったんだもん、仕方ないよ。",
+          "vi": "Tại tôi không biết mà, chịu thôi.",
+          "register": "casual"
+        },
+        {
+          "jp": "雨が降ってるんだもん、外に出たくない。",
+          "vi": "Trời đang mưa mà, chẳng muốn ra ngoài đâu.",
+          "register": "casual"
+        }
+      ]
+    },
+    {
+      "id": 643,
+      "pattern": "〜極まりない",
+      "pattern_kana": "きわまりない",
+      "jlpt_level": 1,
+      "short_meaning_vi": "vô cùng / hết sức (cực độ)",
+      "explanation_vi": "Nhấn mạnh mức độ cực hạn, thường mang sắc thái phê phán nghiêm khắc hoặc kinh ngạc.",
+      "formation": "A-な / N + 極まりない",
+      "notes_vi": "Cấu trúc văn viết trang trọng, đầy sức nặng biểu cảm.",
+      "nuance_vi": "Thường đi với từ tiêu cực như 危険, 失礼, 無責任.",
+      "register_tag": "literary",
+      "related_patterns": [
+        "〜てしょうがない / 〜てしかたがない",
+        "〜に耐えない",
+        "〜すぎる"
+      ],
+      "examples": [
+        {
+          "jp": "その行動は無責任極まりない。",
+          "vi": "Hành động đó thật vô trách nhiệm hết sức.",
+          "register": "written"
+        },
+        {
+          "jp": "夜の山道は危険極まりない。",
+          "vi": "Đường núi ban đêm vô cùng nguy hiểm.",
+          "register": "written"
+        },
+        {
+          "jp": "こんなことで怒るとは、大人気ない極まりない。",
+          "vi": "Giận dữ vì chuyện này thì thật trẻ con quá đỗi.",
+          "register": "written"
+        }
+      ]
+    },
+    {
+      "id": 644,
+      "pattern": "〜じゃないかな",
+      "pattern_kana": "じゃないかな",
+      "jlpt_level": 3,
+      "short_meaning_vi": "tôi nghĩ có lẽ là ... nhỉ?",
+      "explanation_vi": "Đưa ra ý kiến hoặc dự đoán một cách mềm mỏng, không áp đặt.",
+      "formation": "V・A-thường / N + じゃないかな",
+      "notes_vi": "Rất hay dùng khi thảo luận thoải mái với bạn bè, đồng nghiệp.",
+      "nuance_vi": "Nhẹ nhàng và lịch sự cảm tính hơn 〜と思う hay 〜じゃないか.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜じゃないか",
+        "〜と思う",
+        "〜かな / 〜かしら"
+      ],
+      "examples": [
+        {
+          "jp": "この方法のほうがいいんじゃないかな。",
+          "vi": "Tôi nghĩ cách này có lẽ tốt hơn nhỉ?",
+          "register": "casual"
+        },
+        {
+          "jp": "明日は晴れるんじゃないかな。",
+          "vi": "Chắc mai trời sẽ nắng thôi nhỉ.",
+          "register": "casual"
+        },
+        {
+          "jp": "もうそろそろ着くんじゃないかな。",
+          "vi": "Sắp đến nơi rồi có lẽ vậy nhỉ.",
+          "register": "casual"
+        }
+      ]
+    },
+    {
+      "id": 645,
+      "pattern": "〜やがる",
+      "pattern_kana": "やがる",
+      "jlpt_level": 1,
+      "short_meaning_vi": "cứ ngang nhiên ... (thô, khinh miệt)",
+      "explanation_vi": "Gắn sau gốc V-ます để thể hiện sự tức giận, khinh bỉ hoặc ngôn ngữ thô bạo trong manga/đời sống.",
+      "formation": "V-ます bỏ ます + やがる",
+      "notes_vi": "Rất thường gặp trong manga, phim hành động và khẩu ngữ đường phố.",
+      "nuance_vi": "Hoàn toàn không dùng trong giao tiếp lịch sự; hiểu sắc thái giúp đọc hiểu phim/truyện chuẩn xác.",
+      "register_tag": "colloquial",
+      "related_patterns": [
+        "〜え / 〜ろ",
+        "〜くせに",
+        "〜な（prohibition）"
+      ],
+      "examples": [
+        {
+          "jp": "あいつ、勝手に食べやがった！",
+          "vi": "Hắn ta dám tự tiện ăn mất rồi!",
+          "register": "casual"
+        },
+        {
+          "jp": "よくも嘘をつきやがったな。",
+          "vi": "Mày dám nói dối tao à.",
+          "register": "casual"
+        },
+        {
+          "jp": "こんな時に雨まで降りやがって。",
+          "vi": "Đúng lúc này trời lại còn đổ mưa nữa chứ.",
+          "register": "casual"
+        }
+      ]
+    },
+    {
+      "id": 646,
+      "pattern": "〜がちだ / 〜がちの",
+      "pattern_kana": "がちだ",
+      "jlpt_level": 3,
+      "short_meaning_vi": "hay bị / dễ rơi vào (trạng thái)",
+      "explanation_vi": "Nhấn mạnh xu hướng lặp đi lặp lại điều không mong muốn.",
+      "formation": "V-ます bỏ ます / N + がちだ・がちの + N",
+      "notes_vi": "Thường thấy trong cụm 留守がち, 忘れがち, 遅れがち.",
+      "nuance_vi": "Khác với 〜っぽい (vẻ ngoài/tính chất tức thời).",
+      "register_tag": "written",
+      "related_patterns": [
+        "〜がち",
+        "〜気味",
+        "〜っぽい"
+      ],
+      "examples": [
+        {
+          "jp": "冬は体調を崩しがちだ。",
+          "vi": "Mùa đông rất dễ bị ốm.",
+          "register": "written"
+        },
+        {
+          "jp": "最近は外食がちになっている。",
+          "vi": "Dạo gần đây tôi hay ăn ngoài suốt.",
+          "register": "daily"
+        },
+        {
+          "jp": "一人暮らしは野菜不足になりがちです。",
+          "vi": "Sống một mình rất dễ bị thiếu rau xanh.",
+          "register": "polite"
+        }
+      ]
+    },
+    {
+      "id": 647,
+      "pattern": "〜のかも",
+      "pattern_kana": "のかも",
+      "jlpt_level": 3,
+      "short_meaning_vi": "có lẽ là thế chăng (rút gọn của 〜のかもしれない)",
+      "explanation_vi": "Thể hiện phán đoán nhẹ nhàng, tự ngẫm nghĩ trong đời sống hằng ngày.",
+      "formation": "V・A-thường / N な + のかも（しれない）",
+      "notes_vi": "Dùng nhiều trong tin nhắn, hội thoại và nhật ký.",
+      "nuance_vi": "Ít cứng nhắc hơn 〜のかもしれない đầy đủ.",
+      "register_tag": "colloquial",
+      "related_patterns": [
+        "〜かもしれない",
+        "〜んじゃない",
+        "〜かな / 〜かしら"
+      ],
+      "examples": [
+        {
+          "jp": "言い方が少し悪かったのかも。",
+          "vi": "Có lẽ cách tôi nói hơi tệ chăng.",
+          "register": "casual"
+        },
+        {
+          "jp": "疲れているのかもしれないね / 疲れてるのかも。",
+          "vi": "Chắc là đang mệt rồi nhỉ.",
+          "register": "casual"
+        },
+        {
+          "jp": "実は待ってくれてたのかも。",
+          "vi": "Biết đâu thực ra họ đang đợi mình.",
+          "register": "casual"
+        }
+      ]
+    },
+    {
+      "id": 648,
+      "pattern": "〜ずにはおかない",
+      "pattern_kana": "ずにはおかない",
+      "jlpt_level": 1,
+      "short_meaning_vi": "nhất định sẽ khiến / chắc chắn không để yên",
+      "explanation_vi": "Khẳng định mạnh mẽ rằng một tác động tất yếu sẽ dẫn đến kết quả hoặc cảm xúc nào đó.",
+      "formation": "V-ない bỏ ない + ずにはおかない（する → せずにはおかない）",
+      "notes_vi": "Thường gặp trong văn viết, phê bình phim/sách và tin tức.",
+      "nuance_vi": "Mang tính tất yếu, cảm xúc mạnh hơn 〜に違いない.",
+      "register_tag": "literary",
+      "related_patterns": [
+        "〜ずに",
+        "〜に違いない",
+        "〜ないではおかない"
+      ],
+      "examples": [
+        {
+          "jp": "その演奏は聴く人を感動させずにはおかない。",
+          "vi": "Màn trình diễn đó chắc chắn sẽ khiến người nghe xúc động.",
+          "register": "written"
+        },
+        {
+          "jp": "この事件は社会に大きな影響を与えずにはおかない。",
+          "vi": "Vụ việc này nhất định sẽ tạo ảnh hưởng lớn lên xã hội.",
+          "register": "written"
+        },
+        {
+          "jp": "彼の誠実な態度は相手の心を動かさずにはおかなかった。",
+          "vi": "Thái độ chân thành của anh ấy đã lay động lòng người đối diện.",
+          "register": "literary"
+        }
+      ]
+    },
+    {
+      "id": 649,
+      "pattern": "〜ながらも",
+      "pattern_kana": "ながらも",
+      "jlpt_level": 2,
+      "short_meaning_vi": "tuy rằng ... nhưng vẫn",
+      "explanation_vi": "Biểu thị sự tương phản giữa hai trạng thái cùng tồn tại song song.",
+      "formation": "V-ます / A-い / A-な / N + ながらも",
+      "notes_vi": "Khác với 〜ながら (chỉ hai hành động cùng lúc).",
+      "nuance_vi": "Sắc thái nhượng bộ trang nhã, thường dùng trong lời xin lỗi hoặc khen ngợi.",
+      "register_tag": "written",
+      "related_patterns": [
+        "〜ながら（while）",
+        "〜とはいえ",
+        "〜のに（although）"
+      ],
+      "examples": [
+        {
+          "jp": "狭いながらも、住みやすい部屋です。",
+          "vi": "Tuy hơi chật nhưng là căn phòng dễ ở.",
+          "register": "polite"
+        },
+        {
+          "jp": "残念ながらも、今回は見送ります。",
+          "vi": "Tuy rất tiếc nhưng lần này xin phép gác lại.",
+          "register": "polite"
+        },
+        {
+          "jp": "知りながらも黙っていた。",
+          "vi": "Dù biết nhưng vẫn giữ im lặng.",
+          "register": "written"
+        }
+      ]
+    },
+    {
+      "id": 650,
+      "pattern": "〜てみせる",
+      "pattern_kana": "てみせる",
+      "jlpt_level": 2,
+      "short_meaning_vi": "nhất định sẽ làm cho thấy (quyết tâm)",
+      "explanation_vi": "Thể hiện quyết tâm mạnh mẽ thực hiện một việc để chứng minh cho người khác thấy.",
+      "formation": "V-て + みせる",
+      "notes_vi": "Hoàn toàn khác với 〜てみる (làm thử xem sao).",
+      "nuance_vi": "Có thể dùng khi tự khích lệ bản thân hoặc tuyên bố dứt khoát.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜てみる",
+        "〜ようとする",
+        "〜てやる"
+      ],
+      "examples": [
+        {
+          "jp": "次の試験、絶対合格してみせる。",
+          "vi": "Kỳ thi tới tôi nhất định sẽ đỗ cho xem!",
+          "register": "casual"
+        },
+        {
+          "jp": "いつか自分の店を開いてみせます。",
+          "vi": "Một ngày nào đó tôi sẽ mở cửa hàng của riêng mình.",
+          "register": "polite"
+        },
+        {
+          "jp": "やってみせるからよく見ていて。",
+          "vi": "Tôi làm mẫu cho xem nên nhìn kỹ nhé.",
+          "register": "casual"
+        }
+      ]
+    },
+    {
+      "id": 651,
+      "pattern": "〜たらきりがない",
+      "pattern_kana": "たらきりがない",
+      "jlpt_level": 2,
+      "short_meaning_vi": "nếu mà ... thì biết bao giờ mới hết",
+      "explanation_vi": "Diễn tả một chuỗi sự việc nếu cứ liệt kê/lo lắng/làm theo sẽ kéo dài vô tận.",
+      "formation": "V-た / A-かった / N だった + らきりがない",
+      "notes_vi": "Rất tự nhiên trong văn nói và viết đời thường.",
+      "nuance_vi": "Mang sắc thái bất lực nhẹ, khuyên nên dừng lại đúng lúc.",
+      "register_tag": "spoken",
+      "related_patterns": [
+        "〜ても / 〜でも",
+        "〜ばかり",
+        "〜だらけ"
+      ],
+      "examples": [
+        {
+          "jp": "細かいことを気にしたらきりがないよ。",
+          "vi": "Để ý mấy chuyện nhỏ nhặt thì biết bao giờ cho hết.",
+          "register": "casual"
+        },
+        {
+          "jp": "欲しいものを挙げたらきりがない。",
+          "vi": "Kể hết những thứ muốn mua thì kể cả ngày không hết.",
+          "register": "daily"
+        },
+        {
+          "jp": "心配しだしたらきりがないので寝ます。",
+          "vi": "Bắt đầu lo lắng thì chẳng biết bao giờ dừng nên tôi đi ngủ đây.",
+          "register": "polite"
+        }
+      ]
+    },
+    {
+      "id": 652,
+      "pattern": "〜たものだ",
+      "pattern_kana": "たものだ",
+      "jlpt_level": 2,
+      "short_meaning_vi": "ngày xưa thường hay ... (hoài niệm)",
+      "explanation_vi": "Nhớ lại thói quen hoặc kỷ niệm đẹp diễn ra thường xuyên trong quá khứ.",
+      "formation": "V-た + ものだ",
+      "notes_vi": "Khác với 〜たことがある (chỉ trải nghiệm từng xảy ra một lần).",
+      "nuance_vi": "Giọng điệu bồi hồi, hoài niệm quá khứ xa.",
+      "register_tag": "written",
+      "related_patterns": [
+        "〜たことがある",
+        "〜ものだ",
+        "〜ことがある"
+      ],
+      "examples": [
+        {
+          "jp": "子どもの頃はよく川で泳いだものだ。",
+          "vi": "Hồi nhỏ tôi thường hay bơi ở sông lắm.",
+          "register": "written"
+        },
+        {
+          "jp": "学生時代は毎晩遅くまで話したものだ。",
+          "vi": "Thời sinh viên tối nào cũng nói chuyện đến khuya.",
+          "register": "daily"
+        },
+        {
+          "jp": "昔はこの辺りも静かだったものだ。",
+          "vi": "Ngày xưa quanh đây yên tĩnh lắm đấy.",
+          "register": "written"
+        }
+      ]
+    },
+    {
+      "id": 653,
+      "pattern": "〜ならいざしらず",
+      "pattern_kana": "ならいざしらず",
+      "jlpt_level": 1,
+      "short_meaning_vi": "nếu là ... thì còn dễ hiểu, đằng này",
+      "explanation_vi": "So sánh tương phản: trường hợp A thì tạm chấp nhận, nhưng trường hợp B thì thật khó tin/không chấp nhận được.",
+      "formation": "N / V・A-thường + ならいざしらず",
+      "notes_vi": "Thường dùng trong bình luận phê phán sắc sảo.",
+      "nuance_vi": "Trang trọng và mang tính nhấn mạnh tương phản rất cao.",
+      "register_tag": "literary",
+      "related_patterns": [
+        "〜なら",
+        "〜にしても",
+        "〜くせに"
+      ],
+      "examples": [
+        {
+          "jp": "子どもならいざしらず、大人がそれでは困る。",
+          "vi": "Trẻ con thì còn chấp nhận được, người lớn thế thì thật khó coi.",
+          "register": "written"
+        },
+        {
+          "jp": "初心者ならいざしらず、プロがそんなミスをするとは。",
+          "vi": "Người mới thì còn nói làm gì, dân chuyên mà phạm lỗi thế.",
+          "register": "written"
+        },
+        {
+          "jp": "昔ならいざしらず、今では誰でもネットで調べられる。",
+          "vi": "Ngày xưa thì khác, chứ giờ ai cũng tra mạng được.",
+          "register": "written"
+        }
+      ]
+    },
+    {
+      "id": 654,
+      "pattern": "〜ともあれ",
+      "pattern_kana": "ともあれ",
+      "jlpt_level": 1,
+      "short_meaning_vi": "dù sao đi nữa / gác chuyện đó qua một bên",
+      "explanation_vi": "Tạm gác các yếu tố khác sang một bên để nhấn mạnh điều quan trọng nhất.",
+      "formation": "N / 疑問詞 + はともあれ / ともあれ",
+      "notes_vi": "Văn phong thuyết trình, viết luận và tin tức.",
+      "nuance_vi": "Trang trọng hơn とにかく / ともかく.",
+      "register_tag": "written",
+      "related_patterns": [
+        "〜にしても",
+        "〜としても",
+        "〜ものの"
+      ],
+      "examples": [
+        {
+          "jp": "結果はともあれ、全力でやったことに価値がある。",
+          "vi": "Kết quả ra sao hãy gác lại, làm hết sức mới đáng quý.",
+          "register": "written"
+        },
+        {
+          "jp": "何はともあれ、無事で本当によかった。",
+          "vi": "Dù sao đi nữa, bình an là tốt quá rồi.",
+          "register": "polite"
+        },
+        {
+          "jp": "理由はともあれ、遅刻はよくない。",
+          "vi": "Lý do gì đi nữa, đi trễ vẫn không tốt.",
+          "register": "written"
+        }
+      ]
+    },
+    {
+      "id": 655,
+      "pattern": "〜っていう",
+      "pattern_kana": "っていう",
+      "jlpt_level": 4,
+      "short_meaning_vi": "tên là / gọi là / nghe bảo là (khẩu ngữ)",
+      "explanation_vi": "Dạng rút gọn tự nhiên trong văn nói của 〜という / 〜と言う.",
+      "formation": "N / V・A-thường + っていう + N",
+      "notes_vi": "Dùng rất thường xuyên khi giới thiệu tên gọi, khái niệm hoặc trích dẫn câu nói.",
+      "nuance_vi": "Thân mật hơn 〜という; có thể kết hợp với 〜っていうか để sửa lời mềm mại.",
+      "register_tag": "colloquial",
+      "related_patterns": [
+        "〜という（named）",
+        "〜っていうか",
+        "〜って"
+      ],
+      "examples": [
+        {
+          "jp": "田中っていう人から電話があったよ。",
+          "vi": "Có điện thoại từ người tên là Tanaka đấy.",
+          "register": "casual"
+        },
+        {
+          "jp": "これ、何っていう食べ物？",
+          "vi": "Món này gọi là món gì vậy?",
+          "register": "casual"
+        },
+        {
+          "jp": "明日は休みっていう話だよ。",
+          "vi": "Nghe bảo ngày mai được nghỉ đấy.",
+          "register": "casual"
+        }
+      ]
+    }
+  ]
+}

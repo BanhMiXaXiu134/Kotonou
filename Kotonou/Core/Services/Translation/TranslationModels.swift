@@ -35,6 +35,7 @@ public enum TranslationEnginePreference: String, CaseIterable, Identifiable, Cod
     case geminiFlashLite
     case geminiFlash
     case gemma4
+    case customModel
 
     public var id: String { rawValue }
 
@@ -44,9 +45,10 @@ public enum TranslationEnginePreference: String, CaseIterable, Identifiable, Cod
         case .appleIntelligence: return "Apple Intelligence"
         case .googleOnline: return "Google Translate"
         case .appleOffline: return "Apple Offline"
-        case .geminiFlashLite: return "Gemini 3.5 Flash-Lite"
-        case .geminiFlash: return "Gemini 3.8 Flash"
-        case .gemma4: return "Gemma 4"
+        case .geminiFlashLite: return "AI Nhanh"
+        case .geminiFlash: return "AI Chuyên sâu"
+        case .gemma4: return "Gemma"
+        case .customModel: return "Model tuỳ chỉnh"
         }
     }
 
@@ -58,7 +60,8 @@ public enum TranslationEnginePreference: String, CaseIterable, Identifiable, Cod
         case .appleOffline: return "Ngoại tuyến 100%"
         case .geminiFlashLite: return "Google AI • Siêu nhanh"
         case .geminiFlash: return "Google AI • Cân bằng"
-        case .gemma4: return "Google AI • Mở"
+        case .gemma4: return "Google AI • Mô hình mở"
+        case .customModel: return "Google AI • Tự chọn"
         }
     }
 
@@ -68,9 +71,10 @@ public enum TranslationEnginePreference: String, CaseIterable, Identifiable, Cod
         case .appleIntelligence: return "Apple AI"
         case .googleOnline: return "Google"
         case .appleOffline: return "Apple Offline"
-        case .geminiFlashLite: return "Flash-Lite"
-        case .geminiFlash: return "Gemini 3.8"
-        case .gemma4: return "Gemma 4"
+        case .geminiFlashLite: return "AI Nhanh"
+        case .geminiFlash: return "AI Chuyên sâu"
+        case .gemma4: return "Gemma"
+        case .customModel: return "Tuỳ chỉnh"
         }
     }
 
@@ -80,13 +84,13 @@ public enum TranslationEnginePreference: String, CaseIterable, Identifiable, Cod
         case .appleIntelligence: return "cpu"
         case .googleOnline: return "globe"
         case .appleOffline: return "iphone"
-        case .geminiFlashLite, .geminiFlash, .gemma4: return "sparkles"
+        case .geminiFlashLite, .geminiFlash, .gemma4, .customModel: return "sparkles"
         }
     }
 
     public var isCloudAI: Bool {
         switch self {
-        case .geminiFlashLite, .geminiFlash, .gemma4:
+        case .geminiFlashLite, .geminiFlash, .gemma4, .customModel:
             return true
         case .auto, .appleIntelligence, .googleOnline, .appleOffline:
             return false
@@ -102,12 +106,28 @@ public enum TranslationEnginePreference: String, CaseIterable, Identifiable, Cod
         }
     }
 
-    public var defaultCloudModelID: String? {
+    public var tier: GeminiModelTier? {
         switch self {
-        case .geminiFlashLite: return "gemini-3.5-flash-lite"
-        case .geminiFlash: return "gemini-3.8-flash"
-        case .gemma4: return "gemma-4-31b-it"
+        case .geminiFlashLite: return .fast
+        case .geminiFlash: return .balanced
+        case .gemma4: return .open
         default: return nil
+        }
+    }
+
+    public var defaultCloudModelID: String? {
+        tier?.defaultFallbackModelID
+    }
+
+    public func resolvedDisplayLabel(configStore: GeminiConfigStore) -> String {
+        switch self {
+        case .geminiFlashLite, .geminiFlash, .gemma4:
+            return "\(title) (\(configStore.resolvedModelID(for: self)))"
+        case .customModel:
+            let resolved = configStore.resolvedModelID(for: .customModel)
+            return "\(title) (\(resolved))"
+        case .auto, .appleIntelligence, .googleOnline, .appleOffline:
+            return title
         }
     }
 
@@ -123,6 +143,7 @@ public enum TranslationEnginePreference: String, CaseIterable, Identifiable, Cod
         case .appleOffline: return .appleOffline
         case .geminiFlash: return .geminiFlash
         case .gemma4: return .gemma4
+        case .customModel: return .customCloudAI
         }
     }
 
@@ -149,12 +170,28 @@ public enum TranslationEngineSource: String, Codable, Sendable, Equatable {
         switch self {
         case .cache: return "Cache"
         case .appleIntelligence: return "Apple Intelligence"
-        case .geminiFlashLite: return "Gemini 3.5 Flash-Lite"
-        case .geminiFlash: return "Gemini 3.8 Flash"
-        case .gemma4: return "Gemma 4"
+        case .geminiFlashLite: return "AI Nhanh"
+        case .geminiFlash: return "AI Chuyên sâu"
+        case .gemma4: return "Gemma"
         case .customCloudAI: return "Google AI"
         case .googleOnline: return "Google Online"
         case .appleOffline: return "Apple Offline"
+        }
+    }
+
+    public func badgeLabel(modelID: String?) -> String {
+        guard isCloudAI, let modelID = modelID?.trimmingCharacters(in: .whitespacesAndNewlines), !modelID.isEmpty else {
+            return badgeLabel
+        }
+        return "\(badgeLabel) (\(modelID))"
+    }
+
+    public var isCloudAI: Bool {
+        switch self {
+        case .geminiFlashLite, .geminiFlash, .gemma4, .customCloudAI:
+            return true
+        case .cache, .appleIntelligence, .googleOnline, .appleOffline:
+            return false
         }
     }
 
@@ -168,15 +205,15 @@ public enum TranslationEngineSource: String, Codable, Sendable, Equatable {
     }
 
     public static func from(modelID: String) -> TranslationEngineSource {
-        let lower = modelID.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        if lower == "gemini-3.5-flash-lite" {
-            return .geminiFlashLite
-        }
-        if lower == "gemini-3.8-flash" {
-            return .geminiFlash
-        }
+        let lower = GeminiConfigStore.normalizeModelID(modelID).lowercased()
         if lower.contains("gemma") {
             return .gemma4
+        }
+        if lower.contains("flash-lite") || lower.contains("flash_lite") || lower.contains("lite") {
+            return .geminiFlashLite
+        }
+        if lower.contains("flash") || lower.contains("pro") {
+            return .geminiFlash
         }
         return .customCloudAI
     }
@@ -187,17 +224,20 @@ public struct SentenceTranslationResult: Codable, Sendable, Equatable {
     public let naturalnessNote: String?
     public let register: String?
     public let source: TranslationEngineSource
+    public let modelID: String?
 
     public init(
         translatedText: String,
         naturalnessNote: String? = nil,
         register: String? = nil,
-        source: TranslationEngineSource
+        source: TranslationEngineSource,
+        modelID: String? = nil
     ) {
         self.translatedText = translatedText
         self.naturalnessNote = naturalnessNote
         self.register = register
         self.source = source
+        self.modelID = modelID
     }
 }
 

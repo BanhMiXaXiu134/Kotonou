@@ -19,8 +19,8 @@ private actor InFlightTaskCoalescer<Value: Sendable> {
 }
 
 /// Unified multi-engine translation router supporting `.auto` cascading and pinned engines
-/// (`Apple Intelligence`, `Google Translate`, `Apple Offline`, `Gemini 3.5 Flash-Lite`, `Gemini 3.8 Flash`, `Gemma 4`),
-/// with per-engine disk/LRU cache isolation and concurrent request coalescing.
+/// (`Apple Intelligence`, `Google Translate`, `Apple Offline`, dynamic `AI Nhanh`, `AI Chuyên sâu`, `Gemma`, `customModel`),
+/// backed by `TranslationProviderRegistry`, per-engine disk/LRU cache isolation, and concurrent request coalescing.
 public final class TranslationRouter: Sendable {
     private static let logger = Logger(subsystem: "com.kotonou.app", category: "Translation")
     private static let usageLogger = Logger(subsystem: "com.kotonou.app", category: "GeminiUsage")
@@ -31,6 +31,7 @@ public final class TranslationRouter: Sendable {
     private let appleFoundation: any AppleFoundationTranslating
     private let configStore: GeminiConfigStore
     private let reachability: any NetworkConnectivityProviding
+    private let registry: TranslationProviderRegistry
 
     private let sentenceCoalescer = InFlightTaskCoalescer<TranslationRouteOutcome<SentenceTranslationResult>>()
     private let grammarCoalescer = InFlightTaskCoalescer<TranslationRouteOutcome<CachedGrammarTranslation>>()
@@ -41,7 +42,8 @@ public final class TranslationRouter: Sendable {
         google: any GoogleTranslating,
         appleFoundation: any AppleFoundationTranslating = AppleFoundationTranslationClient(),
         configStore: GeminiConfigStore = GeminiConfigStore(),
-        reachability: any NetworkConnectivityProviding
+        reachability: any NetworkConnectivityProviding,
+        registry: TranslationProviderRegistry? = nil
     ) {
         self.cache = cache
         self.gemini = gemini
@@ -49,6 +51,12 @@ public final class TranslationRouter: Sendable {
         self.appleFoundation = appleFoundation
         self.configStore = configStore
         self.reachability = reachability
+        self.registry = registry ?? TranslationProviderRegistry(providers: [
+            AppleIntelligenceTranslationProvider(client: appleFoundation),
+            GoogleOnlineTranslationProvider(client: google, reachability: reachability),
+            AppleOfflineTranslationProvider(),
+            GoogleAITranslationProvider(client: gemini, configStore: configStore, reachability: reachability)
+        ])
     }
 
     public static func normalizeText(_ raw: String) -> String {
@@ -85,72 +93,42 @@ public final class TranslationRouter: Sendable {
                 return .resolved(hit.value, source: .cache)
             }
 
-            switch preference {
-            case .auto:
+            if preference == .auto {
                 return await self.routeSentenceAuto(trimmed: trimmed, direction: direction, allowGemini: allowGemini, cacheKey: key)
+            }
 
-            case .appleIntelligence:
-                guard self.appleFoundation.isAvailable else {
-                    return .failed(
-                        reason: self.appleFoundation.unavailabilityReason ?? "Apple Intelligence chưa sẵn sàng trên thiết bị.",
-                        canFallbackToFree: true
-                    )
-                }
-                do {
-                    let result = try await self.appleFoundation.translateSentence(text: trimmed, direction: direction)
-                    await self.cache.set(result, source: .appleIntelligence, for: key)
-                    return .resolved(result, source: .appleIntelligence)
-                } catch {
-                    return .failed(reason: error.localizedDescription, canFallbackToFree: true)
-                }
-
-            case .googleOnline:
-                let online = await self.reachability.currentIsConnected()
-                guard online else {
-                    return .failed(reason: "Không có kết nối mạng để dùng Google Translate.", canFallbackToFree: true)
-                }
-                do {
-                    let out = try await self.google.translate(
-                        text: trimmed,
-                        source: direction.sourceCode,
-                        target: direction.targetCode
-                    )
-                    let result = SentenceTranslationResult(translatedText: out, source: .googleOnline)
-                    await self.cache.set(result, source: .googleOnline, for: key)
-                    return .resolved(result, source: .googleOnline)
-                } catch {
-                    return .failed(reason: "Google Translate lỗi: \(error.localizedDescription)", canFallbackToFree: true)
-                }
-
-            case .appleOffline:
+            if preference == .appleOffline {
                 return .requiresOfflineBridge(reason: "Đang sử dụng Apple Offline trên thiết bị.")
+            }
 
-            case .geminiFlashLite, .geminiFlash, .gemma4:
-                guard allowGemini else {
-                    return await self.routeSentenceGoogleOrOffline(trimmed: trimmed, direction: direction, cacheKey: key)
-                }
-                guard self.gemini.isConfigured else {
-                    return .failed(
-                        reason: "Chưa nhập khoá API Google AI Studio trong Cài đặt để dùng \(preference.title).",
-                        canFallbackToFree: true
-                    )
-                }
-                let online = await self.reachability.currentIsConnected()
-                guard online else {
-                    return .failed(
-                        reason: "Không có kết nối mạng để gọi \(preference.title).",
-                        canFallbackToFree: true
-                    )
-                }
-                let modelID = self.configStore.resolvedModelID(for: preference)
-                do {
-                    let result = try await self.gemini.translateSentence(text: trimmed, direction: direction, modelID: modelID)
-                    await self.cache.set(result, source: result.source, for: key)
-                    return .resolved(result, source: result.source)
-                } catch {
-                    Self.logger.notice("Pinned cloud AI (\(modelID, privacy: .public)) failed: \(error.localizedDescription, privacy: .public)")
-                    return .failed(reason: "\(preference.title): \(error.localizedDescription)", canFallbackToFree: true)
-                }
+            if preference.isCloudAI && !allowGemini {
+                return await self.routeSentenceGoogleOrOffline(trimmed: trimmed, direction: direction, cacheKey: key)
+            }
+
+            guard let provider = self.registry.provider(for: preference) else {
+                return .failed(reason: "Không tìm thấy bộ dịch phù hợp cho \(preference.title).", canFallbackToFree: true)
+            }
+
+            switch await provider.availability() {
+            case .available:
+                break
+            case .unavailable(let reason):
+                let detail = preference.isCloudAI
+                    ? "\(reason) (\(preference.title))"
+                    : reason
+                return .failed(reason: detail, canFallbackToFree: true)
+            case .requiresOfflineBridge(let reason):
+                return .requiresOfflineBridge(reason: reason)
+            }
+
+            let targetModelID: String? = preference.isCloudAI ? self.configStore.resolvedModelID(for: preference) : nil
+            do {
+                let result = try await provider.translateSentence(text: trimmed, direction: direction, modelID: targetModelID)
+                await self.cache.set(result, source: result.source, for: key)
+                return .resolved(result, source: result.source)
+            } catch {
+                Self.logger.notice("Pinned provider (\(provider.id, privacy: .public)) failed: \(error.localizedDescription, privacy: .private)")
+                return .failed(reason: "\(preference.title): \(error.localizedDescription)", canFallbackToFree: true)
             }
         }
     }
@@ -163,27 +141,26 @@ public final class TranslationRouter: Sendable {
     ) async -> TranslationRouteOutcome<SentenceTranslationResult> {
         let online = await reachability.currentIsConnected()
 
-        if online && allowGemini && gemini.isConfigured {
+        if online && allowGemini, let aiProvider = registry.provider(id: "google-ai"),
+           case .available = await aiProvider.availability() {
+            let autoModelID = configStore.resolvedModelID(for: .auto)
             do {
-                let result = try await gemini.translateSentence(
-                    text: trimmed,
-                    direction: direction,
-                    modelID: GeminiConfigStore.defaultModel
-                )
+                let result = try await aiProvider.translateSentence(text: trimmed, direction: direction, modelID: autoModelID)
                 await cache.set(result, source: result.source, for: cacheKey)
                 return .resolved(result, source: result.source)
             } catch {
-                Self.logger.notice("Auto Gemini fallback: \(error.localizedDescription, privacy: .public)")
+                Self.logger.notice("Auto Google AI fallback: \(error.localizedDescription, privacy: .private)")
             }
         }
 
-        if appleFoundation.isAvailable {
+        if let appleProvider = registry.provider(id: "apple-intelligence"),
+           case .available = await appleProvider.availability() {
             do {
-                let result = try await appleFoundation.translateSentence(text: trimmed, direction: direction)
+                let result = try await appleProvider.translateSentence(text: trimmed, direction: direction, modelID: nil)
                 await cache.set(result, source: .appleIntelligence, for: cacheKey)
                 return .resolved(result, source: .appleIntelligence)
             } catch {
-                Self.logger.notice("Auto Apple Intelligence fallback -> Google: \(error.localizedDescription, privacy: .public)")
+                Self.logger.notice("Auto Apple Intelligence fallback -> Google: \(error.localizedDescription, privacy: .private)")
             }
         }
 
@@ -199,22 +176,15 @@ public final class TranslationRouter: Sendable {
         direction: TranslateDirection,
         cacheKey: TranslationCacheKey
     ) async -> TranslationRouteOutcome<SentenceTranslationResult> {
+        guard let googleProvider = registry.provider(id: "google-online") else {
+            return .requiresOfflineBridge(reason: "Không có dịch vụ Google Translate.")
+        }
         do {
-            let textOut = try await google.translate(
-                text: trimmed,
-                source: direction.sourceCode,
-                target: direction.targetCode
-            )
-            let result = SentenceTranslationResult(
-                translatedText: textOut,
-                naturalnessNote: nil,
-                register: nil,
-                source: .googleOnline
-            )
+            let result = try await googleProvider.translateSentence(text: trimmed, direction: direction, modelID: nil)
             await cache.set(result, source: .googleOnline, for: cacheKey)
             return .resolved(result, source: .googleOnline)
         } catch {
-            Self.logger.error("Google sentence tier failed -> Offline bridge: \(error.localizedDescription, privacy: .public)")
+            Self.logger.error("Google sentence tier failed -> Offline bridge: \(error.localizedDescription, privacy: .private)")
             return .requiresOfflineBridge(reason: error.localizedDescription)
         }
     }
@@ -269,58 +239,39 @@ public final class TranslationRouter: Sendable {
                 return .resolved(hit.value, source: .cache)
             }
 
-            switch preference {
-            case .auto:
+            if preference == .auto {
                 return await self.routeGrammarAuto(entry: entry, examples: examples, allowGemini: allowGemini, cacheKey: key)
+            }
 
-            case .appleIntelligence:
-                guard self.appleFoundation.isAvailable else {
-                    return .failed(
-                        reason: self.appleFoundation.unavailabilityReason ?? "Apple Intelligence chưa sẵn sàng.",
-                        canFallbackToFree: true
-                    )
-                }
-                do {
-                    let full = try await self.appleFoundation.translateGrammarFull(entry: entry, examples: examples)
-                    await self.cache.set(full, source: .appleIntelligence, for: key)
-                    return .resolved(full, source: .appleIntelligence)
-                } catch {
-                    return .failed(reason: error.localizedDescription, canFallbackToFree: true)
-                }
-
-            case .googleOnline:
-                let online = await self.reachability.currentIsConnected()
-                guard online else {
-                    return .failed(reason: "Không có kết nối mạng để dùng Google Translate.", canFallbackToFree: true)
-                }
-                return await self.routeGrammarGoogle(entry: entry, examples: examples, cacheKey: key, reportFailureInsteadOfOffline: true)
-
-            case .appleOffline:
+            if preference == .appleOffline {
                 return .requiresOfflineBridge(reason: "Đang sử dụng Apple Offline.")
+            }
 
-            case .geminiFlashLite, .geminiFlash, .gemma4:
-                guard allowGemini else {
-                    return await self.routeGrammarGoogle(entry: entry, examples: examples, cacheKey: key, reportFailureInsteadOfOffline: false)
-                }
-                guard self.gemini.isConfigured else {
-                    return .failed(
-                        reason: "Chưa nhập khoá API Google AI Studio trong Cài đặt để dùng \(preference.title).",
-                        canFallbackToFree: true
-                    )
-                }
-                let online = await self.reachability.currentIsConnected()
-                guard online else {
-                    return .failed(reason: "Không có kết nối mạng để gọi \(preference.title).", canFallbackToFree: true)
-                }
-                let modelID = self.configStore.resolvedModelID(for: preference)
-                do {
-                    let full = try await self.gemini.translateGrammarFull(entry: entry, examples: examples, modelID: modelID)
-                    let resolvedSource = full.engineSource ?? preference.engineSource
-                    await self.cache.set(full, source: resolvedSource, for: key)
-                    return .resolved(full, source: resolvedSource)
-                } catch {
-                    return .failed(reason: "\(preference.title): \(error.localizedDescription)", canFallbackToFree: true)
-                }
+            if preference.isCloudAI && !allowGemini {
+                return await self.routeGrammarGoogle(entry: entry, examples: examples, cacheKey: key, reportFailureInsteadOfOffline: false)
+            }
+
+            guard let provider = self.registry.provider(for: preference) else {
+                return .failed(reason: "Không tìm thấy bộ dịch phù hợp cho \(preference.title).", canFallbackToFree: true)
+            }
+
+            switch await provider.availability() {
+            case .available:
+                break
+            case .unavailable(let reason):
+                return .failed(reason: reason, canFallbackToFree: true)
+            case .requiresOfflineBridge(let reason):
+                return .requiresOfflineBridge(reason: reason)
+            }
+
+            let targetModelID: String? = preference.isCloudAI ? self.configStore.resolvedModelID(for: preference) : nil
+            do {
+                let full = try await provider.translateGrammarFull(entry: entry, examples: examples, modelID: targetModelID)
+                let resolvedSource = full.engineSource ?? preference.engineSource
+                await self.cache.set(full, source: resolvedSource, for: key)
+                return .resolved(full, source: resolvedSource)
+            } catch {
+                return .failed(reason: "\(preference.title): \(error.localizedDescription)", canFallbackToFree: true)
             }
         }
     }
@@ -333,28 +284,27 @@ public final class TranslationRouter: Sendable {
     ) async -> TranslationRouteOutcome<CachedGrammarTranslation> {
         let online = await reachability.currentIsConnected()
 
-        if online && allowGemini && gemini.isConfigured {
+        if online && allowGemini, let aiProvider = registry.provider(id: "google-ai"),
+           case .available = await aiProvider.availability() {
+            let autoModelID = configStore.resolvedModelID(for: .auto)
             do {
-                let full = try await gemini.translateGrammarFull(
-                    entry: entry,
-                    examples: examples,
-                    modelID: GeminiConfigStore.defaultModel
-                )
-                let src = full.engineSource ?? .geminiFlashLite
+                let full = try await aiProvider.translateGrammarFull(entry: entry, examples: examples, modelID: autoModelID)
+                let src = full.engineSource ?? TranslationEngineSource.from(modelID: autoModelID)
                 await cache.set(full, source: src, for: cacheKey)
                 return .resolved(full, source: src)
             } catch {
-                Self.logger.notice("Auto Gemini grammar fallback: \(error.localizedDescription, privacy: .public)")
+                Self.logger.notice("Auto Google AI grammar fallback: \(error.localizedDescription, privacy: .private)")
             }
         }
 
-        if appleFoundation.isAvailable && !online {
+        if !online, let appleProvider = registry.provider(id: "apple-intelligence"),
+           case .available = await appleProvider.availability() {
             do {
-                let full = try await appleFoundation.translateGrammarFull(entry: entry, examples: examples)
+                let full = try await appleProvider.translateGrammarFull(entry: entry, examples: examples, modelID: nil)
                 await cache.set(full, source: .appleIntelligence, for: cacheKey)
                 return .resolved(full, source: .appleIntelligence)
             } catch {
-                Self.logger.notice("Auto Apple Intelligence grammar fallback: \(error.localizedDescription, privacy: .public)")
+                Self.logger.notice("Auto Apple Intelligence grammar fallback: \(error.localizedDescription, privacy: .private)")
             }
         }
 
@@ -371,64 +321,15 @@ public final class TranslationRouter: Sendable {
         cacheKey: TranslationCacheKey,
         reportFailureInsteadOfOffline: Bool
     ) async -> TranslationRouteOutcome<CachedGrammarTranslation> {
+        guard let googleProvider = registry.provider(id: "google-online") else {
+            return .requiresOfflineBridge(reason: "Không có dịch vụ Google Translate.")
+        }
         do {
-            var fieldKeys: [String] = []
-            var textsToTranslate: [String] = []
-
-            func enqueue(_ k: String, _ raw: String, forceInclude: Bool = false) {
-                let clean = VocabEntry.stripEnglishMarker(raw).trimmingCharacters(in: .whitespacesAndNewlines)
-                guard !clean.isEmpty else { return }
-                if forceInclude || GrammarTranslationService.formationHasEnglishTokens(raw) && k == "formation"
-                    || GrammarTranslationService.isPredominantlyEnglish(raw) {
-                    fieldKeys.append(k)
-                    textsToTranslate.append(clean)
-                }
-            }
-
-            enqueue("short", entry.shortMeaningVi)
-            enqueue("formation", entry.formation, forceInclude: GrammarTranslationService.formationHasEnglishTokens(entry.formation))
-            enqueue("exp", entry.explanationVi)
-            enqueue("notes", entry.notesVi)
-            for ex in examples {
-                enqueue("ex:\(ex.id)", ex.viText)
-            }
-
-            var shortVi = VocabEntry.stripEnglishMarker(entry.shortMeaningVi).trimmingCharacters(in: .whitespacesAndNewlines)
-            var formVi = entry.formation.trimmingCharacters(in: .whitespacesAndNewlines)
-            var expVi = VocabEntry.stripEnglishMarker(entry.explanationVi).trimmingCharacters(in: .whitespacesAndNewlines)
-            var notesVi = VocabEntry.stripEnglishMarker(entry.notesVi).trimmingCharacters(in: .whitespacesAndNewlines)
-            var exMap: [Int64: String] = [:]
-
-            if !textsToTranslate.isEmpty {
-                let translated = try await google.translateBatch(texts: textsToTranslate, source: "en", target: "vi")
-                for (idx, k) in fieldKeys.enumerated() where idx < translated.count {
-                    let val = translated[idx]
-                    if k == "short" {
-                        shortVi = val
-                    } else if k == "formation" {
-                        formVi = val
-                    } else if k == "exp" {
-                        expVi = val
-                    } else if k == "notes" {
-                        notesVi = val
-                    } else if k.hasPrefix("ex:"), let exID = Int64(k.dropFirst(3)) {
-                        exMap[exID] = val
-                    }
-                }
-            }
-
-            let full = CachedGrammarTranslation(
-                shortMeaningVi: shortVi,
-                explanationVi: expVi,
-                notesVi: notesVi,
-                exampleViByID: exMap,
-                formationVi: formVi,
-                engineSource: .googleOnline
-            )
+            let full = try await googleProvider.translateGrammarFull(entry: entry, examples: examples, modelID: nil)
             await cache.set(full, source: .googleOnline, for: cacheKey)
             return .resolved(full, source: .googleOnline)
         } catch {
-            Self.logger.error("Google grammar tier failed: \(error.localizedDescription, privacy: .public)")
+            Self.logger.error("Google grammar tier failed: \(error.localizedDescription, privacy: .private)")
             if reportFailureInsteadOfOffline {
                 return .failed(reason: error.localizedDescription, canFallbackToFree: true)
             }
@@ -461,11 +362,13 @@ public final class TranslationRouter: Sendable {
         vocabID: Int64,
         headword: String,
         englishText: String,
-        forceRefresh: Bool = false
+        forceRefresh: Bool = false,
+        allowGemini: Bool = true
     ) async -> TranslationRouteOutcome<String> {
         let key = TranslationCacheKey.vocabFallback(vocabID: vocabID)
+        let autoModel = configStore.resolvedModelID(for: .auto)
         if !forceRefresh, let hit = await cache.get(String.self, for: key) {
-            Self.usageLogger.info("[gloss] model=\(GeminiConfigStore.defaultModel, privacy: .public) status=200 prompt=0 output=0 thoughts=0 cached=true")
+            Self.usageLogger.info("[gloss] model=\(autoModel, privacy: .public) status=200 prompt=0 output=0 thoughts=0 cached=true")
             return .resolved(hit.value, source: .cache)
         }
 
@@ -475,17 +378,30 @@ public final class TranslationRouter: Sendable {
         }
 
         let online = await reachability.currentIsConnected()
-        guard online else {
+        if !online {
+            if appleFoundation.isAvailable {
+                do {
+                    let result = try await appleFoundation.translateVocabGloss(headword: headword, englishGloss: clean)
+                    let vi = result.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !vi.isEmpty {
+                        await cache.set(vi, source: .appleIntelligence, for: key)
+                        return .resolved(vi, source: .appleIntelligence)
+                    }
+                } catch {
+                    Self.logger.notice("Offline Apple Intelligence vocab gloss fallback: \(error.localizedDescription, privacy: .private)")
+                }
+            }
             return .requiresOfflineBridge(reason: "Đang ngoại tuyến.")
         }
 
-        if gemini.isConfigured {
+        if allowGemini && gemini.isConfigured {
             do {
-                let vi = try await gemini.translateEnglishGloss(clean, headword: headword, modelID: GeminiConfigStore.defaultModel)
-                await cache.set(vi, source: .geminiFlashLite, for: key)
-                return .resolved(vi, source: .geminiFlashLite)
+                let vi = try await gemini.translateEnglishGloss(clean, headword: headword, modelID: autoModel)
+                let src = TranslationEngineSource.from(modelID: autoModel)
+                await cache.set(vi, source: src, for: key)
+                return .resolved(vi, source: src)
             } catch {
-                Self.logger.notice("Gemini vocab gloss fallback -> Google: \(error.localizedDescription, privacy: .public)")
+                Self.logger.notice("Gemini vocab gloss fallback -> Google: \(error.localizedDescription, privacy: .private)")
             }
         }
 
@@ -546,91 +462,68 @@ public final class TranslationRouter: Sendable {
             return .resolved(hit.value, source: .cache)
         }
 
-        switch preference {
-        case .auto:
+        if preference == .auto {
             let online = await reachability.currentIsConnected()
-            if online && gemini.isConfigured {
+            if online, let aiProvider = registry.provider(id: "google-ai"),
+               case .available = await aiProvider.availability() {
+                let autoModelID = configStore.resolvedModelID(for: .auto)
                 do {
-                    let vi = try await gemini.translateExampleSentence(
-                        jpText: normalizedJP,
-                        englishText: cleanEN,
-                        modelID: GeminiConfigStore.defaultModel
-                    )
-                    await cache.set(vi, source: .geminiFlashLite, for: key)
-                    return .resolved(vi, source: .geminiFlashLite)
+                    let (vi, src) = try await aiProvider.translateExampleSentence(jpText: normalizedJP, englishText: cleanEN, modelID: autoModelID)
+                    await cache.set(vi, source: src, for: key)
+                    return .resolved(vi, source: src)
                 } catch {
-                    Self.logger.notice("Auto Gemini example fallback: \(error.localizedDescription, privacy: .public)")
+                    Self.logger.notice("Auto Google AI example fallback: \(error.localizedDescription, privacy: .private)")
                 }
             }
-            if appleFoundation.isAvailable {
+            if let appleProvider = registry.provider(id: "apple-intelligence"),
+               case .available = await appleProvider.availability() {
                 do {
-                    let vi = try await appleFoundation.translateExampleSentence(jpText: normalizedJP, englishText: cleanEN)
-                    await cache.set(vi, source: .appleIntelligence, for: key)
-                    return .resolved(vi, source: .appleIntelligence)
+                    let (vi, src) = try await appleProvider.translateExampleSentence(jpText: normalizedJP, englishText: cleanEN, modelID: nil)
+                    await cache.set(vi, source: src, for: key)
+                    return .resolved(vi, source: src)
                 } catch {
-                    Self.logger.notice("Auto Apple Intelligence example fallback: \(error.localizedDescription, privacy: .public)")
+                    Self.logger.notice("Auto Apple Intelligence example fallback: \(error.localizedDescription, privacy: .private)")
                 }
             }
             guard online else {
                 return .requiresOfflineBridge(reason: "Đang ngoại tuyến.")
             }
-            do {
-                let vi = try await google.translate(text: cleanEN, source: "en", target: "vi")
-                await cache.set(vi, source: .googleOnline, for: key)
-                return .resolved(vi, source: .googleOnline)
-            } catch {
-                return .requiresOfflineBridge(reason: error.localizedDescription)
-            }
-
-        case .appleIntelligence:
-            guard appleFoundation.isAvailable else {
-                return .failed(
-                    reason: appleFoundation.unavailabilityReason ?? "Apple Intelligence chưa sẵn sàng.",
-                    canFallbackToFree: true
-                )
+            guard let googleProvider = registry.provider(id: "google-online") else {
+                return .requiresOfflineBridge(reason: "Không có dịch vụ Google Translate.")
             }
             do {
-                let vi = try await appleFoundation.translateExampleSentence(jpText: normalizedJP, englishText: cleanEN)
-                await cache.set(vi, source: .appleIntelligence, for: key)
-                return .resolved(vi, source: .appleIntelligence)
-            } catch {
-                return .failed(reason: error.localizedDescription, canFallbackToFree: true)
-            }
-
-        case .googleOnline:
-            guard await reachability.currentIsConnected() else {
-                return .failed(reason: "Không có kết nối mạng để dùng Google Translate.", canFallbackToFree: true)
-            }
-            do {
-                let vi = try await google.translate(text: cleanEN, source: "en", target: "vi")
-                await cache.set(vi, source: .googleOnline, for: key)
-                return .resolved(vi, source: .googleOnline)
-            } catch {
-                return .failed(reason: error.localizedDescription, canFallbackToFree: true)
-            }
-
-        case .appleOffline:
-            return .requiresOfflineBridge(reason: "Đang sử dụng Apple Offline.")
-
-        case .geminiFlashLite, .geminiFlash, .gemma4:
-            guard gemini.isConfigured else {
-                return .failed(
-                    reason: "Chưa nhập khoá API Google AI Studio trong Cài đặt để dùng \(preference.title).",
-                    canFallbackToFree: true
-                )
-            }
-            guard await reachability.currentIsConnected() else {
-                return .failed(reason: "Không có kết nối mạng để gọi \(preference.title).", canFallbackToFree: true)
-            }
-            let modelID = configStore.resolvedModelID(for: preference)
-            do {
-                let vi = try await gemini.translateExampleSentence(jpText: normalizedJP, englishText: cleanEN, modelID: modelID)
-                let src = TranslationEngineSource.from(modelID: modelID)
+                let (vi, src) = try await googleProvider.translateExampleSentence(jpText: normalizedJP, englishText: cleanEN, modelID: nil)
                 await cache.set(vi, source: src, for: key)
                 return .resolved(vi, source: src)
             } catch {
-                return .failed(reason: "\(preference.title): \(error.localizedDescription)", canFallbackToFree: true)
+                return .requiresOfflineBridge(reason: error.localizedDescription)
             }
+        }
+
+        if preference == .appleOffline {
+            return .requiresOfflineBridge(reason: "Đang sử dụng Apple Offline.")
+        }
+
+        guard let provider = registry.provider(for: preference) else {
+            return .failed(reason: "Không tìm thấy bộ dịch phù hợp cho \(preference.title).", canFallbackToFree: true)
+        }
+
+        switch await provider.availability() {
+        case .available:
+            break
+        case .unavailable(let reason):
+            return .failed(reason: reason, canFallbackToFree: true)
+        case .requiresOfflineBridge(let reason):
+            return .requiresOfflineBridge(reason: reason)
+        }
+
+        let targetModelID: String? = preference.isCloudAI ? configStore.resolvedModelID(for: preference) : nil
+        do {
+            let (vi, src) = try await provider.translateExampleSentence(jpText: normalizedJP, englishText: cleanEN, modelID: targetModelID)
+            await cache.set(vi, source: src, for: key)
+            return .resolved(vi, source: src)
+        } catch {
+            return .failed(reason: "\(preference.title): \(error.localizedDescription)", canFallbackToFree: true)
         }
     }
 
@@ -655,18 +548,73 @@ public final class TranslationRouter: Sendable {
         forceRefresh: Bool = false
     ) async throws -> (examples: [GeneratedVocabExample], source: TranslationEngineSource) {
         let key = TranslationCacheKey.vocabExamples(vocabID: entry.id)
+        let modelID = configStore.resolvedModelID(for: configStore.defaultEnginePreference)
         if !forceRefresh, let hit = await cache.get([GeneratedVocabExample].self, for: key) {
-            Self.usageLogger.info("[examples] model=\(GeminiConfigStore.defaultModel, privacy: .public) status=200 prompt=0 output=0 thoughts=0 cached=true")
+            Self.usageLogger.info("[examples] model=\(modelID, privacy: .public) status=200 prompt=0 output=0 thoughts=0 cached=true")
             return (hit.value, .cache)
         }
         let online = await reachability.currentIsConnected()
         guard online else {
             throw GeminiClientError.httpError(0)
         }
-        let modelID = configStore.resolvedModelID(for: configStore.defaultEnginePreference)
         let generated = try await gemini.generateVocabExamples(entry: entry, count: count, modelID: modelID)
         let src = TranslationEngineSource.from(modelID: modelID)
         await cache.set(generated, source: src, for: key)
         return (generated, src)
+    }
+
+    // MARK: - Explicit User-Tap Grammar Nuance & Contrast Analysis (Cached Offline)
+
+    public func cachedGrammarNuance(grammarID: Int64) async -> GrammarNuanceAnalysis? {
+        await cache.get(GrammarNuanceAnalysis.self, for: .grammarNuance(grammarID: grammarID))?.value
+    }
+
+    public func analyzeGrammarNuance(
+        entry: GrammarEntry,
+        relatedPatterns: [String],
+        preference: TranslationEnginePreference = .auto,
+        forceRefresh: Bool = false
+    ) async -> TranslationRouteOutcome<GrammarNuanceAnalysis> {
+        let key = TranslationCacheKey.grammarNuance(grammarID: entry.id)
+        if !forceRefresh, let hit = await cache.get(GrammarNuanceAnalysis.self, for: key) {
+            return .resolved(hit.value, source: .cache)
+        }
+
+        let online = await reachability.currentIsConnected()
+        guard online else {
+            return .failed(reason: "Đang ngoại tuyến — cần kết nối mạng để phân tích sắc thái AI.", canFallbackToFree: false)
+        }
+
+        let relatedLabel = relatedPatterns.isEmpty ? "không có" : relatedPatterns.joined(separator: ", ")
+        let prompt = """
+        Phân tích ngắn gọn bằng tiếng Việt mẫu ngữ pháp tiếng Nhật: \(entry.pattern) (\(entry.patternKana)).
+        Nghĩa hiện tại: \(VocabEntry.stripEnglishMarker(entry.shortMeaningVi)).
+        Cấu trúc: \(entry.formation).
+        Các mẫu gần nghĩa để so sánh: \(relatedLabel).
+        Trả lời rõ ràng 2 phần ngắn gọn: (1) Sắc thái & mức độ lịch sự thực tế, (2) Phân biệt nhanh với các mẫu liên quan.
+        """
+
+        let outcome = await translateSentence(
+            text: prompt,
+            direction: .jaToVi,
+            preference: preference == .appleOffline ? .auto : preference,
+            forceRefresh: forceRefresh,
+            allowGemini: true
+        )
+        switch outcome {
+        case .resolved(let result, let src):
+            let analysis = GrammarNuanceAnalysis(
+                nuanceVi: result.translatedText,
+                comparisonVi: result.naturalnessNote ?? "",
+                source: src,
+                modelID: result.modelID
+            )
+            await cache.set(analysis, source: src, for: key)
+            return .resolved(analysis, source: src)
+        case .requiresOfflineBridge(let reason):
+            return .failed(reason: reason, canFallbackToFree: false)
+        case .failed(let reason, let canFallback):
+            return .failed(reason: reason, canFallbackToFree: canFallback)
+        }
     }
 }

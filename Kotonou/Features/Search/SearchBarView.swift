@@ -116,12 +116,12 @@ public struct SearchBarView: View {
             hasRomajiPreview = currentRomajiPair != nil
         }
         .onChange(of: query.isEmpty) { _, isEmpty in
-            withAnimation(reduceMotion ? .easeOut(duration: 0.15) : Motion.safariSnappy) {
+            withAnimation(Motion.adaptiveQuick(reduceMotion: reduceMotion)) {
                 hasQuery = !isEmpty
             }
         }
         .onChange(of: currentRomajiPair?.kana) { _, newKana in
-            withAnimation(reduceMotion ? .easeOut(duration: 0.15) : Motion.safariSnappy) {
+            withAnimation(Motion.adaptiveQuick(reduceMotion: reduceMotion)) {
                 hasRomajiPreview = newKana != nil
             }
         }
@@ -167,7 +167,7 @@ public struct SearchBarView: View {
             if hasQuery {
                 Button {
                     HapticService.selection()
-                    withAnimation(reduceMotion ? .easeOut(duration: 0.15) : Motion.safariSnappy) {
+                    withAnimation(Motion.adaptiveQuick(reduceMotion: reduceMotion)) {
                         query = ""
                     }
                     if !isHandwritingActive {
@@ -245,7 +245,7 @@ public struct SearchBarView: View {
                     onCancel()
                 } else {
                     isFocused.wrappedValue = false
-                    withAnimation(reduceMotion ? .easeOut(duration: 0.16) : Motion.safariSnappy) {
+                    withAnimation(Motion.adaptiveQuick(reduceMotion: reduceMotion)) {
                         isSearchActive = false
                         query = ""
                     }

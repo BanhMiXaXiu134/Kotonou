@@ -244,18 +244,7 @@ public struct HomeDashboardView: View {
                     .font(.caption.weight(.medium))
                     .foregroundStyle(KotoTheme.inkSecondary)
 
-                if let launchNamespace, !reduceMotion {
-                    if isLaunchEmblemDocked {
-                        KotonouBrandMark(size: .regular)
-                            .matchedGeometryEffect(id: "kotonouBrandEmblem", in: launchNamespace)
-                    } else {
-                        KotonouBrandMark(size: .regular)
-                            .opacity(0)
-                    }
-                } else {
-                    KotonouBrandMark(size: .regular)
-                        .opacity(isLaunchEmblemDocked ? 1 : 0)
-                }
+                KotonouBrandMark(size: .regular)
             }
 
             Spacer(minLength: 8)

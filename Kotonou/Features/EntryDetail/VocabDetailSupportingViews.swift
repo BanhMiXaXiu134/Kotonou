@@ -74,9 +74,11 @@ struct VocabExamplesSection: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var offlineExampleTrigger: Int = 0
     @State private var offlineExampleTarget: ExampleSentence?
+    @State private var showAllExamples = false
 
     var body: some View {
         let totalCount = viewModel.examples.count + viewModel.aiExamples.count
+        let isOnline = dependencies.networkMonitor.isConnected
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 DetailSectionHeader("Ví dụ minh hoạ", systemImage: "quote.bubble", trailingText: totalCount > 0 ? "\(totalCount)" : nil)
@@ -104,6 +106,10 @@ struct VocabExamplesSection: View {
                 if viewModel.untranslatedEnglishExamples.count >= 2 {
                     Button {
                         HapticService.selection()
+                        if !isOnline {
+                            dependencies.islandToastManager.show("Cần kết nối mạng để dịch mục này", icon: "wifi.slash", accent: .warning)
+                            return
+                        }
                         Task { await viewModel.translateAllEnglishExamples(dependencies: dependencies) }
                     } label: {
                         HStack(spacing: 4) {
@@ -138,6 +144,7 @@ struct VocabExamplesSection: View {
                         .padding(.horizontal, 9)
                         .padding(.vertical, 5)
                         .background(KotoTheme.aizomeSoftSurface, in: Capsule())
+                        .opacity(!isOnline && !viewModel.isGeneratingAIExamples ? 0.68 : 1.0)
                     }
                     .buttonStyle(.plain)
                     .disabled(viewModel.isGeneratingAIExamples)
@@ -152,7 +159,8 @@ struct VocabExamplesSection: View {
                 Text(exErr).font(.caption2).foregroundStyle(KotoTheme.hanVietAccent)
             }
 
-            ForEach(viewModel.examples.prefix(6)) { ex in
+            let displayedExamples = showAllExamples ? viewModel.examples : Array(viewModel.examples.prefix(4))
+            ForEach(displayedExamples) { ex in
                 let isEnglish = ExampleLanguageDetector.needsVietnameseTranslation(ex.viText)
                 let translated = viewModel.translatedExamples[ex.id]
                 let showingOriginal = viewModel.toggledOriginalExampleIDs.contains(ex.id)
@@ -167,10 +175,20 @@ struct VocabExamplesSection: View {
                             baseFontSize: 15.5,
                             baseFontWeight: .medium,
                             highlightedSubstring: viewModel.entry.headword,
+                            precomputedFuriganaSegments: ex.furiganaSegments,
                             showsFuriganaToggle: false,
                             externalShowFurigana: showExampleFurigana
                         ) { sel in
                             if let onSelectEntry { onSelectEntry(sel) } else if case .kanji(let k) = sel { onSelectKanji?(k) }
+                        }
+
+                        if let regLabel = ex.registerDisplayLabel {
+                            Text(regLabel)
+                                .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                                .foregroundStyle(KotoTheme.inkSecondary)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 1.5)
+                                .background(KotoTheme.editorialSubtleSurface, in: Capsule())
                         }
 
                         if let translated {
@@ -220,10 +238,10 @@ struct VocabExamplesSection: View {
                                                 offlineExampleTarget = ex
                                                 offlineExampleTrigger &+= 1
                                             } else {
-                                                viewModel.markOfflineExampleTranslationFailed(for: ex)
+                                                viewModel.markOfflineExampleTranslationFailed(for: ex, toastManager: dependencies.islandToastManager)
                                             }
                                             #else
-                                            viewModel.markOfflineExampleTranslationFailed(for: ex)
+                                            viewModel.markOfflineExampleTranslationFailed(for: ex, toastManager: dependencies.islandToastManager)
                                             #endif
                                         }
                                     }
@@ -247,6 +265,27 @@ struct VocabExamplesSection: View {
                     Spacer(minLength: 4)
                     InlineAudioButton(target: .sentence(ex.jpText))
                 }
+            }
+
+            if viewModel.examples.count > 4 {
+                Button {
+                    HapticService.selection()
+                    withAnimation(reduceMotion ? nil : Motion.nintendoSnap) {
+                        showAllExamples.toggle()
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Text(showAllExamples ? "Thu gọn ví dụ" : "Xem thêm \(viewModel.examples.count - 4) ví dụ")
+                            .font(.caption.weight(.bold))
+                        Image(systemName: showAllExamples ? "chevron.up" : "chevron.down")
+                            .font(.caption2.weight(.bold))
+                    }
+                    .foregroundStyle(KotoTheme.aizomeIndigo)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .liquidGlassPill(tint: KotoTheme.aizomeIndigo.opacity(0.12), interactive: true)
+                }
+                .buttonStyle(.tactile)
             }
 
             ForEach(viewModel.aiExamples) { aiEx in
@@ -281,77 +320,9 @@ struct VocabExamplesSection: View {
             case .success(let translated):
                 Task { await viewModel.recordOfflineExampleTranslation(translated, for: target, dependencies: dependencies) }
             case .failure:
-                viewModel.markOfflineExampleTranslationFailed(for: target)
+                viewModel.markOfflineExampleTranslationFailed(for: target, toastManager: dependencies.islandToastManager)
             }
         })
-    }
-}
-
-struct VocabConjugationSection: View {
-    let conjugations: [ConjugationForm]
-    @Binding var isExpanded: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Button {
-                HapticService.selection()
-                withAnimation(reduceMotion ? nil : Motion.glassMorph) {
-                    isExpanded.toggle()
-                }
-            } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "tablecells.badge.ellipsis")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(KotoTheme.aizomeIndigo)
-                    Text("Bảng chia thể")
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(KotoTheme.inkPrimary)
-                    Text("\(conjugations.count) dạng")
-                        .font(.caption2.weight(.bold).monospacedDigit())
-                        .foregroundStyle(KotoTheme.aizomeIndigo)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 2)
-                        .background(KotoTheme.aizomeSoftSurface, in: Capsule())
-                    Spacer()
-                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(KotoTheme.inkTertiary)
-                }
-                .padding(12)
-                .nintendoCard(cornerRadius: 14)
-            }
-            .buttonStyle(.plain)
-
-            if isExpanded {
-                VStack(spacing: 0) {
-                    ForEach(Array(conjugations.enumerated()), id: \.element.id) { idx, form in
-                        HStack(spacing: 10) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(form.labelVi).font(.caption.weight(.semibold)).foregroundStyle(KotoTheme.inkSecondary)
-                                Text(form.formNameJp).font(.system(size: 10, weight: .bold)).foregroundStyle(KotoTheme.inkTertiary)
-                            }
-                            .frame(width: 118, alignment: .leading)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(form.surface).font(.subheadline.weight(.bold)).foregroundStyle(KotoTheme.inkPrimary)
-                                if form.reading != form.surface {
-                                    Text(form.reading).font(.caption2).foregroundStyle(KotoTheme.inkSecondary)
-                                }
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            InlineAudioButton(target: .word(form.reading))
-                        }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 9)
-                        if idx < conjugations.count - 1 {
-                            Divider().overlay(KotoTheme.editorialSeparator)
-                        }
-                    }
-                }
-                .nintendoCard(cornerRadius: 16)
-                .transition(.opacity.combined(with: .move(edge: .top)))
-            }
-        }
     }
 }
 
@@ -535,7 +506,7 @@ private struct VocabGlossOfflineAvailableWrapper: ViewModifier {
 
 @available(iOS 18.0, macOS 15.0, *)
 private struct VocabGlossOfflineTaskRunner: ViewModifier {
-    let configuration: TranslationSession.Configuration?
+    nonisolated(unsafe) let configuration: TranslationSession.Configuration?
     let sourceText: String
     let onResult: @MainActor (Result<String, Error>) -> Void
 

@@ -27,12 +27,17 @@ public protocol AppleFoundationTranslating: Sendable {
     func translateSentence(text: String, direction: TranslateDirection) async throws -> SentenceTranslationResult
     func translateGrammarFull(entry: GrammarEntry, examples: [ExampleSentence]) async throws -> CachedGrammarTranslation
     func translateExampleSentence(jpText: String, englishText: String) async throws -> String
+    func translateVocabGloss(headword: String, englishGloss: String) async throws -> String
 }
 
 public extension AppleFoundationTranslating {
     func translateExampleSentence(jpText: String, englishText: String) async throws -> String {
         let res = try await translateSentence(text: jpText, direction: .jaToVi)
         return res.translatedText
+    }
+
+    func translateVocabGloss(headword: String, englishGloss: String) async throws -> String {
+        try await translateExampleSentence(jpText: headword, englishText: englishGloss)
     }
 }
 
@@ -143,6 +148,49 @@ public final class AppleFoundationTranslationClient: AppleFoundationTranslating 
         throw AppleFoundationClientError.unavailable(unavailabilityReason ?? "Apple Intelligence chưa khả dụng.")
     }
 
+    public nonisolated static func vocabGlossPrompt(headword: String, englishGloss: String) -> String {
+        let safeHeadword = boundedPromptSegment(headword, maxChars: 64)
+        let safeGloss = boundedPromptSegment(VocabEntry.stripEnglishMarker(englishGloss), maxChars: 360)
+        return """
+        Dịch ngắn gọn nghĩa từ điển sau sang tiếng Việt cho từ tiếng Nhật "\(safeHeadword)".
+        Chỉ trả về các nghĩa ngắn cách nhau bằng dấu ";", không viết câu văn hay giải thích thêm.
+        Nghĩa tiếng Anh: \(safeGloss)
+        """
+    }
+
+    public func translateVocabGloss(headword: String, englishGloss: String) async throws -> String {
+        #if canImport(FoundationModels)
+        if #available(iOS 26.0, macOS 26.0, *) {
+            guard isAvailable else {
+                throw AppleFoundationClientError.unavailable(unavailabilityReason ?? "Apple Intelligence chưa sẵn sàng.")
+            }
+
+            let prompt = Self.vocabGlossPrompt(headword: headword, englishGloss: englishGloss)
+            let session = LanguageModelSession(
+                instructions: "You are a concise Japanese-Vietnamese dictionary editor. Return only short Vietnamese dictionary meanings separated by semicolons, with no extra sentences or explanations."
+            )
+            do {
+                let response = try await session.respond(
+                    to: Self.boundedPromptSegment(prompt, maxChars: Self.maxPromptCharacters),
+                    generating: AppleVocabGlossGenerable.self,
+                    includeSchemaInPrompt: true
+                )
+                let clean = response.content.glossVi.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !clean.isEmpty else {
+                    throw AppleFoundationClientError.emptyResponse
+                }
+                Self.logger.info("Apple Intelligence vocab gloss translation succeeded.")
+                return clean
+            } catch let error as AppleFoundationClientError {
+                throw error
+            } catch {
+                throw Self.mapModelError(error)
+            }
+        }
+        #endif
+        throw AppleFoundationClientError.unavailable(unavailabilityReason ?? "Apple Intelligence chưa khả dụng.")
+    }
+
     public func translateExampleSentence(jpText: String, englishText: String) async throws -> String {
         let contextText = "\(jpText)\n(\(VocabEntry.stripEnglishMarker(englishText)))"
         let result = try await translateSentence(text: contextText, direction: .jaToVi)
@@ -243,6 +291,13 @@ private struct AppleSentenceGenerable: Sendable {
 
     @Guide(description: "Brief 1-sentence nuance note in Vietnamese if helpful, otherwise empty string")
     var naturalnessNote: String
+}
+
+@available(iOS 26.0, macOS 26.0, *)
+@Generable(description: "Concise Vietnamese dictionary gloss for a Japanese vocabulary entry")
+private struct AppleVocabGlossGenerable: Sendable {
+    @Guide(description: "Concise Vietnamese dictionary meaning(s) separated by semicolons, no explanations")
+    var glossVi: String
 }
 
 @available(iOS 26.0, macOS 26.0, *)

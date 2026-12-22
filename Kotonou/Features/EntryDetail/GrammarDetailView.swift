@@ -10,6 +10,7 @@ public struct GrammarDetailView: View {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("showFuriganaByDefault") private var showExampleFurigana: Bool = true
+    @AppStorage(KotoSettingsKeys.autoTranslateEnglishEntries) private var autoTranslateEnglishEntries: Bool = false
 
     @State private var examples: [ExampleSentence] = []
     @State private var didCopy = false
@@ -21,6 +22,8 @@ public struct GrammarDetailView: View {
     @State private var canFallbackToFree = false
     @State private var selectedEngine: TranslationEnginePreference = .auto
     @State private var didSyncDefaultEngine = false
+    @State private var discoveredModels: [DiscoveredGeminiModel] = []
+    @State private var isRefreshingModels = false
 
     @State private var translatedExamples: [Int64: (text: String, source: TranslationEngineSource)] = [:]
     @State private var translatingExampleIDs: Set<Int64> = []
@@ -29,6 +32,10 @@ public struct GrammarDetailView: View {
     @State private var exampleTranslationError: String?
     @State private var offlineExampleTrigger = 0
     @State private var offlineExampleTarget: ExampleSentence?
+    @State private var nuanceAnalysis: GrammarNuanceAnalysis?
+    @State private var isAnalyzingNuance = false
+    @State private var nuanceError: String?
+    @State private var didAttemptAutoFreeTranslate = false
 
     #if canImport(Translation)
     @State private var nativeTranslateTrigger = 0
@@ -120,12 +127,15 @@ public struct GrammarDetailView: View {
                 explanationSection
 
                 Divider().overlay(KotoTheme.editorialSeparator)
+                nuanceAndRelatedSection
+
+                Divider().overlay(KotoTheme.editorialSeparator)
 
                 examplesSection
             }
             .id(entry.id)
             .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 8)))
-            .animation(reduceMotion ? nil : Motion.gentle, value: entry.id)
+            .animation(Motion.adaptiveGentle(reduceMotion: reduceMotion), value: entry.id)
             .padding(.horizontal, 16)
             .padding(.top, 16)
             .padding(.bottom, 32)
@@ -141,6 +151,38 @@ public struct GrammarDetailView: View {
         .sensoryFeedback(.selection, trigger: actionFeedbackTrigger)
         #endif
         .navigationTitle(entry.pattern)
+        #if os(iOS)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                let isPinned = dependencies.studyPinManager.isPinned(kind: .grammar, entryID: String(entry.id))
+                Button {
+                    HapticService.selection()
+                    Task {
+                        let outcome = await dependencies.studyPinManager.togglePin(
+                            kind: .grammar,
+                            entryID: String(entry.id),
+                            term: entry.pattern,
+                            reading: entry.patternKana,
+                            meaningVi: displayedShortMeaning
+                        )
+                        switch outcome {
+                        case .pinned:
+                            dependencies.islandToastManager.show("Đã ghim lên Island", icon: "pin.fill", accent: .success)
+                        case .unpinned:
+                            dependencies.islandToastManager.show("Đã bỏ ghim", icon: "pin.slash", accent: .neutral)
+                        case .unavailable(let reason):
+                            dependencies.islandToastManager.show(reason, icon: "info.circle", accent: .warning)
+                        }
+                    }
+                } label: {
+                    Image(systemName: isPinned ? "pin.fill" : "pin")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(isPinned ? KotoTheme.hanVietAccent : KotoTheme.aizomeIndigo)
+                }
+                .accessibilityLabel(isPinned ? "Bỏ ghim Island" : "Ghim lên Dynamic Island")
+            }
+        }
+        #endif
         .task(id: entry.id) {
             dependencies.searchHistoryStore.recordSelection(.grammar(entry))
             if !didSyncDefaultEngine {
@@ -155,12 +197,31 @@ public struct GrammarDetailView: View {
             toggledOriginalExampleIDs = []
             exampleTranslationError = nil
             await loadExamples()
+            nuanceAnalysis = await dependencies.translationRouter.cachedGrammarNuance(grammarID: entry.id)
             if grammarTranslator.cachedTranslation(for: entry.id) != nil {
                 showVietnameseTranslation = true
             } else {
                 showVietnameseTranslation = false
             }
             await checkNativeTranslationAvailability()
+            if let snapshot = await dependencies.geminiCatalogService.cachedSnapshot() {
+                discoveredModels = snapshot.models
+            }
+            // Opt-in auto-localization only (default OFF, strictly allowGemini: false!)
+            if !didAttemptAutoFreeTranslate,
+               let autoTranslated = await GrammarTranslationService.autoLocalizeIfOptedIn(
+                   entry: entry,
+                   examples: examples,
+                   autoTranslateEnabled: autoTranslateEnglishEntries,
+                   isOnline: dependencies.networkMonitor.isConnected,
+                   router: dependencies.translationRouter,
+                   cachedLocal: grammarTranslator.cachedTranslation(for: entry.id)
+               ),
+               grammarTranslator.cachedTranslation(for: entry.id) == nil {
+                didAttemptAutoFreeTranslate = true
+                grammarTranslator.storeTranslation(autoTranslated, for: entry.id, debounced: true)
+                showVietnameseTranslation = true
+            }
         }
         .modifier(VocabGlossOfflineBridge(
             triggerID: offlineExampleTrigger,
@@ -172,11 +233,14 @@ public struct GrammarDetailView: View {
                 Task { await recordOfflineExampleTranslation(translated, for: target) }
             case .failure:
                 translatingExampleIDs.remove(target.id)
-                exampleTranslationError = "Cần tải gói dịch Tiếng Anh – Tiếng Việt hoặc kết nối mạng."
+                dependencies.islandToastManager.show("Cần kết nối mạng để dịch mục này", icon: "wifi.slash", accent: .warning)
             }
         })
         .onChange(of: entry.id) { _, _ in
             isTranslatingGrammar = false
+            isAnalyzingNuance = false
+            nuanceError = nil
+            didAttemptAutoFreeTranslate = false
         }
         .modifier(GrammarNativeTranslationBridge(
             entry: entry,
@@ -197,7 +261,7 @@ public struct GrammarDetailView: View {
             },
             onFailure: {
                 isTranslatingGrammar = false
-                translationError = "Không thể dịch ngữ pháp khi ngoại tuyến hoàn toàn hoặc chưa tải gói Apple Translate."
+                dependencies.islandToastManager.show("Cần kết nối mạng để dịch mục này", icon: "wifi.slash", accent: .warning)
             }
         ))
     }
@@ -210,6 +274,14 @@ public struct GrammarDetailView: View {
                     .foregroundStyle(KotoTheme.aizomeIndigo)
                 if let jlpt = entry.jlptLabel {
                     JLPTBadge(label: jlpt)
+                }
+                if let registerLabel = entry.registerDisplayLabel {
+                    Text(registerLabel)
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(KotoTheme.aizomeIndigo)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .liquidGlassPill(tint: KotoTheme.aizomeIndigo.opacity(0.14), interactive: false)
                 }
                 Spacer()
             }
@@ -279,7 +351,7 @@ public struct GrammarDetailView: View {
 
                     if showVietnameseTranslation, let cached = cachedTranslation {
                         if let source = cached.engineSource {
-                            Text(source.badgeLabel)
+                            Text(source.badgeLabel(modelID: cached.modelID))
                                 .font(.system(size: 10, weight: .semibold, design: .rounded))
                                 .foregroundStyle(source.isAI ? KotoTheme.aizomeIndigo : KotoTheme.inkSecondary)
                                 .padding(.horizontal, 7)
@@ -317,7 +389,24 @@ public struct GrammarDetailView: View {
                                         HapticService.selection()
                                         refreshGrammarTranslation(with: engine)
                                     } label: {
-                                        Label(engine.title, systemImage: engine.systemImage)
+                                        Label(
+                                            engine.resolvedDisplayLabel(configStore: dependencies.geminiConfigStore),
+                                            systemImage: engine.systemImage
+                                        )
+                                    }
+                                }
+                            }
+
+                            if !discoveredModels.isEmpty {
+                                Section("Mô hình đã khám phá") {
+                                    ForEach(discoveredModels.prefix(15)) { model in
+                                        Button {
+                                            HapticService.selection()
+                                            dependencies.geminiConfigStore.customModelID = model.id
+                                            refreshGrammarTranslation(with: .customModel)
+                                        } label: {
+                                            Label(model.id, systemImage: "sparkles")
+                                        }
                                     }
                                 }
                             }
@@ -354,20 +443,48 @@ public struct GrammarDetailView: View {
                         .font(.caption)
                         .foregroundStyle(KotoTheme.hanVietAccent)
 
-                    if canFallbackToFree {
-                        let freeEngine: TranslationEnginePreference = dependencies.appleFoundationClient.isAvailable ? .appleIntelligence : .googleOnline
-                        Button {
-                            HapticService.selection()
-                            refreshGrammarTranslation(with: freeEngine)
-                        } label: {
-                            Label("Chuyển sang \(freeEngine.title)", systemImage: "arrow.triangle.2.circlepath")
+                    HStack(spacing: 8) {
+                        if canFallbackToFree {
+                            let freeEngine: TranslationEnginePreference = dependencies.appleFoundationClient.isAvailable ? .appleIntelligence : .googleOnline
+                            Button {
+                                HapticService.selection()
+                                refreshGrammarTranslation(with: freeEngine)
+                            } label: {
+                                Label("Chuyển sang \(freeEngine.title)", systemImage: "arrow.triangle.2.circlepath")
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundStyle(KotoTheme.aizomeIndigo)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 5)
+                                    .liquidGlassCapsule(tint: KotoTheme.aizomeIndigo.opacity(0.14), interactive: true)
+                            }
+                            .buttonStyle(.tactile)
+                        }
+
+                        if translationError.contains("404") || translationError.lowercased().contains("model") {
+                            Button {
+                                HapticService.selection()
+                                Task {
+                                    isRefreshingModels = true
+                                    if let snap = try? await dependencies.geminiCatalogService.refreshCatalog(force: true) {
+                                        discoveredModels = snap.models
+                                        self.translationError = nil
+                                    }
+                                    isRefreshingModels = false
+                                }
+                            } label: {
+                                Label(
+                                    isRefreshingModels ? "Đang làm mới..." : "Làm mới model",
+                                    systemImage: "arrow.clockwise"
+                                )
                                 .font(.caption2.weight(.bold))
-                                .foregroundStyle(KotoTheme.aizomeIndigo)
+                                .foregroundStyle(KotoTheme.inkPrimary)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 5)
-                                .liquidGlassCapsule(tint: KotoTheme.aizomeIndigo.opacity(0.14), interactive: true)
+                                .liquidGlassCapsule(interactive: true)
+                            }
+                            .buttonStyle(.tactile)
+                            .disabled(isRefreshingModels)
                         }
-                        .buttonStyle(.tactile)
                     }
                 }
             }
@@ -386,6 +503,144 @@ public struct GrammarDetailView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(KotoTheme.editorialSubtleSurface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
+        }
+    }
+
+    private var nuanceAndRelatedSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            DetailSectionHeader("Sắc thái & Cách dùng", systemImage: "sparkles")
+
+            if !entry.nuanceVi.isEmpty {
+                Text(entry.nuanceVi)
+                    .font(.subheadline)
+                    .foregroundStyle(KotoTheme.inkPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .nintendoCard(cornerRadius: 14)
+            }
+
+            if !entry.relatedPatterns.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Mẫu liên quan")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(KotoTheme.inkSecondary)
+                    FlowLayout(horizontalSpacing: 8, verticalSpacing: 8) {
+                        ForEach(entry.relatedPatterns, id: \.self) { pat in
+                            Button {
+                                HapticService.selection()
+                                Task {
+                                    if let target = try? await dependencies.database?.fetchGrammar(byPattern: pat) {
+                                        onSelectEntry?(.grammar(target))
+                                    }
+                                }
+                            } label: {
+                                Text(pat)
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(KotoTheme.aizomeIndigo)
+                                    .padding(.horizontal, 11)
+                                    .padding(.vertical, 6)
+                                    .liquidGlassPill(tint: KotoTheme.aizomeIndigo.opacity(0.12), interactive: true)
+                            }
+                            .buttonStyle(.tactile)
+                        }
+                    }
+                }
+            }
+
+            if let analysis = nuanceAnalysis {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "sparkles")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(KotoTheme.aizomeIndigo)
+                        Text("Phân tích sắc thái AI")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(KotoTheme.aizomeIndigo)
+                        Spacer()
+                        Text(analysis.source.badgeLabel(modelID: analysis.modelID))
+                            .font(.system(size: 9.5, weight: .semibold, design: .rounded))
+                            .foregroundStyle(KotoTheme.inkSecondary)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(KotoTheme.editorialSubtleSurface, in: Capsule())
+                    }
+                    Text(analysis.nuanceVi)
+                        .font(.subheadline)
+                        .foregroundStyle(KotoTheme.inkPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !analysis.comparisonVi.isEmpty {
+                        Text(analysis.comparisonVi)
+                            .font(.caption)
+                            .foregroundStyle(KotoTheme.inkSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .nintendoCard(cornerRadius: 14)
+            } else {
+                let isOnline = dependencies.networkMonitor.isConnected
+                Button {
+                    HapticService.selection()
+                    if !isOnline {
+                        dependencies.islandToastManager.show("Cần kết nối mạng để dùng AI", icon: "sparkles", accent: .warning)
+                        return
+                    }
+                    performNuanceAnalysis()
+                } label: {
+                    HStack(spacing: 6) {
+                        if isAnalyzingNuance {
+                            ProgressView().controlSize(.mini)
+                        } else {
+                            Image(systemName: "sparkles")
+                                .font(.caption2.weight(.bold))
+                        }
+                        Text(isAnalyzingNuance ? "Đang phân tích sắc thái..." : "Phân tích sắc thái & So sánh AI")
+                            .font(.caption.weight(.bold))
+                    }
+                    .foregroundStyle(KotoTheme.aizomeIndigo)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .liquidGlassPill(tint: KotoTheme.aizomeIndigo.opacity(0.14), interactive: true)
+                    .opacity(!isOnline && !isAnalyzingNuance ? 0.68 : 1.0)
+                }
+                .buttonStyle(.tactile)
+                .disabled(isAnalyzingNuance)
+            }
+
+            if let nuanceError {
+                Text(nuanceError)
+                    .font(.caption2)
+                    .foregroundStyle(KotoTheme.hanVietAccent)
+            }
+        }
+    }
+
+    private func performNuanceAnalysis() {
+        nuanceError = nil
+        isAnalyzingNuance = true
+        if !dependencies.networkMonitor.isConnected {
+            isAnalyzingNuance = false
+            dependencies.islandToastManager.show("Cần kết nối mạng để dùng AI", icon: "sparkles", accent: .warning)
+            return
+        }
+        let pref = selectedEngine
+        Task {
+            let outcome = await dependencies.translationRouter.analyzeGrammarNuance(
+                entry: entry,
+                relatedPatterns: entry.relatedPatterns,
+                preference: pref
+            )
+            switch outcome {
+            case .resolved(let analysis, _):
+                nuanceAnalysis = analysis
+            case .requiresOfflineBridge(let reason):
+                nuanceError = reason
+            case .failed(let reason, _):
+                nuanceError = reason
+            }
+            isAnalyzingNuance = false
         }
     }
 
@@ -469,10 +724,20 @@ public struct GrammarDetailView: View {
                                     baseFontSize: 16.5,
                                     baseFontWeight: .semibold,
                                     highlightedSubstring: entry.patternKana,
+                                    precomputedFuriganaSegments: ex.furiganaSegments,
                                     showsFuriganaToggle: false,
                                     externalShowFurigana: showExampleFurigana
                                 ) { selection in
                                     onSelectEntry?(selection)
+                                }
+
+                                if let regLabel = ex.registerDisplayLabel {
+                                    Text(regLabel)
+                                        .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                                        .foregroundStyle(KotoTheme.inkSecondary)
+                                        .padding(.horizontal, 6)
+                                        .padding(.vertical, 2)
+                                        .background(KotoTheme.editorialSubtleSurface, in: Capsule())
                                 }
 
                                 if let resolved {
@@ -558,12 +823,13 @@ public struct GrammarDetailView: View {
                     actionFeedbackTrigger += 1
                     HapticService.selection()
                     ClipboardHelper.copy(entry.pattern)
-                    withAnimation(reduceMotion ? nil : Motion.nintendoSnap) {
+                    dependencies.islandToastManager.show("Đã chép", icon: "doc.on.doc", accent: .success)
+                    withAnimation(Motion.adaptiveQuick(reduceMotion: reduceMotion)) {
                         didCopy = true
                     }
                     Task {
                         try? await Task.sleep(nanoseconds: 1_400_000_000)
-                        withAnimation(reduceMotion ? nil : Motion.nintendoSnap) {
+                        withAnimation(Motion.adaptiveQuick(reduceMotion: reduceMotion)) {
                             didCopy = false
                         }
                     }
@@ -651,8 +917,7 @@ public struct GrammarDetailView: View {
                 }
                 #endif
                 isTranslatingGrammar = false
-                canFallbackToFree = true
-                translationError = "Không thể dịch ngữ pháp khi ngoại tuyến hoàn toàn hoặc chưa tải gói Apple Translate."
+                dependencies.islandToastManager.show("Cần kết nối mạng để dịch mục này", icon: "wifi.slash", accent: .warning)
             case .failed(let reason, let canFallback):
                 isTranslatingGrammar = false
                 canFallbackToFree = canFallback
@@ -720,7 +985,7 @@ public struct GrammarDetailView: View {
             }
             #endif
             translatingExampleIDs.remove(ex.id)
-            exampleTranslationError = "Cần tải gói dịch Tiếng Anh – Tiếng Việt hoặc kết nối mạng."
+            dependencies.islandToastManager.show("Cần kết nối mạng để dịch mục này", icon: "wifi.slash", accent: .warning)
             return true
         case .failed(let reason, _):
             translatingExampleIDs.remove(ex.id)
@@ -816,7 +1081,7 @@ private struct GrammarNativeTranslationAvailableModifier: ViewModifier {
 
 @available(iOS 18.0, macOS 15.0, *)
 private struct GrammarNonisolatedTranslationWrapper: ViewModifier {
-    let configuration: TranslationSession.Configuration?
+    nonisolated(unsafe) let configuration: TranslationSession.Configuration?
     let entry: GrammarEntry
     let examples: [ExampleSentence]
     let onSuccess: @MainActor (CachedGrammarTranslation) -> Void

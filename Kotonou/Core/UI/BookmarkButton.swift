@@ -32,6 +32,7 @@ public struct BookmarkButton: View {
     public let payload: BookmarkPayload
     public var compactStyle: Bool = false
 
+    @Environment(AppDependencies.self) private var dependencies
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Notebook.createdAt, order: .forward) private var notebooks: [Notebook]
     @Query private var savedItems: [SavedItem]
@@ -127,6 +128,7 @@ public struct BookmarkButton: View {
         if let existing = savedItems.first(where: { $0.notebook?.id == notebook.id }) {
             HapticService.selection()
             modelContext.delete(existing)
+            dependencies.islandToastManager.show("Đã bỏ lưu", icon: "bookmark.slash", accent: .neutral)
         } else {
             HapticService.impact(.medium)
             let item = SavedItem(
@@ -140,6 +142,7 @@ public struct BookmarkButton: View {
             )
             modelContext.insert(item)
             StudyStampStore.shared.recordStudyToday()
+            dependencies.islandToastManager.show("Đã lưu", icon: "bookmark.fill", accent: .success)
         }
         try? modelContext.save()
         WidgetSummaryStore.syncFromContext(modelContext)

@@ -33,12 +33,11 @@ public final class SupabaseSyncService {
     private let configProvider: (@Sendable () -> SupabaseConfig)?
 
     public static func makeFastSession() -> URLSession {
-        let cfg = URLSessionConfiguration.default
-        cfg.timeoutIntervalForRequest = 8
-        cfg.timeoutIntervalForResource = 12
-        cfg.waitsForConnectivity = false
-        cfg.httpMaximumConnectionsPerHost = 4
-        return URLSession(configuration: cfg)
+        SecureNetworkSession.makeTranslationSession(
+            requestTimeout: 8,
+            resourceTimeout: 12,
+            maxConnectionsPerHost: 4
+        )
     }
 
     public init(
@@ -195,12 +194,13 @@ public final class SupabaseSyncService {
         let start = clock.now
 
         do {
-            let (data, response) = try await session.data(for: req)
+            let (data, http) = try await SecureNetworkSession.validatedData(
+                for: req,
+                using: session,
+                maxBytes: SecureNetworkSession.maxSyncResponseBytes
+            )
             let elapsed = start.duration(to: clock.now)
             let ms = max(0, Int(elapsed.components.seconds * 1000) + Int(elapsed.components.attoseconds / 1_000_000_000_000_000))
-            guard let http = response as? HTTPURLResponse else {
-                return SupabaseConnectionResult(isSuccess: false, statusCode: nil, latencyMs: ms, message: "Phản hồi không phải HTTP.")
-            }
             if (200...299).contains(http.statusCode) {
                 lastSyncError = nil
                 return SupabaseConnectionResult(
@@ -254,11 +254,11 @@ public final class SupabaseSyncService {
         defer { isSyncing = false }
 
         do {
-            let (data, response) = try await session.data(for: req)
-            guard let http = response as? HTTPURLResponse else {
-                lastSyncError = "Phản hồi máy chủ không hợp lệ."
-                return
-            }
+            let (data, http) = try await SecureNetworkSession.validatedData(
+                for: req,
+                using: session,
+                maxBytes: SecureNetworkSession.maxSyncResponseBytes
+            )
             guard (200...299).contains(http.statusCode) else {
                 lastSyncError = Self.formatHTTPError(status: http.statusCode, data: data)
                 return
@@ -300,11 +300,11 @@ public final class SupabaseSyncService {
         req.timeoutInterval = 8.0
 
         do {
-            let (data, response) = try await session.data(for: req)
-            guard let http = response as? HTTPURLResponse else {
-                lastSyncError = queueError ?? "Phản hồi máy chủ không hợp lệ."
-                return
-            }
+            let (data, http) = try await SecureNetworkSession.validatedData(
+                for: req,
+                using: session,
+                maxBytes: SecureNetworkSession.maxSyncResponseBytes
+            )
             guard (200...299).contains(http.statusCode) else {
                 lastSyncError = queueError ?? Self.formatHTTPError(status: http.statusCode, data: data)
                 return
@@ -394,12 +394,24 @@ public final class SupabaseSyncService {
         let clampedHeadword = String(item.headword.trimmingCharacters(in: .whitespacesAndNewlines).prefix(64))
         let trimmedMeaning = item.meaningVI.trimmingCharacters(in: .whitespacesAndNewlines)
         let clampedMeaning = String(trimmedMeaning.prefix(280))
-        let trimmedNote = item.note?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let clampedNote = (trimmedNote?.isEmpty == false) ? String(trimmedNote!.prefix(500)) : nil
-        let trimmedJP = item.exampleJP?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let clampedJP = (trimmedJP?.isEmpty == false) ? String(trimmedJP!.prefix(240)) : nil
-        let trimmedVI = item.exampleVI?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let clampedVI = (trimmedVI?.isEmpty == false) ? String(trimmedVI!.prefix(240)) : nil
+        let clampedNote: String?
+        if let trimmedNote = item.note?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmedNote.isEmpty {
+            clampedNote = String(trimmedNote.prefix(500))
+        } else {
+            clampedNote = nil
+        }
+        let clampedJP: String?
+        if let trimmedJP = item.exampleJP?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmedJP.isEmpty {
+            clampedJP = String(trimmedJP.prefix(240))
+        } else {
+            clampedJP = nil
+        }
+        let clampedVI: String?
+        if let trimmedVI = item.exampleVI?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmedVI.isEmpty {
+            clampedVI = String(trimmedVI.prefix(240))
+        } else {
+            clampedVI = nil
+        }
         let trimmedAuthor = item.authorName.trimmingCharacters(in: .whitespacesAndNewlines)
         let clampedAuthor = trimmedAuthor.isEmpty ? "Bạn học Kotonou" : String(trimmedAuthor.prefix(40))
 
@@ -417,8 +429,11 @@ public final class SupabaseSyncService {
 
         do {
             req.httpBody = try JSONEncoder().encode(payload)
-            let (data, response) = try await session.data(for: req)
-            guard let http = response as? HTTPURLResponse else { return }
+            let (data, http) = try await SecureNetworkSession.validatedData(
+                for: req,
+                using: session,
+                maxBytes: SecureNetworkSession.maxSyncResponseBytes
+            )
             guard (200...299).contains(http.statusCode) else {
                 lastSyncError = Self.formatHTTPError(status: http.statusCode, data: data)
                 return
@@ -455,8 +470,11 @@ public final class SupabaseSyncService {
             req.httpBody = try JSONEncoder().encode(
                 ToggleUpvotePayload(pMeaningId: item.remoteID, pDeviceId: cfg.deviceID)
             )
-            let (data, response) = try await session.data(for: req)
-            guard let http = response as? HTTPURLResponse else { return }
+            let (data, http) = try await SecureNetworkSession.validatedData(
+                for: req,
+                using: session,
+                maxBytes: SecureNetworkSession.maxSyncResponseBytes
+            )
             guard (200...299).contains(http.statusCode) else {
                 lastSyncError = Self.formatHTTPError(status: http.statusCode, data: data)
                 return
@@ -509,8 +527,12 @@ public final class SupabaseSyncService {
         )
         do {
             req.httpBody = try JSONEncoder().encode(payload)
-            let (data, response) = try await session.data(for: req)
-            if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+            let (data, http) = try await SecureNetworkSession.validatedData(
+                for: req,
+                using: session,
+                maxBytes: SecureNetworkSession.maxSyncResponseBytes
+            )
+            if !(200...299).contains(http.statusCode) {
                 lastSyncError = Self.formatHTTPError(status: http.statusCode, data: data)
             } else {
                 lastSyncError = nil
@@ -550,15 +572,17 @@ public final class SupabaseSyncService {
             req.httpBody = try JSONEncoder().encode(
                 DeleteMeaningPayload(pMeaningId: item.remoteID, pDeviceId: cfg.deviceID)
             )
-            let (data, response) = try await session.data(for: req)
-            if let http = response as? HTTPURLResponse {
-                if (200...299).contains(http.statusCode) {
-                    context.delete(item)
-                    try? context.save()
-                    lastSyncError = nil
-                } else {
-                    lastSyncError = Self.formatHTTPError(status: http.statusCode, data: data)
-                }
+            let (data, http) = try await SecureNetworkSession.validatedData(
+                for: req,
+                using: session,
+                maxBytes: SecureNetworkSession.maxSyncResponseBytes
+            )
+            if (200...299).contains(http.statusCode) {
+                context.delete(item)
+                try? context.save()
+                lastSyncError = nil
+            } else {
+                lastSyncError = Self.formatHTTPError(status: http.statusCode, data: data)
             }
         } catch {
             lastSyncError = error.localizedDescription
@@ -709,7 +733,7 @@ public final class SupabaseSyncService {
         return f.string(from: date)
     }
 
-    public static func parseISO8601(_ string: String?) -> Date? {
+    public nonisolated static func parseISO8601(_ string: String?) -> Date? {
         guard let string else { return nil }
         var normalized = string.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !normalized.isEmpty else { return nil }
@@ -748,7 +772,7 @@ public final class SupabaseSyncService {
         return nil
     }
 
-    private static func normalizeFractionalToMilliseconds(_ input: String) -> String {
+    private nonisolated static func normalizeFractionalToMilliseconds(_ input: String) -> String {
         guard let dotIdx = input.firstIndex(of: ".") else { return input }
         let afterDot = input.index(after: dotIdx)
         var digitsEnd = afterDot

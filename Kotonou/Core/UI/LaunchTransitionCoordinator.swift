@@ -2,46 +2,66 @@ import Foundation
 import Observation
 import SwiftUI
 
-/// Coordinates the cold-launch calligraphic emblem draw -> hero morph -> unmount lifecycle.
-/// Plays once per app cold launch and respects `@Environment(\.accessibilityReduceMotion)`.
+/// Coordinates the zero-stutter GPU-only "Paper & Ink Unveil" cold-launch lifecycle:
+/// `.holding` (opaque veil settles shaders underneath) → `.unveiling` (zoom-through dissolve) → `.finished` (unmounted + warmup gate).
 @MainActor
 @Observable
 public final class LaunchTransitionCoordinator {
     public enum Phase: Equatable, Sendable {
-        case drawing
-        case morphing
-        case completed
+        case holding
+        case unveiling
+        case finished
     }
 
-    public private(set) var phase: Phase = .drawing
+    public private(set) var phase: Phase = .holding
     public private(set) var hasCompletedColdLaunch: Bool = false
+    public private(set) var isDeepLinkLaunch: Bool = false
     public private(set) var isAppReady: Bool = false
     public private(set) var minimumBeatElapsed: Bool = false
 
+    @ObservationIgnored
     private var hasStarted: Bool = false
+    @ObservationIgnored
     private var prefersReducedMotion: Bool = false
+    @ObservationIgnored
     private var beatTask: Task<Void, Never>?
+    @ObservationIgnored
     private var completionTask: Task<Void, Never>?
 
     public init() {}
 
-    /// Remains `true` only until the emblem morph finishes and the overlay should unmount.
+    /// Warmup gate: stays `false` until the veil has completely unmounted so frames 0–27 stay locked.
+    public var hasCompletedLaunch: Bool {
+        phase == .finished
+    }
+
+    /// Remains `true` only until the veil finishes dissolving and unmounts.
     public var showLaunchOverlay: Bool {
-        phase != .completed
+        phase != .finished
     }
 
-    /// Becomes `true` the moment `.morphing` starts so the docked brand lockup claims the matched geometry ID.
-    public var isEmblemDocked: Bool {
-        phase != .drawing
-    }
-
-    /// Immediately yields touch/pointer events to the live UI once `.morphing` begins.
+    /// Immediately yields touch/pointer events to the live UI once `.unveiling` begins.
     public var blocksInteraction: Bool {
-        phase == .drawing
+        phase == .holding
     }
 
-    public func beginIfNeeded(isAppReady: Bool, reduceMotion: Bool) {
+    /// Pure testable hold duration helper.
+    public static func holdDuration(isDeepLink: Bool, reduceMotion: Bool) -> Duration {
+        if isDeepLink { return .milliseconds(50) }
+        if reduceMotion { return .milliseconds(80) }
+        return .milliseconds(140)
+    }
+
+    /// Pure testable unveil dissolve duration helper.
+    public static func unveilDuration(reduceMotion: Bool) -> Duration {
+        reduceMotion ? .milliseconds(150) : .milliseconds(300)
+    }
+
+    public func beginIfNeeded(isAppReady: Bool, reduceMotion: Bool, isDeepLink: Bool = false) {
         self.prefersReducedMotion = reduceMotion
+        if isDeepLink {
+            self.isDeepLinkLaunch = true
+        }
         if isAppReady {
             self.isAppReady = true
         }
@@ -52,16 +72,35 @@ public final class LaunchTransitionCoordinator {
         hasStarted = true
 
         if hasCompletedColdLaunch {
-            phase = .completed
+            phase = .finished
             return
         }
 
-        let minBeat: Duration = reduceMotion ? .milliseconds(160) : .milliseconds(420)
+        let hold = Self.holdDuration(isDeepLink: self.isDeepLinkLaunch, reduceMotion: reduceMotion)
         beatTask = Task { [weak self] in
-            try? await Task.sleep(for: minBeat)
+            try? await Task.sleep(for: hold)
             guard let self, !Task.isCancelled else { return }
             self.minimumBeatElapsed = true
             self.tryAdvanceIfReady()
+        }
+    }
+
+    public func markDeepLinkLaunch() {
+        isDeepLinkLaunch = true
+        guard phase == .holding else { return }
+        if isAppReady {
+            beatTask?.cancel()
+            beatTask = nil
+            minimumBeatElapsed = true
+            advanceToUnveil(reduceMotion: prefersReducedMotion)
+        } else if hasStarted {
+            beatTask?.cancel()
+            beatTask = Task { [weak self] in
+                try? await Task.sleep(for: Self.holdDuration(isDeepLink: true, reduceMotion: self?.prefersReducedMotion ?? false))
+                guard let self, !Task.isCancelled else { return }
+                self.minimumBeatElapsed = true
+                self.tryAdvanceIfReady()
+            }
         }
     }
 
@@ -74,37 +113,40 @@ public final class LaunchTransitionCoordinator {
         prefersReducedMotion = reduceMotion
     }
 
-    public func advanceToMorph(reduceMotion: Bool) {
-        guard phase == .drawing else { return }
+    public func advanceToUnveil(reduceMotion: Bool) {
+        guard phase == .holding else { return }
         prefersReducedMotion = reduceMotion
         beatTask?.cancel()
         beatTask = nil
 
         if reduceMotion {
-            withAnimation(.easeOut(duration: 0.22)) {
-                phase = .morphing
+            withAnimation(.easeOut(duration: 0.15)) {
+                phase = .unveiling
             }
-            scheduleCompletion(after: .milliseconds(220))
         } else {
-            withAnimation(Motion.fluid) {
-                phase = .morphing
+            withAnimation(.timingCurve(0.22, 1.0, 0.36, 1.0, duration: 0.30)) {
+                phase = .unveiling
             }
-            scheduleCompletion(after: .milliseconds(480))
         }
+        scheduleCompletion(after: Self.unveilDuration(reduceMotion: reduceMotion))
     }
 
-    public func complete() {
+    public func finish() {
         beatTask?.cancel()
         beatTask = nil
         completionTask?.cancel()
         completionTask = nil
-        phase = .completed
+        phase = .finished
         hasCompletedColdLaunch = true
     }
 
+    public func complete() {
+        finish()
+    }
+
     private func tryAdvanceIfReady() {
-        guard phase == .drawing, isAppReady, minimumBeatElapsed else { return }
-        advanceToMorph(reduceMotion: prefersReducedMotion)
+        guard phase == .holding, isAppReady, minimumBeatElapsed else { return }
+        advanceToUnveil(reduceMotion: prefersReducedMotion)
     }
 
     private func scheduleCompletion(after delay: Duration) {
@@ -112,7 +154,7 @@ public final class LaunchTransitionCoordinator {
         completionTask = Task { [weak self] in
             try? await Task.sleep(for: delay)
             guard let self, !Task.isCancelled else { return }
-            self.complete()
+            self.finish()
         }
     }
 }

@@ -65,7 +65,7 @@ public final class AppNavigationRouter {
     public func openHandwritingTarget() {
         #if os(iOS)
         iosTab = .search
-        isHandwritingDockOpen = true
+        isShowingHandwritingSheet = true
         #else
         macSection = .search
         isHandwritingDockOpen = true

@@ -59,7 +59,7 @@ public struct KanjiDetailView: View {
             }
             .id(entry.id)
             .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 8)))
-            .animation(reduceMotion ? nil : Motion.gentle, value: entry.id)
+            .animation(Motion.adaptiveGentle(reduceMotion: reduceMotion), value: entry.id)
             .padding(.horizontal, 18)
             .padding(.top, 16)
             .padding(.bottom, 36)
@@ -78,6 +78,38 @@ public struct KanjiDetailView: View {
         .sensoryFeedback(.selection, trigger: actionFeedbackTrigger)
         #endif
         .navigationTitle(entry.literal)
+        #if os(iOS)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                let isPinned = dependencies.studyPinManager.isPinned(kind: .kanji, entryID: String(entry.id))
+                Button {
+                    HapticService.selection()
+                    Task {
+                        let outcome = await dependencies.studyPinManager.togglePin(
+                            kind: .kanji,
+                            entryID: String(entry.id),
+                            term: entry.literal,
+                            reading: (entry.onyomi + entry.kunyomi).prefix(2).joined(separator: "・"),
+                            meaningVi: VocabEntry.stripEnglishMarker(entry.meaningVi)
+                        )
+                        switch outcome {
+                        case .pinned:
+                            dependencies.islandToastManager.show("Đã ghim lên Island", icon: "pin.fill", accent: .success)
+                        case .unpinned:
+                            dependencies.islandToastManager.show("Đã bỏ ghim", icon: "pin.slash", accent: .neutral)
+                        case .unavailable(let reason):
+                            dependencies.islandToastManager.show(reason, icon: "info.circle", accent: .warning)
+                        }
+                    }
+                } label: {
+                    Image(systemName: isPinned ? "pin.fill" : "pin")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(isPinned ? KotoTheme.hanVietAccent : KotoTheme.aizomeIndigo)
+                }
+                .accessibilityLabel(isPinned ? "Bỏ ghim Island" : "Ghim lên Dynamic Island")
+            }
+        }
+        #endif
         .task(id: entry.id) {
             dependencies.searchHistoryStore.recordSelection(.kanji(entry))
             await loadCompoundWords()
@@ -331,12 +363,13 @@ public struct KanjiDetailView: View {
                     actionFeedbackTrigger += 1
                     HapticService.selection()
                     ClipboardHelper.copy(entry.literal)
-                    withAnimation(reduceMotion ? nil : Motion.snappy) {
+                    dependencies.islandToastManager.show("Đã chép", icon: "doc.on.doc", accent: .success)
+                    withAnimation(Motion.adaptiveQuick(reduceMotion: reduceMotion)) {
                         didCopy = true
                     }
                     Task {
                         try? await Task.sleep(nanoseconds: 1_400_000_000)
-                        withAnimation(reduceMotion ? nil : Motion.snappy) {
+                        withAnimation(Motion.adaptiveQuick(reduceMotion: reduceMotion)) {
                             didCopy = false
                         }
                     }

@@ -7,16 +7,16 @@ public protocol NetworkConnectivityProviding: Sendable {
 }
 
 private final class PathMonitorBox: @unchecked Sendable {
-    private let monitor: NWPathMonitor
+    private let monitor = NWPathMonitor()
     private let queue = DispatchQueue(label: "com.kotonou.network.monitor", qos: .utility)
 
-    init(onUpdate: @escaping @Sendable (Bool) -> Void) {
-        let monitor = NWPathMonitor()
+    init() {}
+
+    func start(onUpdate: @escaping @Sendable (Bool) -> Void) {
         monitor.pathUpdateHandler = { path in
             onUpdate(path.status == .satisfied)
         }
         monitor.start(queue: queue)
-        self.monitor = monitor
     }
 
     func cancel() {
@@ -28,10 +28,10 @@ private final class PathMonitorBox: @unchecked Sendable {
 @Observable
 public final class NetworkReachabilityMonitor: NetworkConnectivityProviding {
     public private(set) var isConnected: Bool = true
-    private nonisolated(unsafe) var box: PathMonitorBox?
+    private nonisolated let box = PathMonitorBox()
 
     public init() {
-        self.box = PathMonitorBox { [weak self] satisfied in
+        box.start { [weak self] satisfied in
             Task { @MainActor [weak self] in
                 self?.isConnected = satisfied
             }
@@ -39,7 +39,7 @@ public final class NetworkReachabilityMonitor: NetworkConnectivityProviding {
     }
 
     deinit {
-        box?.cancel()
+        box.cancel()
     }
 
     public func currentIsConnected() async -> Bool {

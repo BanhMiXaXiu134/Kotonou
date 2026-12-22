@@ -51,7 +51,7 @@ public final class VocabDetailViewModel {
 
         if let db = dependencies.database {
             do {
-                async let fetchedExamples = db.fetchExamples(forVocab: entry, limit: 6)
+                async let fetchedExamples = db.fetchExamples(forVocab: entry, limit: 8)
                 async let fetchedKanji = db.fetchKanji(inWord: entry.headword)
                 async let fetchedRelated = db.fetchRelatedVocab(for: entry, limit: 8)
                 examples = try await fetchedExamples
@@ -64,10 +64,23 @@ public final class VocabDetailViewModel {
             }
         }
 
-        if entry.isEnglishFallback,
-           let cachedGloss = await dependencies.translationRouter.cachedVocabGloss(vocabID: entry.id) {
-            translatedFallbackGloss = cachedGloss.text
-            translatedFallbackSource = cachedGloss.source
+        if entry.isEnglishFallback {
+            if let cachedGloss = await dependencies.translationRouter.cachedVocabGloss(vocabID: entry.id) {
+                translatedFallbackGloss = cachedGloss.text
+                translatedFallbackSource = cachedGloss.source
+            } else if KotoSettingsKeys.autoTranslateEnglishEntriesEnabled(),
+                      dependencies.networkMonitor.isConnected {
+                let outcome = await dependencies.translationRouter.translateVocabGloss(
+                    vocabID: entry.id,
+                    headword: entry.headword,
+                    englishText: entry.cleanMeaningsVi,
+                    allowGemini: false
+                )
+                if case .resolved(let text, let source) = outcome {
+                    translatedFallbackGloss = text
+                    translatedFallbackSource = source
+                }
+            }
         }
 
         if let cachedAI = await dependencies.translationRouter.cachedVocabExamples(vocabID: entry.id) {
@@ -137,9 +150,14 @@ public final class VocabDetailViewModel {
         translatingExampleIDs.remove(ex.id)
     }
 
-    public func markOfflineExampleTranslationFailed(for ex: ExampleSentence) {
+    public func markOfflineExampleTranslationFailed(for ex: ExampleSentence, toastManager: KotoIslandToastManager? = nil) {
         translatingExampleIDs.remove(ex.id)
-        exampleTranslationError = "Cần tải gói dịch Tiếng Anh – Tiếng Việt hoặc kết nối mạng."
+        if let toastManager {
+            exampleTranslationError = nil
+            toastManager.show("Cần kết nối mạng để dịch mục này", icon: "wifi.slash", accent: .warning)
+        } else {
+            exampleTranslationError = "Cần tải gói dịch Tiếng Anh – Tiếng Việt hoặc kết nối mạng."
+        }
     }
 
     public func translateAllEnglishExamples(dependencies: AppDependencies) async {
@@ -190,9 +208,14 @@ public final class VocabDetailViewModel {
         isTranslatingGloss = false
     }
 
-    public func markOfflineFallbackGlossFailed() {
+    public func markOfflineFallbackGlossFailed(toastManager: KotoIslandToastManager? = nil) {
         isTranslatingGloss = false
-        glossTranslationError = "Cần tải gói dịch Tiếng Anh – Tiếng Việt trong Cài đặt Apple Translate hoặc kết nối mạng."
+        if let toastManager {
+            glossTranslationError = nil
+            toastManager.show("Cần kết nối mạng để dịch mục này", icon: "wifi.slash", accent: .warning)
+        } else {
+            glossTranslationError = "Cần tải gói dịch Tiếng Anh – Tiếng Việt trong Cài đặt Apple Translate hoặc kết nối mạng."
+        }
     }
 
     public func generateAIExamples(dependencies: AppDependencies, forceRefresh: Bool = false) async {

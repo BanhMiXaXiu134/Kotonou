@@ -113,9 +113,9 @@ public final class DictionaryDatabase: Sendable {
         config.qos = .userInitiated
         config.prepareDatabase { db in
             try? db.execute(sql: "PRAGMA query_only = ON;")
-            try? db.execute(sql: "PRAGMA cache_size = -16000;")
+            try? db.execute(sql: "PRAGMA cache_size = -4000;")
             try? db.execute(sql: "PRAGMA temp_store = MEMORY;")
-            try? db.execute(sql: "PRAGMA mmap_size = 67108864;")
+            try? db.execute(sql: "PRAGMA mmap_size = 33554432;")
         }
 
         var queues: [DatabaseQueue] = []
@@ -187,18 +187,32 @@ public final class DictionaryDatabase: Sendable {
             .replacingOccurrences(of: "_", with: "\\_")
     }
 
+    private static func sanitizeForFTS(_ raw: String, maxLength: Int = 128) -> String {
+        let scalars = raw.unicodeScalars.filter { scalar in
+            scalar.value != 0 && !CharacterSet.controlCharacters.contains(scalar)
+        }
+        let cleaned = String(String.UnicodeScalarView(scalars))
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if cleaned.count > maxLength {
+            return String(cleaned.prefix(maxLength))
+        }
+        return cleaned
+    }
+
     static func buildTrigramQuery(_ raw: String) -> String {
-        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = sanitizeForFTS(raw, maxLength: 128)
         guard trimmed.count >= 3 else { return "" }
         let escaped = trimmed.replacingOccurrences(of: "\"", with: "\"\"")
         return "\"\(escaped)\""
     }
 
     static func buildPrefixFTSQuery(_ normalizedASCII: String) -> String? {
-        let tokens = normalizedASCII
+        let sanitized = sanitizeForFTS(normalizedASCII, maxLength: 160)
+        let tokens = sanitized
             .split { !($0.isLetter || $0.isNumber) }
             .map { String($0) }
             .filter { !$0.isEmpty }
+            .prefix(16)
         guard !tokens.isEmpty else { return nil }
         return tokens
             .map { token in
@@ -215,5 +229,20 @@ public final class DictionaryDatabase: Sendable {
     /// Extracts Kanji characters in order, expanding iteration mark `々` to the preceding Kanji.
     static func extractOrderedKanjiSequence(_ text: String) -> [String] {
         JapaneseCharacterClassifier.extractOrderedKanjiSequence(text)
+    }
+
+    // MARK: - Schema & Integrity Helpers
+
+    public func fetchSchemaVersion() async throws -> Int {
+        try await nextQueue().read { db in
+            let raw = try String.fetchOne(db, sql: "SELECT value FROM metadata WHERE key = 'schema_version'") ?? "0"
+            return Int(raw) ?? 0
+        }
+    }
+
+    public func runIntegrityCheck() async throws -> String {
+        try await nextQueue().read { db in
+            try String.fetchOne(db, sql: "PRAGMA integrity_check;") ?? "error"
+        }
     }
 }

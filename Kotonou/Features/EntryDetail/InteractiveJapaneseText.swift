@@ -10,6 +10,7 @@ public struct InteractiveJapaneseText: View {
     public var baseFontSize: CGFloat? = nil
     public var baseFontWeight: Font.Weight = .medium
     public var highlightedSubstring: String? = nil
+    public var precomputedFuriganaSegments: [FuriganaSegment] = []
     public var showsFuriganaToggle: Bool = false
     public var externalShowFurigana: Bool? = nil
     public let onOpenEntry: (DictionarySelection) -> Void
@@ -27,6 +28,7 @@ public struct InteractiveJapaneseText: View {
         baseFontSize: CGFloat? = nil,
         baseFontWeight: Font.Weight = .medium,
         highlightedSubstring: String? = nil,
+        precomputedFuriganaSegments: [FuriganaSegment] = [],
         showsFuriganaToggle: Bool = false,
         externalShowFurigana: Bool? = nil,
         onOpenEntry: @escaping (DictionarySelection) -> Void
@@ -36,6 +38,7 @@ public struct InteractiveJapaneseText: View {
         self.baseFontSize = baseFontSize
         self.baseFontWeight = baseFontWeight
         self.highlightedSubstring = highlightedSubstring
+        self.precomputedFuriganaSegments = precomputedFuriganaSegments
         self.showsFuriganaToggle = showsFuriganaToggle
         self.externalShowFurigana = externalShowFurigana
         self.onOpenEntry = onOpenEntry
@@ -77,7 +80,20 @@ public struct InteractiveJapaneseText: View {
         var selectedRange: NSRange?
 
         let showRuby = effectiveShowFurigana
-        if showRuby && !analyzedTokens.isEmpty {
+        if showRuby && !precomputedFuriganaSegments.isEmpty {
+            flatSegments = precomputedFuriganaSegments
+            for token in plainTokens {
+                let utf16Len = (token.text as NSString).length
+                let range = NSRange(location: utf16Cursor, length: utf16Len)
+                if token.isLookupEligible {
+                    spans.append(CoreTextRubyTokenSpan(utf16Range: range, query: token.text))
+                    if selectedQuery == token.text && selectedRange == nil {
+                        selectedRange = range
+                    }
+                }
+                utf16Cursor += utf16Len
+            }
+        } else if showRuby && !analyzedTokens.isEmpty {
             for token in analyzedTokens {
                 let segs: [FuriganaSegment] = token.isLookupEligible
                     ? token.furiganaSegments
@@ -118,7 +134,7 @@ public struct InteractiveJapaneseText: View {
                     utf16Range: hlRange,
                     query: "",
                     foregroundColor: KotoTheme.aizomeIndigo,
-                    backgroundColor: nil,
+                    backgroundColor: KotoTheme.aizomeIndigo.opacity(0.14),
                     isUnderlined: true
                 )
             )
@@ -192,7 +208,7 @@ public struct InteractiveJapaneseText: View {
             }
         }
         .task(id: "\(text)-\(showRuby)") {
-            guard showRuby, analyzedTokens.isEmpty else { return }
+            guard showRuby, precomputedFuriganaSegments.isEmpty, analyzedTokens.isEmpty else { return }
             analyzedTokens = await dependencies.sentenceTokenizerService.tokenize(text)
         }
     }

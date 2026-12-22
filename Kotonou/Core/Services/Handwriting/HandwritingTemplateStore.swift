@@ -37,108 +37,14 @@ public struct NormalizedStroke: Sendable, Codable {
     }
 }
 
-public struct StrokeVector: Sendable {
-    public let startX: Float
-    public let startY: Float
-    public let midX: Float
-    public let midY: Float
-    public let endX: Float
-    public let endY: Float
-    public let normalizedLength: Float
-    public let unitDX: Float
-    public let unitDY: Float
-    public let curvature: Float
-
-    public init(
-        startX: Float,
-        startY: Float,
-        midX: Float,
-        midY: Float,
-        endX: Float,
-        endY: Float,
-        normalizedLength: Float,
-        unitDX: Float,
-        unitDY: Float,
-        curvature: Float
-    ) {
-        self.startX = startX
-        self.startY = startY
-        self.midX = midX
-        self.midY = midY
-        self.endX = endX
-        self.endY = endY
-        self.normalizedLength = normalizedLength
-        self.unitDX = unitDX
-        self.unitDY = unitDY
-        self.curvature = curvature
-    }
-
-    public init(polyline: [CGPoint]) {
-        guard let first = polyline.first, let last = polyline.last else {
-            self.init(startX: 0, startY: 0, midX: 0, midY: 0, endX: 0, endY: 0, normalizedLength: 0, unitDX: 0, unitDY: 0, curvature: 0)
-            return
-        }
-        var arcLen: Double = 0
-        if polyline.count >= 2 {
-            for i in 0..<(polyline.count - 1) {
-                arcLen += hypot(Double(polyline[i + 1].x - polyline[i].x), Double(polyline[i + 1].y - polyline[i].y))
-            }
-        }
-
-        let midPoint: CGPoint
-        if polyline.count == 1 || arcLen < 1e-5 {
-            midPoint = first
-        } else {
-            let target = arcLen * 0.5
-            var walked = 0.0
-            var resolved = polyline[polyline.count / 2]
-            for i in 0..<(polyline.count - 1) {
-                let a = polyline[i]
-                let b = polyline[i + 1]
-                let seg = hypot(Double(b.x - a.x), Double(b.y - a.y))
-                if walked + seg >= target, seg > 1e-6 {
-                    let t = CGFloat((target - walked) / seg)
-                    resolved = CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t)
-                    break
-                }
-                walked += seg
-            }
-            midPoint = resolved
-        }
-
-        let dx = Double(last.x - first.x)
-        let dy = Double(last.y - first.y)
-        let chord = hypot(dx, dy)
-        let udx = chord > 1e-5 ? Float(dx / chord) : 0
-        let udy = chord > 1e-5 ? Float(dy / chord) : 0
-
-        let signedCurv: Float
-        if chord > 0.02 {
-            let cross = Double(midPoint.x - first.x) * dy - Double(midPoint.y - first.y) * dx
-            signedCurv = Float(max(-1.0, min(1.0, (cross / chord) / chord * 2.0)))
-        } else {
-            signedCurv = 0
-        }
-
-        self.init(
-            startX: Float(first.x),
-            startY: Float(first.y),
-            midX: Float(midPoint.x),
-            midY: Float(midPoint.y),
-            endX: Float(last.x),
-            endY: Float(last.y),
-            normalizedLength: Float(min(2.0, arcLen)),
-            unitDX: udx,
-            unitDY: udy,
-            curvature: signedCurv
-        )
-    }
-}
+public typealias PreparedKanjiTemplate = KanjiTemplate
 
 public struct KanjiTemplate: Sendable {
     public let entry: KanjiEntry
     public let strokeCount: Int
     public let trajectories: [HandwritingPreprocessor.StrokeTrajectory]
+    public let coarseSignatures: [HandwritingPreprocessor.CoarseStrokeSignature]
+    public let aspectRatio: Double
     public let coarseSigned: [Float]      // 512
     public let coarseUnsigned: [Float]    // 256
     public let fineQuantized: [UInt8]     // 2,048
@@ -162,6 +68,8 @@ public struct KanjiTemplate: Sendable {
         self.entry = entry
         self.strokeCount = trajectories.count
         self.trajectories = trajectories
+        self.coarseSignatures = trajectories.map { HandwritingPreprocessor.CoarseStrokeSignature(trajectory: $0) }
+        self.aspectRatio = HandwritingPreprocessor.computeAspectRatio(from: trajectories)
         self.coarseSigned = coarseSigned
         self.coarseUnsigned = coarseUnsigned
         self.fineQuantized = fineQuantized
@@ -395,26 +303,36 @@ public enum HandwritingTemplateStore {
             func readUInt16() -> UInt16? {
                 guard offset + 2 <= data.count else { return nil }
                 var val: UInt16 = 0
-                _ = withUnsafeMutableBytes(of: &val) { memcpy($0.baseAddress!, base.advanced(by: offset), 2) }
+                withUnsafeMutableBytes(of: &val) { dst in
+                    guard let dstBase = dst.baseAddress else { return }
+                    memcpy(dstBase, base.advanced(by: offset), 2)
+                }
                 offset += 2
                 return UInt16(littleEndian: val)
             }
             func readUInt32() -> UInt32? {
                 guard offset + 4 <= data.count else { return nil }
                 var val: UInt32 = 0
-                _ = withUnsafeMutableBytes(of: &val) { memcpy($0.baseAddress!, base.advanced(by: offset), 4) }
+                withUnsafeMutableBytes(of: &val) { dst in
+                    guard let dstBase = dst.baseAddress else { return }
+                    memcpy(dstBase, base.advanced(by: offset), 4)
+                }
                 offset += 4
                 return UInt32(littleEndian: val)
             }
             func readInt64() -> Int64? {
                 guard offset + 8 <= data.count else { return nil }
                 var val: Int64 = 0
-                _ = withUnsafeMutableBytes(of: &val) { memcpy($0.baseAddress!, base.advanced(by: offset), 8) }
+                withUnsafeMutableBytes(of: &val) { dst in
+                    guard let dstBase = dst.baseAddress else { return }
+                    memcpy(dstBase, base.advanced(by: offset), 8)
+                }
                 offset += 8
                 return Int64(littleEndian: val)
             }
 
-            guard let eCount = readUInt32(), Int(eCount) == expectedEntryCount,
+            guard let bytesBase = bytes.baseAddress,
+                  let eCount = readUInt32(), Int(eCount) == expectedEntryCount,
                   let recCountRaw = readUInt32() else {
                 return nil
             }
@@ -429,7 +347,7 @@ public enum HandwritingTemplateStore {
                 guard sc > 0, sc <= 64 else { return nil }
 
                 guard offset + coarseLen <= data.count else { return nil }
-                let coarseSlice = Array(UnsafeBufferPointer(start: bytes.baseAddress!.advanced(by: offset), count: coarseLen))
+                let coarseSlice = Array(UnsafeBufferPointer(start: bytesBase.advanced(by: offset), count: coarseLen))
                 offset += coarseLen
                 var coarseSigned = [Float](repeating: 0, count: coarseLen)
                 var coarseUnsigned = [Float](repeating: 0, count: coarseULen)
@@ -441,12 +359,12 @@ public enum HandwritingTemplateStore {
                 )
 
                 guard offset + fineLen <= data.count else { return nil }
-                let fineQuantized = Array(UnsafeBufferPointer(start: bytes.baseAddress!.advanced(by: offset), count: fineLen))
+                let fineQuantized = Array(UnsafeBufferPointer(start: bytesBase.advanced(by: offset), count: fineLen))
                 offset += fineLen
 
                 guard offset + intLen <= data.count else { return nil }
                 var intensityVec = [Float](repeating: 0, count: intLen)
-                let intStart = bytes.baseAddress!.advanced(by: offset)
+                let intStart = bytesBase.advanced(by: offset)
                 vDSP_vfltu8(intStart, 1, &intensityVec, 1, vDSP_Length(intLen))
                 var inv255: Float = 1.0 / 255.0
                 vDSP_vsmul(intensityVec, 1, &inv255, &intensityVec, 1, vDSP_Length(intLen))
@@ -457,7 +375,7 @@ public enum HandwritingTemplateStore {
                 trajectories.reserveCapacity(sc)
                 for _ in 0..<sc {
                     guard offset + trajXYLen <= data.count else { return nil }
-                    let rawPtr = rawBuf.baseAddress!.advanced(by: offset).assumingMemoryBound(to: Int8.self)
+                    let rawPtr = base.advanced(by: offset).assumingMemoryBound(to: Int8.self)
                     let qxy = Array(UnsafeBufferPointer(start: rawPtr, count: trajXYLen))
                     offset += trajXYLen
                     trajectories.append(HandwritingPreprocessor.StrokeTrajectory(quantizedXY: qxy))

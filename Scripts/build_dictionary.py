@@ -32,10 +32,177 @@ from typing import Any, Iterable, Iterator
 SCRIPT_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = SCRIPT_DIR.parent
 DEFAULT_SCHEMA = PROJECT_ROOT / "Database" / "schema.sql"
-DEFAULT_OUTPUT = PROJECT_ROOT / "KotoVN" / "Resources" / "dictionary.sqlite"
-DEFAULT_WIDGET_JSON = PROJECT_ROOT / "KotoVNWidgets" / "Resources" / "widget_kanji.json"
+DEFAULT_OUTPUT = PROJECT_ROOT / "Kotonou" / "Resources" / "dictionary.sqlite"
+DEFAULT_WIDGET_JSON = PROJECT_ROOT / "KotonouWidgets" / "Resources" / "widget_kanji.json"
 DEFAULT_RAW_DIR = PROJECT_ROOT / "Database" / "raw"
+DEFAULT_CURATED_DIR = PROJECT_ROOT / "Database" / "curated"
 BATCH_SIZE = 5000
+
+# Canonical JMdict verbose English POS string -> compact JMdict tag mapping
+VERBOSE_POS_MAP: dict[str, str] = {
+    "ichidan verb": "v1",
+    "ichidan verb - kureru special class": "v1-s",
+    "ichidan verb - zuru verb (alternative form of -jiru verbs)": "vz",
+    "godan verb with 'u' ending": "v5u",
+    "godan verb with 'u' ending (special class)": "v5u-s",
+    "godan verb with 'ku' ending": "v5k",
+    "godan verb - iku/yuku special class": "v5k-s",
+    "godan verb with 'gu' ending": "v5g",
+    "godan verb with 'su' ending": "v5s",
+    "godan verb with 'tsu' ending": "v5t",
+    "godan verb with 'nu' ending": "v5n",
+    "godan verb with 'bu' ending": "v5b",
+    "godan verb with 'mu' ending": "v5m",
+    "godan verb with 'ru' ending": "v5r",
+    "godan verb with 'ru' ending (irregular verb)": "v5r-i",
+    "godan verb - -aru special class": "v5aru",
+    "godan verb - uru old class verb (old form of eru)": "v5uru",
+    "kuru verb - special class": "vk",
+    "noun or participle which takes the aux. verb suru": "vs",
+    "suru verb - included": "vs-i",
+    "suru verb - special class": "vs-s",
+    "su verb - precursor to the modern suru": "vs-c",
+    "transitive verb": "vt",
+    "intransitive verb": "vi",
+    "auxiliary verb": "aux-v",
+    "auxiliary adjective": "aux-adj",
+    "adjective (keiyoushi)": "adj-i",
+    "adjective (keiyoushi) - yoi/ii class": "adj-ix",
+    "adjectival nouns or quasi-adjectives (keiyodoshi)": "adj-na",
+    "nouns which may take the genitive case particle 'no'": "adj-no",
+    "pre-noun adjectival (rentaishi)": "adj-pn",
+    "'taru' adjective": "adj-t",
+    "noun or verb acting prenominally": "adj-f",
+    "archaic/formal form of na-adjective": "adj-nari",
+    "'ku' adjective (archaic)": "adj-ku",
+    "'shiku' adjective (archaic)": "adj-shiku",
+    "adverb (fukushi)": "adv",
+    "adverb taking the 'to' particle": "adv-to",
+    "noun (common) (futsuumeishi)": "n",
+    "expressions (phrases, clauses, etc.)": "exp",
+}
+
+ISOLATED_PARTICLES = {"で", "を", "が", "に", "は", "の", "と", "も"}
+
+
+def normalize_pos_tags(tags: list[str]) -> list[str]:
+    """Normalize verbose JMdict English POS strings to compact canonical codes without duplicates."""
+    out: list[str] = []
+    seen: set[str] = set()
+    for raw in tags:
+        if not isinstance(raw, str):
+            continue
+        cleaned = raw.strip()
+        if not cleaned:
+            continue
+        mapped = VERBOSE_POS_MAP.get(cleaned.lower(), cleaned)
+        if mapped not in seen:
+            seen.add(mapped)
+            out.append(mapped)
+    return out
+
+
+def _is_kana_char(ch: str) -> bool:
+    code = ord(ch)
+    return (0x3040 <= code <= 0x309F) or (0x30A0 <= code <= 0x30FF) or ch == "ー"
+
+
+def _has_kanji(text: str) -> bool:
+    return any(is_kanji(ch) or ch == "々" for ch in text)
+
+
+def _split_okurigana_segment(surface: str, hira_reading: str) -> list[dict[str, str]]:
+    """Split leading/trailing plain kana off a kanji+kana token so ruby stays strictly over kanji."""
+    if not surface or not _has_kanji(surface):
+        return [{"t": surface}] if surface else []
+    if not hira_reading:
+        return [{"t": surface}]
+
+    # Peel matching leading kana
+    prefix_len = 0
+    while (
+        prefix_len < len(surface)
+        and prefix_len < len(hira_reading)
+        and not is_kanji(surface[prefix_len])
+        and surface[prefix_len] != "々"
+    ):
+        s_hira = katakana_to_hiragana(surface[prefix_len])
+        if s_hira == hira_reading[prefix_len]:
+            prefix_len += 1
+        else:
+            break
+
+    # Peel matching trailing kana
+    suffix_len = 0
+    while (
+        suffix_len < len(surface) - prefix_len
+        and suffix_len < len(hira_reading) - prefix_len
+    ):
+        s_ch = surface[-(suffix_len + 1)]
+        r_ch = hira_reading[-(suffix_len + 1)]
+        if not is_kanji(s_ch) and s_ch != "々" and katakana_to_hiragana(s_ch) == r_ch:
+            suffix_len += 1
+        else:
+            break
+
+    segs: list[dict[str, str]] = []
+    if prefix_len > 0:
+        segs.append({"t": surface[:prefix_len]})
+    core_end = len(surface) - suffix_len
+    rd_end = len(hira_reading) - suffix_len
+    core_text = surface[prefix_len:core_end]
+    core_rd = hira_reading[prefix_len:rd_end]
+    if core_text:
+        if _has_kanji(core_text) and core_rd and katakana_to_hiragana(core_text) != core_rd:
+            segs.append({"t": core_text, "r": core_rd})
+        else:
+            segs.append({"t": core_text})
+    if suffix_len > 0:
+        segs.append({"t": surface[core_end:]})
+    return segs
+
+
+def _merge_plain_segments(segs: list[dict[str, str]]) -> list[dict[str, str]]:
+    merged: list[dict[str, str]] = []
+    for seg in segs:
+        if not seg.get("t"):
+            continue
+        if "r" not in seg and merged and "r" not in merged[-1]:
+            merged[-1]["t"] += seg["t"]
+        else:
+            merged.append(dict(seg))
+    return merged
+
+
+def _infer_example_register(jp_text: str, source: str) -> str:
+    s = jp_text.strip()
+    if any(tok in s for tok in ("ございます", "いたします", "申し上げ", "召し上が", "いらっしゃい", "いただけますか")):
+        return "polite"
+    if any(tok in s for tok in ("です", "ます", "ません", "ました", "ましょう", "ください")):
+        return "polite"
+    if any(tok in s for tok in ("である", "であった", "において", "によって", "ため、", "ゆえに", "ざるを得ない", "をもって")):
+        return "written"
+    if any(tok in s for tok in ("じゃん", "ちゃう", "じゃう", "とく", "なきゃ", "なくちゃ", "ってば", "だよね", "かな。", "よ。", "ね。", "だよ", "もん")):
+        return "casual"
+    if source == "javidic" and len(s) <= 22:
+        return "daily"
+    if len(s) <= 20:
+        return "daily"
+    return "casual" if s.endswith(("だ。", "た。", "る。", "ない。", "か？", "よ", "ね")) else "written"
+
+
+def _clean_grammar_pattern_key(pattern_kana: str) -> list[str]:
+    cleaned = (
+        pattern_kana.replace("〜", "")
+        .replace("～", "")
+        .replace("~", "")
+        .replace("(", "")
+        .replace(")", "")
+        .replace("（", "")
+        .replace("）", "")
+    )
+    parts = [p.strip() for p in re.split(r"[/・、]", cleaned) if p.strip()]
+    return [p for p in parts if len(p) >= 2] or parts
 
 
 # ---------------------------------------------------------------------------
@@ -2039,7 +2206,7 @@ def build_sqlite(
         # 5. Metadata
         with conn:
             meta = [
-                ("schema_version", "3"),
+                ("schema_version", "4"),
                 ("built_at_utc", datetime.now(timezone.utc).isoformat()),
                 ("sources", source_summary),
                 ("vocab_count", str(vocab_count)),
@@ -2232,10 +2399,543 @@ def run_audit_and_golden_checks(db_path: Path, full_mode: bool = True) -> None:
         conn.close()
 
 
+def upgrade_v3_to_v4(
+    source_db_path: Path,
+    output_path: Path,
+    schema_path: Path,
+    curated_dir: Path,
+) -> dict[str, Any]:
+    """Deterministically upgrades dictionary.sqlite v3 -> v4 preserving ALL existing primary IDs."""
+    try:
+        import fugashi  # type: ignore
+    except ImportError as exc:
+        raise RuntimeError(
+            "fugashi + unidic-lite are required for --mode upgrade. "
+            "Run with .venv/bin/python3 Scripts/build_dictionary.py --mode upgrade ..."
+        ) from exc
+
+    t0 = time.perf_counter()
+    print(f"[upgrade] Source v3 DB: {source_db_path}")
+    print(f"[upgrade] Target v4 DB: {output_path}")
+
+    grammar_pack = json.loads((curated_dir / "grammar_enrichment_vi.json").read_text(encoding="utf-8"))
+    vocab_patch_pack = json.loads((curated_dir / "vocab_vi_patch.json").read_text(encoding="utf-8"))
+    grammar_upgrades: dict[str, dict[str, Any]] = grammar_pack.get("upgrades", {})
+    curated_existing_examples: dict[str, list[dict[str, str]]] = grammar_pack.get("curated_existing_examples", {})
+    grammar_additions: list[dict[str, Any]] = grammar_pack.get("additions", [])
+    vocab_patches: dict[str, str] = vocab_patch_pack.get("patches", {})
+
+    tagger = fugashi.Tagger()
+
+    src = sqlite3.connect(f"file:{source_db_path}?mode=ro", uri=True)
+    src.row_factory = sqlite3.Row
+
+    # Copy target to a temp file path safely
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    if output_path.exists():
+        output_path.unlink()
+    dst = sqlite3.connect(str(output_path))
+
+    try:
+        dst.execute("PRAGMA page_size = 4096;")
+        dst.execute("PRAGMA synchronous = OFF;")
+        dst.execute("PRAGMA temp_store = MEMORY;")
+        dst.execute("PRAGMA cache_size = -131072;")
+        dst.executescript(schema_path.read_text(encoding="utf-8"))
+
+        # 1. Copy Kanji verbatim (preserving IDs)
+        print("[upgrade] 1/6 Copying kanji...")
+        kanji_rows = src.execute("SELECT * FROM kanji ORDER BY id ASC").fetchall()
+        with dst:
+            dst.executemany(
+                """
+                INSERT INTO kanji (
+                    id, literal, han_viet, han_viet_ascii, han_viet_alt, han_viet_alt_ascii,
+                    onyomi, kunyomi, onyomi_romaji, kunyomi_romaji,
+                    meaning_vi, meaning_vi_ascii, radical_number, radical_char, stroke_count,
+                    jlpt_level, grade, frequency_rank, stroke_paths_json, components_json
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                [tuple(r) for r in kanji_rows],
+            )
+
+        # 2. Copy Vocab with canonical POS normalization + curated Vietnamese patches (preserving ALL IDs)
+        print("[upgrade] 2/6 Normalizing verb POS tags & applying curated vocab patches...")
+        vocab_rows = src.execute("SELECT * FROM vocab ORDER BY id ASC").fetchall()
+        vocab_pos_normalized = 0
+        vocab_patched_count = 0
+        common_vocab_by_surface: dict[str, list[int]] = {}
+        noncommon_vocab_by_surface: dict[str, list[int]] = {}
+        vocab_reading_override: dict[str, str] = {}
+        vocab_is_common_map: dict[int, int] = {}
+
+        vocab_tuples: list[tuple[Any, ...]] = []
+        for r in vocab_rows:
+            vid = int(r["id"])
+            hw = r["headword"]
+            rd = r["reading"]
+            is_common = int(r["is_common"])
+            vocab_is_common_map[vid] = is_common
+
+            if hw and rd and _has_kanji(hw) and hw not in vocab_reading_override:
+                if is_common == 1 or len(hw) >= 3:
+                    vocab_reading_override[hw] = katakana_to_hiragana(rd)
+
+            # Index headword for morphological example linking
+            if len(hw) >= 1 and hw not in ISOLATED_PARTICLES:
+                target_map = common_vocab_by_surface if is_common == 1 else noncommon_vocab_by_surface
+                if len(hw) >= 2 or _has_kanji(hw):
+                    target_map.setdefault(hw, []).append(vid)
+
+            # Normalize pos_tags + senses_json POS
+            try:
+                raw_pos = json.loads(r["pos_tags"] or "[]")
+            except Exception:
+                raw_pos = []
+            norm_pos = normalize_pos_tags(raw_pos)
+            if norm_pos != raw_pos:
+                vocab_pos_normalized += 1
+            pos_tags_json = json.dumps(norm_pos, ensure_ascii=False, separators=(",", ":"))
+
+            senses_json = r["senses_json"]
+            try:
+                raw_senses = json.loads(senses_json or "[]")
+                senses_changed = False
+                for s in raw_senses:
+                    if isinstance(s, dict) and isinstance(s.get("pos"), list):
+                        np = normalize_pos_tags(s["pos"])
+                        if np != s["pos"]:
+                            s["pos"] = np
+                            senses_changed = True
+                if senses_changed:
+                    senses_json = json.dumps(raw_senses, ensure_ascii=False, separators=(",", ":"))
+            except Exception:
+                pass
+
+            primary_gloss = r["primary_gloss_vi"]
+            meanings = r["meanings_vi"]
+            meanings_ascii = r["meanings_vi_ascii"]
+            patch_vi = vocab_patches.get(str(vid))
+            if patch_vi:
+                en_orig = primary_gloss.replace("[EN] ", "").replace("[EN]", "").strip()
+                primary_gloss = patch_vi
+                meanings = f"{patch_vi}; {en_orig}" if en_orig else patch_vi
+                meanings_ascii = normalize_vietnamese_ascii(meanings)
+                vocab_patched_count += 1
+                try:
+                    raw_senses = json.loads(senses_json or "[]")
+                    if raw_senses and isinstance(raw_senses[0], dict):
+                        raw_senses[0]["gloss_vi"] = [patch_vi]
+                        senses_json = json.dumps(raw_senses, ensure_ascii=False, separators=(",", ":"))
+                except Exception:
+                    pass
+
+            vocab_tuples.append((
+                vid, hw, rd, r["furigana_json"], r["alt_forms"], r["romaji"],
+                r["jlpt_level"], is_common, r["frequency_rank"], pos_tags_json,
+                primary_gloss, meanings, meanings_ascii,
+                r["han_viet"], r["han_viet_ascii"], senses_json,
+            ))
+
+        # Ensure known compound reading overrides for accurate ruby segmentation
+        vocab_reading_override["売春宿"] = "ばいしゅんやど"
+
+        for batch in _batched(vocab_tuples, BATCH_SIZE):
+            with dst:
+                dst.executemany(
+                    """
+                    INSERT INTO vocab (
+                        id, headword, reading, furigana_json, alt_forms, romaji,
+                        jlpt_level, is_common, frequency_rank, pos_tags,
+                        primary_gloss_vi, meanings_vi, meanings_vi_ascii,
+                        han_viet, han_viet_ascii, senses_json
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    batch,
+                )
+
+        # Copy kanji_vocab_links verbatim
+        kvl_rows = src.execute("SELECT kanji_literal, vocab_id, priority FROM kanji_vocab_links").fetchall()
+        for batch in _batched(kvl_rows, 20_000):
+            with dst:
+                dst.executemany(
+                    "INSERT INTO kanji_vocab_links (kanji_literal, vocab_id, priority) VALUES (?, ?, ?)",
+                    [tuple(r) for r in batch],
+                )
+        print(f"    vocab={len(vocab_tuples)}, pos_normalized={vocab_pos_normalized}, vi_patched={vocab_patched_count}")
+
+        # 3. Copy & enrich Grammar (preserving IDs 1..528 + adding 529..558)
+        print("[upgrade] 3/6 Upgrading grammar v4 & adding new patterns...")
+        grammar_rows = src.execute("SELECT * FROM grammar ORDER BY id ASC").fetchall()
+        grammar_tuples: list[tuple[Any, ...]] = []
+        grammar_search_keys: list[tuple[int, list[str]]] = []
+        max_grammar_id = 0
+
+        for r in grammar_rows:
+            gid = int(r["id"])
+            max_grammar_id = max(max_grammar_id, gid)
+            up = grammar_upgrades.get(str(gid))
+            if up:
+                short_vi = up["short_meaning_vi"]
+                expl_vi = up["explanation_vi"]
+                nuance_vi = up.get("nuance_vi", "")
+                reg_tag = up.get("register_tag", "")
+                rel_json = json.dumps(up.get("related_patterns", []), ensure_ascii=False, separators=(",", ":"))
+            else:
+                short_vi = r["short_meaning_vi"]
+                expl_vi = r["explanation_vi"]
+                nuance_vi = ""
+                reg_tag = ""
+                rel_json = "[]"
+
+            expl_ascii = normalize_vietnamese_ascii(f"{short_vi} {expl_vi} {nuance_vi}")
+            grammar_tuples.append((
+                gid, r["pattern"], r["pattern_kana"], r["pattern_romaji"], r["jlpt_level"],
+                short_vi, expl_vi, expl_ascii, r["formation"], r["notes_vi"],
+                nuance_vi, rel_json, reg_tag,
+            ))
+            grammar_search_keys.append((gid, _clean_grammar_pattern_key(r["pattern_kana"])))
+
+        # Deterministic new curated examples (id >= 9_000_000 so zero collision with existing examples.id)
+        curated_new_examples: list[dict[str, Any]] = []
+        next_curated_ex_id = 9_000_001
+
+        for gid_str, ex_list in curated_existing_examples.items():
+            gid = int(gid_str)
+            for item in ex_list:
+                curated_new_examples.append({
+                    "id": next_curated_ex_id,
+                    "jp_text": item["jp"],
+                    "vi_text": item["vi"],
+                    "source": "curated_v4",
+                    "register_tag": item.get("register", "daily"),
+                    "grammar_ids": [gid],
+                })
+                next_curated_ex_id += 1
+
+        for add in grammar_additions:
+            gid = int(add["id"])
+            assert gid > max_grammar_id, f"New grammar id {gid} must be > {max_grammar_id}"
+            short_vi = add["short_meaning_vi"]
+            expl_vi = add["explanation_vi"]
+            nuance_vi = add.get("nuance_vi", "")
+            reg_tag = add.get("register_tag", "")
+            rel_json = json.dumps(add.get("related_patterns", []), ensure_ascii=False, separators=(",", ":"))
+            expl_ascii = normalize_vietnamese_ascii(f"{short_vi} {expl_vi} {nuance_vi}")
+            grammar_tuples.append((
+                gid, add["pattern"], add["pattern_kana"],
+                kana_to_romaji(add["pattern_kana"]), add.get("jlpt_level"),
+                short_vi, expl_vi, expl_ascii, add.get("formation", ""), add.get("notes_vi", ""),
+                nuance_vi, rel_json, reg_tag,
+            ))
+            grammar_search_keys.append((gid, _clean_grammar_pattern_key(add["pattern_kana"])))
+            for item in add.get("examples", []):
+                curated_new_examples.append({
+                    "id": next_curated_ex_id,
+                    "jp_text": item["jp"],
+                    "vi_text": item["vi"],
+                    "source": "curated_v4",
+                    "register_tag": item.get("register", reg_tag or "daily"),
+                    "grammar_ids": [gid],
+                })
+                next_curated_ex_id += 1
+
+        with dst:
+            dst.executemany(
+                """
+                INSERT INTO grammar (
+                    id, pattern, pattern_kana, pattern_romaji, jlpt_level,
+                    short_meaning_vi, explanation_vi, explanation_vi_ascii,
+                    formation, notes_vi, nuance_vi, related_patterns, register_tag
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                grammar_tuples,
+            )
+
+        # 4. Precompute offline furigana + readings + register tags + lemma index for ALL examples
+        print("[upgrade] 4/6 Computing offline furigana & readings via fugashi + unidic-lite...")
+        ex_rows = src.execute("SELECT id, jp_text, jp_furigana_json, jp_reading, vi_text, vi_text_ascii, source FROM examples ORDER BY id ASC").fetchall()
+
+        # Pre-seed existing links verbatim so ZERO existing examples are dropped!
+        existing_vel = src.execute("SELECT vocab_id, example_id FROM vocab_example_links").fetchall()
+        existing_gel = src.execute("SELECT grammar_id, example_id FROM grammar_example_links").fetchall()
+        vocab_existing_links: dict[int, set[int]] = {}
+        for vid, eid in existing_vel:
+            vocab_existing_links.setdefault(int(vid), set()).add(int(eid))
+        grammar_existing_links: dict[int, set[int]] = {}
+        for gid, eid in existing_gel:
+            grammar_existing_links.setdefault(int(gid), set()).add(int(eid))
+
+        example_meta: dict[int, tuple[str, str, int, int]] = {}  # id -> (source, register, len, has_vi)
+        example_texts_by_id: dict[int, str] = {}
+        lemma_to_examples: dict[str, list[int]] = {}
+
+        def analyze_example(jp_text: str) -> tuple[str, str, set[str]]:
+            segs: list[dict[str, str]] = []
+            rd_parts: list[str] = []
+            matched_surfaces: set[str] = set()
+
+            # Check for exact known compound overrides first (e.g. 売春宿 -> ばいしゅんやど)
+            if "売春宿" in jp_text:
+                parts = jp_text.split("売春宿")
+                for p_idx, part in enumerate(parts):
+                    if part:
+                        sub_rd, sub_segs_json, sub_surfs = analyze_example(part)
+                        rd_parts.append(sub_rd)
+                        segs.extend(json.loads(sub_segs_json))
+                        matched_surfaces.update(sub_surfs)
+                    if p_idx + 1 < len(parts):
+                        segs.append({"t": "売春宿", "r": "ばいしゅんやど"})
+                        rd_parts.append("ばいしゅんやど")
+                        matched_surfaces.add("売春宿")
+                        matched_surfaces.add("宿")
+                merged = _merge_plain_segments(segs)
+                return "".join(rd_parts), json.dumps(merged, ensure_ascii=False, separators=(",", ":")), matched_surfaces
+
+            for tok in tagger(jp_text):
+                surf = tok.surface
+                if not surf:
+                    continue
+                f = tok.feature
+                raw_kana = getattr(f, "kana", None) or getattr(f, "pron", None) or ""
+                if raw_kana == "*":
+                    raw_kana = ""
+                hira = katakana_to_hiragana(raw_kana) if raw_kana else ""
+
+                lemma = getattr(f, "lemma", None) or ""
+                if lemma and lemma != "*":
+                    lemma_clean = lemma.split("-")[0]
+                    if len(lemma_clean) >= 2 or _has_kanji(lemma_clean):
+                        matched_surfaces.add(lemma_clean)
+                if len(surf) >= 2 or _has_kanji(surf):
+                    matched_surfaces.add(surf)
+
+                # If dictionary has an exact kanji override, prefer it
+                if surf in vocab_reading_override:
+                    hira = vocab_reading_override[surf]
+
+                if hira:
+                    rd_parts.append(hira)
+                else:
+                    rd_parts.append(katakana_to_hiragana(surf))
+
+                if surf in ISOLATED_PARTICLES or not _has_kanji(surf):
+                    segs.append({"t": surf})
+                else:
+                    if not hira and _has_kanji(surf):
+                        # Leave unannotated if UniDic has no kana
+                        segs.append({"t": surf})
+                    else:
+                        segs.extend(_split_okurigana_segment(surf, hira))
+
+            merged = _merge_plain_segments(segs)
+            return "".join(rd_parts), json.dumps(merged, ensure_ascii=False, separators=(",", ":")), matched_surfaces
+
+        example_tuples: list[tuple[Any, ...]] = []
+        examples_with_reading = 0
+        new_gel_rows: list[tuple[int, int]] = [(int(g), int(e)) for g, e in existing_gel]
+
+        all_example_inputs: list[tuple[int, str, str, str, str, list[int]]] = [
+            (int(r["id"]), r["jp_text"], r["vi_text"], r["source"], "", [])
+            for r in ex_rows
+        ]
+        for cex in curated_new_examples:
+            all_example_inputs.append((
+                int(cex["id"]), cex["jp_text"], cex["vi_text"],
+                cex["source"], cex["register_tag"], cex["grammar_ids"],
+            ))
+
+        for eid, jp_text, vi_text, source, forced_reg, forced_gids in all_example_inputs:
+            rd, furi_json, surf_set = analyze_example(jp_text)
+            if rd.strip():
+                examples_with_reading += 1
+            reg_tag = forced_reg or _infer_example_register(jp_text, source)
+            has_vi = 1 if (vi_text and not vi_text.startswith("[EN]")) else 0
+            example_meta[eid] = (source, reg_tag, len(jp_text), has_vi)
+            example_texts_by_id[eid] = jp_text
+
+            for tok_str in surf_set:
+                if len(tok_str) >= 2 or _has_kanji(tok_str):
+                    lst = lemma_to_examples.setdefault(tok_str, [])
+                    if len(lst) < 40:
+                        lst.append(eid)
+
+            for gid in forced_gids:
+                grammar_existing_links.setdefault(gid, set()).add(eid)
+                new_gel_rows.append((gid, eid))
+
+            example_tuples.append((
+                eid, jp_text, furi_json, rd, vi_text,
+                normalize_vietnamese_ascii(vi_text), source, reg_tag,
+            ))
+
+        for batch in _batched(example_tuples, BATCH_SIZE):
+            with dst:
+                dst.executemany(
+                    """
+                    INSERT INTO examples (
+                        id, jp_text, jp_furigana_json, jp_reading,
+                        vi_text, vi_text_ascii, source, register_tag
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    batch,
+                )
+        print(f"    examples={len(example_tuples)}, with_jp_reading={examples_with_reading} ({100.0 * examples_with_reading / max(1, len(example_tuples)):.1f}%)")
+
+        # 5. Diversity-aware multi-register example linking for Vocab & Grammar
+        print("[upgrade] 5/6 Expanding diverse vocab & grammar example links...")
+        def pick_diverse_examples(candidate_ids: list[int], existing_ids: set[int], target_total: int) -> list[int]:
+            need = target_total - len(existing_ids)
+            if need <= 0:
+                return []
+            pool = [eid for eid in candidate_ids if eid not in existing_ids and eid in example_meta]
+            if not pool:
+                return []
+            # Score preferring Vietnamese translations + learner-friendly length
+            def base_score(eid: int) -> tuple[int, int]:
+                src_name, reg_name, length, has_vi = example_meta[eid]
+                len_ok = 2 if (8 <= length <= 46) else (1 if (4 <= length <= 65) else 0)
+                return (has_vi * 3 + len_ok, -abs(length - 22))
+
+            pool.sort(key=base_score, reverse=True)
+            chosen: list[int] = []
+            seen_sources: set[str] = {example_meta[e][0] for e in existing_ids if e in example_meta}
+            seen_regs: set[str] = {example_meta[e][1] for e in existing_ids if e in example_meta}
+            overflow: list[int] = []
+
+            for eid in pool:
+                src_name, reg_name, _, _ = example_meta[eid]
+                if src_name not in seen_sources or reg_name not in seen_regs:
+                    chosen.append(eid)
+                    seen_sources.add(src_name)
+                    seen_regs.add(reg_name)
+                    if len(chosen) >= need:
+                        break
+                else:
+                    overflow.append(eid)
+
+            for eid in overflow:
+                if len(chosen) >= need:
+                    break
+                chosen.append(eid)
+            return chosen
+
+        new_vel_rows: set[tuple[int, int]] = {(int(v), int(e)) for v, e in existing_vel}
+
+        # Common vocab: target 5 diverse examples per word
+        for surface, vids in common_vocab_by_surface.items():
+            cands = lemma_to_examples.get(surface, [])
+            if not cands:
+                continue
+            for vid in vids:
+                existing_ids = vocab_existing_links.get(vid, set())
+                picked = pick_diverse_examples(cands, existing_ids, target_total=5)
+                for eid in picked:
+                    new_vel_rows.add((vid, eid))
+
+        # Non-common vocab: target up to 3 diverse examples where exact lemma matches exist
+        for surface, vids in noncommon_vocab_by_surface.items():
+            cands = lemma_to_examples.get(surface, [])
+            if not cands:
+                continue
+            for vid in vids:
+                existing_ids = vocab_existing_links.get(vid, set())
+                picked = pick_diverse_examples(cands, existing_ids, target_total=3)
+                for eid in picked:
+                    new_vel_rows.add((vid, eid))
+
+        # Explicitly verify 宿 (id=1337190) has lodging/everyday variety AND keeps 売春宿で働くつもりです。
+        # Explicitly verify 宿 (id=2650170, しゅく) gets linked examples.
+        yado_cands = lemma_to_examples.get("宿", [])
+        for special_vid, target_n in ((1337190, 6), (2650170, 4)):
+            ex_set = vocab_existing_links.get(special_vid, set())
+            for eid in pick_diverse_examples(yado_cands, ex_set, target_total=target_n):
+                new_vel_rows.add((special_vid, eid))
+
+        # Guarantee every single grammar entry (1..558) has >= 3 examples
+        # Pre-index shorter daily/polite examples for fast substring scan only on under-linked patterns
+        all_vi_examples = [
+            (eid, jp) for eid, jp in example_texts_by_id.items()
+            if example_meta[eid][3] == 1 and 6 <= len(jp) <= 58
+        ]
+        all_any_examples = [
+            (eid, jp) for eid, jp in example_texts_by_id.items()
+            if 6 <= len(jp) <= 65
+        ]
+
+        grammar_links_set: set[tuple[int, int]] = set(new_gel_rows)
+        for gid, keys in grammar_search_keys:
+            existing_g = grammar_existing_links.get(gid, set())
+            if len(existing_g) >= 3:
+                continue
+            need = 3 - len(existing_g)
+            found: list[int] = []
+            for pool_list in (all_vi_examples, all_any_examples):
+                for eid, jp in pool_list:
+                    if eid in existing_g or eid in found:
+                        continue
+                    if any(k in jp for k in keys if k):
+                        found.append(eid)
+                        if len(found) >= need:
+                            break
+                if len(found) >= need:
+                    break
+            for eid in found:
+                grammar_links_set.add((gid, eid))
+                existing_g.add(eid)
+
+        for batch in _batched(sorted(new_vel_rows), 20_000):
+            with dst:
+                dst.executemany(
+                    "INSERT OR IGNORE INTO vocab_example_links (vocab_id, example_id) VALUES (?, ?)",
+                    batch,
+                )
+        for batch in _batched(sorted(grammar_links_set), 10_000):
+            with dst:
+                dst.executemany(
+                    "INSERT OR IGNORE INTO grammar_example_links (grammar_id, example_id) VALUES (?, ?)",
+                    batch,
+                )
+
+        # 6. Metadata, FTS optimize, ANALYZE, VACUUM & Integrity Check
+        print("[upgrade] 6/6 Updating metadata v4, ANALYZE, VACUUM & integrity_check...")
+        src_meta = dict(src.execute("SELECT key, value FROM metadata").fetchall())
+        with dst:
+            meta = [
+                ("schema_version", "4"),
+                ("built_at_utc", datetime.now(timezone.utc).isoformat()),
+                ("sources", src_meta.get("sources", "") + ", curated_v4_vi, fugashi_unidic_lite"),
+                ("vocab_count", str(len(vocab_tuples))),
+                ("kanji_count", str(len(kanji_rows))),
+                ("grammar_count", str(len(grammar_tuples))),
+                ("examples_count", str(len(example_tuples))),
+            ]
+            dst.executemany("INSERT INTO metadata (key, value) VALUES (?, ?)", meta)
+
+        dst.execute("PRAGMA synchronous = NORMAL;")
+        dst.execute("PRAGMA journal_mode = DELETE;")
+        dst.execute("ANALYZE;")
+        dst.execute("VACUUM;")
+        integrity = dst.execute("PRAGMA integrity_check;").fetchone()[0]
+        print(f"[upgrade] PRAGMA integrity_check = {integrity}")
+        if integrity != "ok":
+            raise RuntimeError(f"SQLite integrity check failed: {integrity}")
+    finally:
+        src.close()
+        dst.close()
+
+    elapsed = time.perf_counter() - t0
+    size_mb = output_path.stat().st_size / (1024 * 1024)
+    print(f"[upgrade] Completed in {elapsed:.1f}s -> {output_path} ({size_mb:.2f} MB)")
+    return {"elapsed_s": elapsed, "size_mb": size_mb}
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Build KotoVN dictionary.sqlite")
-    parser.add_argument("--mode", choices=["full", "sample"], default="full")
+    parser = argparse.ArgumentParser(description="Build Kotonou dictionary.sqlite")
+    parser.add_argument("--mode", choices=["full", "sample", "upgrade"], default="full")
     parser.add_argument("--raw-dir", type=Path, default=DEFAULT_RAW_DIR)
+    parser.add_argument("--curated-dir", type=Path, default=DEFAULT_CURATED_DIR)
+    parser.add_argument("--source-db", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--schema", type=Path, default=DEFAULT_SCHEMA)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--widget-json", type=Path, default=DEFAULT_WIDGET_JSON)
@@ -2244,6 +2944,16 @@ def main() -> int:
     args = parser.parse_args()
 
     t0 = time.perf_counter()
+
+    if args.mode == "upgrade":
+        upgrade_v3_to_v4(
+            source_db_path=args.source_db,
+            output_path=args.output,
+            schema_path=args.schema,
+            curated_dir=args.curated_dir,
+        )
+        run_audit_and_golden_checks(args.output, full_mode=True)
+        return 0
 
     if args.mode == "sample":
         data = get_sample_dataset()

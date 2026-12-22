@@ -122,7 +122,7 @@ public struct SearchResultsFeedView: View {
                 .adaptiveSoftScrollEdgeEffect()
             }
         }
-        .animation(reduceMotion ? .easeOut(duration: 0.16) : Motion.safariSnappy, value: viewModel.selectedTab)
+        .animation(Motion.adaptiveQuick(reduceMotion: reduceMotion), value: viewModel.selectedTab)
     }
 
     private var loadMoreVocabFooter: some View {

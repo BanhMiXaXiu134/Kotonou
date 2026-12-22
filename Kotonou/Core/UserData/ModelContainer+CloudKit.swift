@@ -101,7 +101,7 @@ public enum UserDataStore {
         if fileManager.fileExists(atPath: legacyDir.path) && !fileManager.fileExists(atPath: targetDir.path) {
             do {
                 try fileManager.moveItem(at: legacyDir, to: targetDir)
-                historyLogger.info("Migrated legacy history folder KotoVN_History -> Kotonou_History at \(targetDir.path, privacy: .public)")
+                historyLogger.info("Migrated legacy history folder KotoVN_History -> Kotonou_History at \(targetDir.path, privacy: .private)")
             } catch {
                 historyLogger.error("Failed to move legacy history folder: \(error.localizedDescription, privacy: .public)")
             }
@@ -161,7 +161,7 @@ public enum UserDataStore {
             let encoded = try encoder.encode(merged)
             try encoded.write(to: targetFile, options: .atomic)
             try? fileManager.removeItem(at: legacyFile)
-            historyLogger.info("Merged \(legacyEntries.count) legacy entries (\(recoveredCount) new) from \(legacyFile.path, privacy: .public) into \(targetFile.path, privacy: .public)")
+            historyLogger.info("Merged \(legacyEntries.count) legacy entries (\(recoveredCount) new) from \(legacyFile.path, privacy: .private) into \(targetFile.path, privacy: .private)")
         } catch {
             historyLogger.error("Failed to merge legacy history JSON: \(error.localizedDescription, privacy: .public)")
         }

@@ -22,6 +22,10 @@ public final class TranslateViewModel {
     public var canOfferFreeFallback = false
     public var activeEngineBadge: String?
     public var engineSource: TranslationEngineSource?
+    public var resolvedModelID: String?
+    public var discoveredModels: [DiscoveredGeminiModel] = []
+    public var canRefreshModelsFromError = false
+    public var isRefreshingModels = false
     public var didCopy = false
 
     public var analyzedTokens: [AnalyzedSentenceToken] = []
@@ -54,8 +58,10 @@ public final class TranslateViewModel {
         analyzedTokens = []
         errorMessage = nil
         canOfferFreeFallback = false
+        canRefreshModelsFromError = false
         activeEngineBadge = nil
         engineSource = nil
+        resolvedModelID = nil
     }
 
     public func cancelInFlightTranslation() {
@@ -75,6 +81,7 @@ public final class TranslateViewModel {
         guard newEngine != selectedEngine else { return }
         selectedEngine = newEngine
         canOfferFreeFallback = false
+        canRefreshModelsFromError = false
         errorMessage = nil
         let hasInput = !inputText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let hadResult = !translatedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -87,6 +94,47 @@ public final class TranslateViewModel {
         }
     }
 
+    public func selectDiscoveredModel(
+        _ modelID: String,
+        dependencies: AppDependencies,
+        historyItems: [TranslationHistoryItem],
+        modelContext: ModelContext
+    ) {
+        dependencies.geminiConfigStore.customModelID = modelID
+        selectedEngine = .customModel
+        canOfferFreeFallback = false
+        canRefreshModelsFromError = false
+        errorMessage = nil
+        let hasInput = !inputText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let hadResult = !translatedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        if hasInput && hadResult {
+            performExplicitTranslate(
+                dependencies: dependencies,
+                historyItems: historyItems,
+                modelContext: modelContext
+            )
+        }
+    }
+
+    public func loadCachedModels(from catalogService: GeminiModelCatalogService) async {
+        if let snapshot = await catalogService.cachedSnapshot() {
+            discoveredModels = snapshot.models
+        }
+    }
+
+    public func refreshModelsCatalog(dependencies: AppDependencies) async {
+        guard !isRefreshingModels else { return }
+        isRefreshingModels = true
+        defer { isRefreshingModels = false }
+        do {
+            let snapshot = try await dependencies.geminiCatalogService.refreshCatalog(force: true)
+            discoveredModels = snapshot.models
+            canRefreshModelsFromError = false
+            errorMessage = nil
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
     public func fallbackToFreeEngine(
         dependencies: AppDependencies,
         historyItems: [TranslationHistoryItem],
@@ -180,10 +228,10 @@ public final class TranslateViewModel {
             analyzedTokens = []
             return
         }
-        analysisTask = Task {
+        analysisTask = Task { [weak self] in
             let tokens = await tokenizer.tokenize(trimmed)
-            guard !Task.isCancelled else { return }
-            analyzedTokens = tokens
+            guard let self, !Task.isCancelled else { return }
+            self.analyzedTokens = tokens
         }
     }
 
@@ -201,14 +249,14 @@ public final class TranslateViewModel {
             let activeDirection = direction
             let activeEngine = selectedEngine
             let activeGen = translationGeneration
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
                 let saved = await dependencies.translationRouter.recordOfflineSentence(
                     text: completedSource,
                     direction: activeDirection,
                     translatedText: text,
                     preference: activeEngine
                 )
-                guard activeGen == self.translationGeneration else { return }
+                guard let self, activeGen == self.translationGeneration else { return }
                 self.finalizeTranslationSuccess(
                     saved,
                     source: completedSource,
@@ -237,14 +285,15 @@ public final class TranslateViewModel {
             if #available(iOS 18.0, macOS 15.0, *) {
                 let src = direction.sourceCode
                 let dst = direction.targetCode
-                Task {
+                Task { [weak self] in
                     let availability = LanguageAvailability()
                     let status = await availability.status(
                         from: Locale.Language(identifier: src),
                         to: Locale.Language(identifier: dst)
                     )
-                    if direction.sourceCode == src && direction.targetCode == dst {
-                        isNativePackInstalled = (status == .installed)
+                    guard let self else { return }
+                    if self.direction.sourceCode == src && self.direction.targetCode == dst {
+                        self.isNativePackInstalled = (status == .installed)
                     }
                 }
             }
@@ -257,8 +306,10 @@ public final class TranslateViewModel {
         fallbackKanjiForSelectedToken = nil
         selectedToken = token
         if token.vocabEntry == nil, token.surface.count == 1, let db = database {
-            Task {
-                fallbackKanjiForSelectedToken = try? await db.searchKanji(query: token.surface, limit: 1).first
+            Task { [weak self] in
+                let found = try? await db.searchKanji(query: token.surface, limit: 1).first
+                guard let self, self.selectedToken?.id == token.id else { return }
+                self.fallbackKanjiForSelectedToken = found
             }
         }
     }
@@ -286,15 +337,17 @@ public final class TranslateViewModel {
 
         errorMessage = nil
         canOfferFreeFallback = false
+        canRefreshModelsFromError = false
         isTranslating = true
 
-        translationTask = Task {
+        translationTask = Task { [weak self] in
             let outcome = await dependencies.translationRouter.translateSentence(
                 text: trimmed,
                 direction: activeDirection,
                 preference: activeEngine,
                 forceRefresh: forceRefresh
             )
+            guard let self else { return }
             guard !Task.isCancelled, activeGen == self.translationGeneration else {
                 if activeGen == self.translationGeneration {
                     self.inFlightTranslationKey = nil
@@ -306,9 +359,10 @@ public final class TranslateViewModel {
             switch outcome {
             case .resolved(let result, let routeSource):
                 let displaySource = (routeSource == .cache && result.source != .cache) ? result.source : routeSource
+                let baseLabel = displaySource.badgeLabel(modelID: result.modelID)
                 let badge = routeSource == .cache && result.source != .cache
-                    ? "\(result.source.badgeLabel) • Cache"
-                    : displaySource.badgeLabel
+                    ? "\(baseLabel) • Cache"
+                    : baseLabel
                 self.finalizeTranslationSuccess(
                     result,
                     source: trimmed,
@@ -372,10 +426,12 @@ public final class TranslateViewModel {
         translationRegister = result.register
         activeEngineBadge = engineLabel
         engineSource = resolvedSource
+        resolvedModelID = result.modelID
         inFlightTranslationKey = nil
         isTranslating = false
         errorMessage = nil
         canOfferFreeFallback = false
+        canRefreshModelsFromError = false
 
         guard !source.isEmpty, !clean.isEmpty else { return }
 
@@ -406,7 +462,9 @@ public final class TranslateViewModel {
         isTranslating = false
         activeEngineBadge = nil
         engineSource = nil
+        resolvedModelID = nil
         errorMessage = reason
         canOfferFreeFallback = canFallbackToFree
+        canRefreshModelsFromError = reason.contains("404") || reason.lowercased().contains("model")
     }
 }

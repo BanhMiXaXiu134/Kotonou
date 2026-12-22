@@ -236,4 +236,94 @@ struct FuriganaSegmenterTests {
             #expect(bottomHit > midHit)
         }
     }
+
+    @Test("Partial highlight on 売春宿 (宿) keeps single unbroken CTRubyAnnotation and isolates で from 働く")
+    func partialHighlightPreventsRubyRunSplitting() async throws {
+        let segments: [FuriganaSegment] = [
+            FuriganaSegment(text: "売春宿", reading: "ばいしゅんやど"),
+            FuriganaSegment(text: "で", reading: nil),
+            FuriganaSegment(text: "働", reading: "はたら"),
+            FuriganaSegment(text: "くつもりです。", reading: nil)
+        ]
+        // Highlight "宿" (UTF-16 range location 2, length 1 inside "売春宿")
+        let hlRange = NSRange(location: 2, length: 1)
+        let built = CoreTextRubyBuilder.build(
+            segments: segments,
+            baseFontSize: 18,
+            baseFontWeight: .medium,
+            useMincho: false,
+            textColor: .black,
+            rubyColor: .darkGray,
+            scalesWithDynamicType: false,
+            spanColors: [(range: hlRange, foreground: .blue, background: nil, isUnderlined: true)]
+        )
+
+        var rubyRuns: [(range: NSRange, reading: String)] = []
+        built.attributedString.enumerateAttribute(
+            CoreTextRubyBuilder.rubyAttributeKey,
+            in: NSRange(location: 0, length: built.attributedString.length)
+        ) { value, range, _ in
+            guard let raw = value else { return }
+            let ruby = raw as! CTRubyAnnotation
+            let text = CTRubyAnnotationGetTextForPosition(ruby, .before) as String? ?? ""
+            rubyRuns.append((range: range, reading: text))
+        }
+
+        // Exactly ONE ruby annotation for "ばいしゅんやど" spanning all 3 characters of "売春宿"
+        let brothelRuns = rubyRuns.filter { $0.reading == "ばいしゅんやど" }
+        #expect(brothelRuns.count == 1)
+        #expect(brothelRuns.first?.range == NSRange(location: 0, length: 3))
+
+        // Partial highlight MUST be routed to overlayHighlights rather than splitting the attribute run
+        #expect(built.overlayHighlights.count == 1)
+        #expect(built.overlayHighlights.first?.utf16Range == hlRange)
+        #expect(built.overlayHighlights.first?.isUnderlined == true)
+
+        // Confirm "で" is NOT merged into "働"'s ruby when tokenizing the sentence
+        let db = try DictionaryDatabase.openBundled()
+        let tokenizer = SentenceTokenizerService(database: db)
+        let tokens = await tokenizer.tokenize("売春宿で働くつもりです。")
+        let deToken = tokens.first { $0.surface == "で" }
+        let hatarakuToken = tokens.first { $0.surface.contains("働") }
+        #expect(deToken != nil)
+        #expect(hatarakuToken != nil)
+        #expect(hatarakuToken?.surface.hasPrefix("で") == false)
+    }
+
+    @Test("Partial highlight on jukujikun 今日 (今 or 日) keeps single きょう CTRubyAnnotation run")
+    func partialHighlightOnJukujikunKeepsSingleRubyRun() {
+        let segments = [
+            FuriganaSegment(text: "今日", reading: "きょう"),
+            FuriganaSegment(text: "は良い日。", reading: nil)
+        ]
+        for subLoc in [0, 1] {
+            let hlRange = NSRange(location: subLoc, length: 1)
+            let built = CoreTextRubyBuilder.build(
+                segments: segments,
+                baseFontSize: 18,
+                baseFontWeight: .medium,
+                useMincho: false,
+                textColor: .black,
+                rubyColor: .darkGray,
+                scalesWithDynamicType: false,
+                spanColors: [(range: hlRange, foreground: .blue, background: nil, isUnderlined: true)]
+            )
+
+            var kyoRuns: [NSRange] = []
+            built.attributedString.enumerateAttribute(
+                CoreTextRubyBuilder.rubyAttributeKey,
+                in: NSRange(location: 0, length: built.attributedString.length)
+            ) { value, range, _ in
+                guard let raw = value else { return }
+                let ruby = raw as! CTRubyAnnotation
+                if (CTRubyAnnotationGetTextForPosition(ruby, .before) as String?) == "きょう" {
+                    kyoRuns.append(range)
+                }
+            }
+            #expect(kyoRuns.count == 1)
+            #expect(kyoRuns.first == NSRange(location: 0, length: 2))
+            #expect(built.overlayHighlights.count == 1)
+            #expect(built.overlayHighlights.first?.utf16Range == hlRange)
+        }
+    }
 }

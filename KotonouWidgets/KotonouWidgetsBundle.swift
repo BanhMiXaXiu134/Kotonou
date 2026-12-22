@@ -8,5 +8,8 @@ public struct KotonouWidgetsBundle: WidgetBundle {
     public var body: some Widget {
         KanjiOfTheDayWidget()
         SRSStudyPulseWidget()
+        #if canImport(ActivityKit) && os(iOS)
+        KotonouStudyPinLiveActivity()
+        #endif
     }
 }

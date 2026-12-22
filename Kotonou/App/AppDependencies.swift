@@ -32,20 +32,35 @@ public final class AppDependencies {
     public let searchHistoryStore: SearchHistoryStore
     public let dailyKanjiStore: DailyKanjiStore
     public let handwritingEngine: HandwritingRecognitionEngine
+    public let studyNotificationManager: StudyNotificationManager
+    public let islandToastManager = KotoIslandToastManager()
+    public let studyPinManager = StudyPinLiveActivityManager()
     public let networkMonitor: NetworkReachabilityMonitor
     public let translationCache: TranslationCacheService
     public let geminiConfigStore: GeminiConfigStore
+    public let geminiCatalogService: GeminiModelCatalogService
     public let geminiClient: GeminiTranslationClient
     public let googleTranslateClient: GoogleTranslateClient
     public let appleFoundationClient: AppleFoundationTranslationClient
     public let translationRouter: TranslationRouter
     public var pendingSelection: DictionarySelection?
+    public var pendingNotificationDeepLink: StudyNotificationDeepLink?
+    public var pendingStudyPinDeepLink: StudyPinDeepLink?
     public var requestedTab: SearchFilterTab?
     public var requestedSearchQuery: String?
     public var requestedHandwritingTrigger: Int = 0
     public var requestedReviewTrigger: Int = 0
     public var playAudioTrigger: Int = 0
     public var toggleBookmarkTrigger: Int = 0
+
+    public var hasPendingDeepLink: Bool {
+        pendingSelection != nil
+            || pendingNotificationDeepLink != nil
+            || pendingStudyPinDeepLink != nil
+            || requestedSearchQuery != nil
+            || requestedReviewTrigger > 0
+            || requestedHandwritingTrigger > 0
+    }
 
     private var cachedRecognizer: KanjiHandwritingRecognizer?
     private var recognizerLoadTask: Task<KanjiHandwritingRecognizer?, Never>?
@@ -73,10 +88,12 @@ public final class AppDependencies {
         self.searchHistoryStore = searchHistoryStore ?? SearchHistoryStore()
         self.dailyKanjiStore = DailyKanjiStore()
         self.handwritingEngine = HandwritingRecognitionEngine()
+        self.studyNotificationManager = StudyNotificationManager()
         let netMonitor = NetworkReachabilityMonitor()
         let tCache = TranslationCacheService()
         let gConfig = GeminiConfigStore()
-        let gClient = GeminiTranslationClient(configStore: gConfig)
+        let gCatalog = GeminiModelCatalogService(configStore: gConfig)
+        let gClient = GeminiTranslationClient(configStore: gConfig, catalogService: gCatalog)
         let googleClient = GoogleTranslateClient.shared
         let appleClient = AppleFoundationTranslationClient()
         let router = TranslationRouter(
@@ -90,6 +107,7 @@ public final class AppDependencies {
         self.networkMonitor = netMonitor
         self.translationCache = tCache
         self.geminiConfigStore = gConfig
+        self.geminiCatalogService = gCatalog
         self.geminiClient = gClient
         self.googleTranslateClient = googleClient
         self.appleFoundationClient = appleClient

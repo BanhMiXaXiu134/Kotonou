@@ -79,59 +79,11 @@ public final class TranslationCoordinator {
             }
         }
 
-        var fieldKeys: [String] = []
-        var textsToTranslate: [String] = []
-
-        func enqueueIfEnglish(_ key: String, _ raw: String, forceInclude: Bool = false) {
-            let clean = VocabEntry.stripEnglishMarker(raw).trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !clean.isEmpty else { return }
-            if forceInclude || GrammarTranslationService.isPredominantlyEnglish(raw) {
-                fieldKeys.append(key)
-                textsToTranslate.append(clean)
-            }
-        }
-
-        enqueueIfEnglish("short", entry.shortMeaningVi)
-        enqueueIfEnglish("formation", entry.formation, forceInclude: GrammarTranslationService.formationHasEnglishTokens(entry.formation))
-        enqueueIfEnglish("exp", entry.explanationVi)
-        enqueueIfEnglish("notes", entry.notesVi)
-
-        for ex in examples {
-            enqueueIfEnglish("ex:\(ex.id)", ex.viText)
-        }
-
-        var shortVi = VocabEntry.stripEnglishMarker(entry.shortMeaningVi).trimmingCharacters(in: .whitespacesAndNewlines)
-        var formVi = entry.formation.trimmingCharacters(in: .whitespacesAndNewlines)
-        var expVi = VocabEntry.stripEnglishMarker(entry.explanationVi).trimmingCharacters(in: .whitespacesAndNewlines)
-        var notesVi = VocabEntry.stripEnglishMarker(entry.notesVi).trimmingCharacters(in: .whitespacesAndNewlines)
-        var exMap: [Int64: String] = [:]
-
-        if !textsToTranslate.isEmpty {
-            let translated = try await GoogleTranslateClient.shared.translateBatch(texts: textsToTranslate, source: "en", target: "vi")
-            for (idx, key) in fieldKeys.enumerated() where idx < translated.count {
-                let value = translated[idx]
-                if key == "short" {
-                    shortVi = value
-                } else if key == "formation" {
-                    formVi = value
-                } else if key == "exp" {
-                    expVi = value
-                } else if key == "notes" {
-                    notesVi = value
-                } else if key.hasPrefix("ex:"), let exID = Int64(key.dropFirst(3)) {
-                    exMap[exID] = value
-                }
-            }
-        }
-
-        let result = CachedGrammarTranslation(
-            shortMeaningVi: shortVi,
-            explanationVi: expVi,
-            notesVi: notesVi,
-            exampleViByID: exMap,
-            formationVi: formVi,
-            engineSource: .googleOnline
-        )
+        let plan = GrammarBatchFieldExtractor.makePlan(entry: entry, examples: examples)
+        let translated = plan.textsToTranslate.isEmpty
+            ? []
+            : try await GoogleTranslateClient.shared.translateBatch(texts: plan.textsToTranslate, source: "en", target: "vi")
+        let result = GrammarBatchFieldExtractor.buildResult(plan: plan, translated: translated, engineSource: .googleOnline)
         store.storeTranslation(result, for: entry.id, debounced: true)
         return result
     }
